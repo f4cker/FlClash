@@ -48,7 +48,7 @@ class AboutView extends ConsumerWidget {
     required String label,
   }) {
     return ListItem(
-      leading: _LinkBadge(glyph: glyph),
+      leading: _GlyphBadge(glyph: glyph),
       title: Text(title),
       subtitle: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: const GlyphIcon(AppGlyphs.openExternal),
@@ -91,7 +91,7 @@ class AboutView extends ConsumerWidget {
             items: [
               ConfigToggleItem(
                 key: const ValueKey('auto-check-update'),
-                leading: const _LinkBadge(glyph: AppGlyphs.cloudSync),
+                leading: const _GlyphBadge(glyph: AppGlyphs.autoCheckUpdate),
                 title: (l) => l.autoCheckUpdate,
                 selector: appSettingProvider.select(
                   (state) => state.autoCheckUpdate,
@@ -102,7 +102,7 @@ class AboutView extends ConsumerWidget {
               ),
               if (system.isMacOS)
                 const BetaUpdateSetting(
-                  leading: _LinkBadge(glyph: AppGlyphs.flask, glyphSize: 24),
+                  leading: _GlyphBadge(glyph: AppGlyphs.flask, glyphSize: 24),
                   stackable: true,
                 ),
             ],
@@ -360,11 +360,11 @@ class _Pill extends StatelessWidget {
   }
 }
 
-class _LinkBadge extends StatelessWidget {
+class _GlyphBadge extends StatelessWidget {
   final Glyph glyph;
   final double glyphSize;
 
-  const _LinkBadge({required this.glyph, this.glyphSize = 20});
+  const _GlyphBadge({required this.glyph, this.glyphSize = 20});
 
   @override
   Widget build(BuildContext context) {

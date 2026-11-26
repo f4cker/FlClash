@@ -288,6 +288,24 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.line),
   ]);
 
+  static const autoCheckUpdate = Glyph([
+    GlyphArc(12, 12, 8.2, 0, math.pi * 1.75, role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(17.8, 6.2),
+      GlyphVertex(20.2, 8.4),
+    ], role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(20.2, 3.8),
+      GlyphVertex(20.2, 8.4, 0.4),
+      GlyphVertex(15.6, 8.4),
+    ], role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(12, 8),
+      GlyphVertex(12, 12, 0.6),
+      GlyphVertex(14.6, 13.6),
+    ], role: GlyphRole.line),
+  ]);
+
   static const export = Glyph([
     GlyphPolyline([
       GlyphVertex(8.4, 10.5),

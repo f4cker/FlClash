@@ -35,6 +35,7 @@ final _glyphs = {
   'sync': AppGlyphs.sync,
   'refresh': AppGlyphs.refresh,
   'reset': AppGlyphs.reset,
+  'autoCheckUpdate': AppGlyphs.autoCheckUpdate,
   'export': AppGlyphs.export,
   'upload': AppGlyphs.upload,
   'add': AppGlyphs.add,

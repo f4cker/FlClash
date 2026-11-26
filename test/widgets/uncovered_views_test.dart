@@ -353,6 +353,24 @@ void main() {
     expect(tester.takeException(), null);
   });
 
+  testWidgets('about view badges the update rows like the links', (
+    tester,
+  ) async {
+    final container = _containerFor(tester, size: const Size(1400, 2000));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: AboutView()),
+      ),
+    );
+    await tester.pump();
+    final l10n = currentAppLocalizations;
+    expect(find.byGlyph(AppGlyphs.autoCheckUpdate), findsOneWidget);
+    final titleStart = tester.getRect(find.text(l10n.project)).left;
+    expect(tester.getRect(find.text(l10n.autoCheckUpdate)).left, titleStart);
+    expect(tester.takeException(), null);
+  });
+
   testWidgets('about view shows progress while checking for updates', (
     tester,
   ) async {

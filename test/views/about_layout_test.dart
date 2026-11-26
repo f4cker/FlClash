@@ -349,7 +349,8 @@ void main() {
     final glyph = find.descendant(
       of: row,
       matching: find.byWidgetPredicate(
-        (widget) => widget is GlyphIcon && widget.glyph == AppGlyphs.cloudSync,
+        (widget) =>
+            widget is GlyphIcon && widget.glyph == AppGlyphs.autoCheckUpdate,
       ),
     );
     expect(glyph, findsOneWidget);
