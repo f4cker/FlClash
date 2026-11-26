@@ -138,6 +138,7 @@ abstract class _ConfigItem<T> extends ConsumerWidget {
     this.subtitle,
     this.leading,
     this.pageKey,
+    this.minHeight,
   });
 
   final ProviderListenable<T> selector;
@@ -145,6 +146,7 @@ abstract class _ConfigItem<T> extends ConsumerWidget {
   final ConfigLabel? subtitle;
   final ConfigWriter<T> onChanged;
   final Widget? leading;
+  final double? minHeight;
 
   /// The profile field this control sets, whose source the row shows.
   final PageConfigKey? pageKey;
@@ -197,6 +199,7 @@ class ConfigToggleItem extends _ConfigItem<bool> {
     super.subtitle,
     super.leading,
     super.pageKey,
+    super.minHeight,
     this.enabled = true,
   });
 
@@ -211,6 +214,7 @@ class ConfigToggleItem extends _ConfigItem<bool> {
   ) {
     return ListItem.toggle(
       leading: leading,
+      minTileHeight: minHeight,
       title: Text(title(appLocalizations)),
       subtitle: buildSubtitle(appLocalizations),
       value: value,
@@ -236,6 +240,7 @@ class ConfigOptionsItem<T> extends _ConfigItem<T> {
     super.subtitle,
     super.leading,
     super.pageKey,
+    super.minHeight,
   });
 
   final List<T> options;
@@ -255,6 +260,7 @@ class ConfigOptionsItem<T> extends _ConfigItem<T> {
     final isAvailable = available == null ? null : ref.watch(available);
     return ListItem<T>.options(
       leading: leading,
+      minTileHeight: minHeight,
       title: Text(title(appLocalizations)),
       subtitle: buildSubtitle(appLocalizations),
       options: isAvailable == null

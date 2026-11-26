@@ -62,6 +62,7 @@ class AboutView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final isLoading = ref.watch(loadingProvider(LoadingTag.checkUpdate));
+    final badgeRowHeight = _GlyphBadge.rowHeightOf(context);
     return Scaffold(
       isLoading: isLoading,
       title: appLocalizations.about,
@@ -92,6 +93,7 @@ class AboutView extends ConsumerWidget {
               ConfigToggleItem(
                 key: const ValueKey('auto-check-update'),
                 leading: const _GlyphBadge(glyph: AppGlyphs.autoCheckUpdate),
+                minHeight: badgeRowHeight,
                 title: (l) => l.autoCheckUpdate,
                 selector: appSettingProvider.select(
                   (state) => state.autoCheckUpdate,
@@ -365,6 +367,11 @@ class _GlyphBadge extends StatelessWidget {
   final double glyphSize;
 
   const _GlyphBadge({required this.glyph, this.glyphSize = 20});
+
+  /// A row with a subtitle stands this tall around the badge, so a row
+  /// without one takes the height too to keep the same margins.
+  static double rowHeightOf(BuildContext context) =>
+      MeasureScope.of(context).listTwoLineRowHeight(ListTextScope.of(context));
 
   @override
   Widget build(BuildContext context) {

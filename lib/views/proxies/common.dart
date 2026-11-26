@@ -45,7 +45,7 @@ double getItemHeight(ProxyCardType proxyCardType, {double? nameHeight}) {
     ProxyCardType.loose =>
       measure.textHeight(AppTextStyle.footnote) +
           nodeCardRowGap +
-          measure.textHeight(AppTextStyle.caption2),
+          measure.textHeight(AppTextStyle.footnote),
     _ => measure.textHeight(AppTextStyle.footnote),
   };
   return nodeCardPadding.vertical + title + nodeCardRowGap + details;

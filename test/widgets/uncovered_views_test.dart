@@ -368,6 +368,13 @@ void main() {
     expect(find.byGlyph(AppGlyphs.autoCheckUpdate), findsOneWidget);
     final titleStart = tester.getRect(find.text(l10n.project)).left;
     expect(tester.getRect(find.text(l10n.autoCheckUpdate)).left, titleStart);
+    final linkRowHeight = tester
+        .getSize(find.widgetWithText(ListItem, l10n.project))
+        .height;
+    expect(
+      tester.getSize(find.byKey(const ValueKey('auto-check-update'))).height,
+      linkRowHeight,
+    );
     expect(tester.takeException(), null);
   });
 
