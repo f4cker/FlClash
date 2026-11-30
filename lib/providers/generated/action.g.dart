@@ -91,7 +91,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'0559662de935440b0e28c535e83cc20b669adcb5';
+String _$setupActionHash() => r'd5dad9dfeac7e61899e6325d75c3e0888cf0060d';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -675,7 +675,7 @@ final class AddedRulesActionProvider
   }
 }
 
-String _$addedRulesActionHash() => r'c33aee8fae8645103588f04bebf79c100e2de168';
+String _$addedRulesActionHash() => r'f4c4d3cc641e22f7e5b51bd9c772fc39c32a8b25';
 
 /// Adds, edits, moves and removes the rules page's added rules and rule
 /// sets. Each belongs to the profile it was added to and is written before

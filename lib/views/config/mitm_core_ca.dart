@@ -388,7 +388,12 @@ class MitmCoreCaSection extends ConsumerWidget {
           subtitle: Text(l.mitmCoreCaUntrusted),
         ),
         ListItem(title: Text(l.mitmRetrust), onTap: onRetrust),
-      ] else if (installLabel case final label?)
+      ] else if (core &&
+          trust.failure == MitmCoreCaFailure.passphraseMissing &&
+          onRetrust != null)
+        // The keychain is asked again only from here, never on its own.
+        ListItem(title: Text(l.mitmRetrust), onTap: onRetrust)
+      else if (installLabel case final label?)
         ListItem(title: Text(label), onTap: onInstall),
       ListItem(
         title: Text(l.exportCertificate),

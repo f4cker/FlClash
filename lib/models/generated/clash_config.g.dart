@@ -1097,17 +1097,22 @@ _Mitm _$MitmFromJson(Map<String, dynamic> json) => _Mitm(
   capture: json['capture'] as bool? ?? false,
   captureEntries: (json['capture-entries'] as num?)?.toInt(),
   caP12: MitmCaP12.fromJsonValue(json['ca-p12']),
+  caPassphrase: MitmCaPassphrase.fromJsonValue(json['ca-passphrase']),
   caCertificate: json['ca-certificate'] == null
       ? null
       : MitmCertificate.fromJson(
           json['ca-certificate'] as Map<String, dynamic>,
         ),
   pendingCaP12: MitmCaP12.fromJsonValue(json['pending-ca-p12']),
+  pendingCaPassphrase: MitmCaPassphrase.fromJsonValue(
+    json['pending-ca-passphrase'],
+  ),
   pendingCaCertificate: json['pending-ca-certificate'] == null
       ? null
       : MitmCertificate.fromJson(
           json['pending-ca-certificate'] as Map<String, dynamic>,
         ),
+  keychainPassphraseFailed: json['keychain-passphrase-failed'] as String?,
   retiredCaCertificates:
       (_readRetiredCas(json, 'retired-ca-certificates') as List<dynamic>?)
           ?.map((e) => MitmCertificate.fromJson(e as Map<String, dynamic>))
@@ -1125,8 +1130,13 @@ Map<String, dynamic> _$MitmToJson(_Mitm instance) => <String, dynamic>{
   'capture': instance.capture,
   'capture-entries': instance.captureEntries,
   'ca-p12': ?MitmCaP12.toJsonValue(instance.caP12),
+  'ca-passphrase': ?MitmCaPassphrase.toJsonValue(instance.caPassphrase),
   'ca-certificate': ?instance.caCertificate,
   'pending-ca-p12': ?MitmCaP12.toJsonValue(instance.pendingCaP12),
+  'pending-ca-passphrase': ?MitmCaPassphrase.toJsonValue(
+    instance.pendingCaPassphrase,
+  ),
   'pending-ca-certificate': ?instance.pendingCaCertificate,
+  'keychain-passphrase-failed': ?instance.keychainPassphraseFailed,
   'retired-ca-certificates': ?_retiredCasToJson(instance.retiredCaCertificates),
 };

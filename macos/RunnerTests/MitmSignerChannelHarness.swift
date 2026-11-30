@@ -99,7 +99,7 @@ final class MemoryPassphrases: MitmPassphraseStore {
     private var values = [String: String]()
 
     func read(fingerprint: String) throws -> String? { lock.lock(); defer { lock.unlock() }; return values[fingerprint] }
-    func write(fingerprint: String, passphrase: String) throws { lock.lock(); values[fingerprint] = passphrase; lock.unlock() }
+    func seed(fingerprint: String, passphrase: String) { lock.lock(); values[fingerprint] = passphrase; lock.unlock() }
     func delete(fingerprint: String) throws { lock.lock(); values[fingerprint] = nil; lock.unlock() }
 }
 
@@ -164,7 +164,8 @@ enum Harness {
     }
 
     static func main() {
-        MitmSignerChannel.makePassphraseStore = { MemoryPassphrases() }
+        let passphrases = MemoryPassphrases()
+        MitmSignerChannel.makePassphraseStore = { passphrases }
         MitmSignerChannel.register(messenger: Messenger())
         guard let registered = FlutterMethodChannel.handlers["com.layoute.flash/mitm_signer"] else {
             print("FAIL: no handler"); exit(1)
@@ -234,11 +235,12 @@ enum Harness {
         }
 
         check(call("passphrase.read", ["fingerprint": "AA"]) == nil, "no passphrase yet")
-        check(call("passphrase.write", ["fingerprint": "AA", "passphrase": "s3cret"]) == nil, "write a passphrase")
-        check(call("passphrase.read", ["fingerprint": "AA"]) as? String == "s3cret", "read it back")
+        passphrases.seed(fingerprint: "AA", passphrase: "s3cret")
+        check(call("passphrase.read", ["fingerprint": "AA"]) as? String == "s3cret", "read one an earlier version left")
         check(call("passphrase.read", ["fingerprint": "BB"]) == nil, "another fingerprint has none")
-        let empty = call("passphrase.write", ["fingerprint": "AA", "passphrase": ""]) as? FlutterError
-        check(empty?.code == "mitmPassphrase", "an empty passphrase is refused")
+        let write = call("passphrase.write", ["fingerprint": "AA", "passphrase": "new"])
+        check(write as AnyObject? === FlutterMethodNotImplemented, "nothing writes a passphrase to the keychain")
+        check(call("passphrase.read", ["fingerprint": "AA"]) as? String == "s3cret", "the write changed nothing")
         check(call("passphrase.delete", ["fingerprint": "AA"]) == nil, "delete a passphrase")
         check(call("passphrase.read", ["fingerprint": "AA"]) == nil, "deleted")
         check(call("passphrase.read") is FlutterError, "no fingerprint")

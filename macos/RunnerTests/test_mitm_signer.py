@@ -78,6 +78,13 @@ class MitmSignerTests(unittest.TestCase):
         channel = (RUNNER / 'MitmSignerChannel.swift').read_text()
         self.assertIn('case "legacyCertificate":', channel)
 
+    def test_passphrases_are_never_written_to_the_keychain(self):
+        channel = (RUNNER / 'MitmSignerChannel.swift').read_text()
+        store = channel[channel.index('final class MitmKeychainPassphraseStore'):]
+        for forbidden in ('SecItemAdd', 'SecItemUpdate', 'func write('):
+            self.assertNotIn(forbidden, store)
+        self.assertNotIn('"passphrase.write"', channel)
+
     def test_signing_needs_the_verified_core(self):
         signer = (RUNNER / 'MitmSigner.swift').read_text()
         body = signer[signer.index('func sign(host'):]

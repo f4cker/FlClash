@@ -50,6 +50,22 @@ void main() {
     expect(redactUrls('x ${p12.substring(0, 200)} y'), 'x [base64 …] y');
   });
 
+  test('redactUrls drops a CA passphrase however it is written', () {
+    expect(
+      redactUrls('{"ca-passphrase":"hunter2","enable":true}'),
+      '{"ca-passphrase":…,"enable":true}',
+    );
+    expect(
+      redactUrls('{ca-passphrase: hunter2, pending-ca-passphrase: s3cret}'),
+      '{ca-passphrase: …, pending-ca-passphrase: …}',
+    );
+    expect(
+      redactUrls("caPassphrase='hunter 2' mitmCaPassphrase=hunter2;"),
+      'caPassphrase=… mitmCaPassphrase=…;',
+    );
+    expect(redactUrls('passphrase missing'), 'passphrase missing');
+  });
+
   test('redactUrls drops a token that sits right after the host', () {
     expect(
       redactUrls('https://sub.example.com?token=abc'),

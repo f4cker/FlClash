@@ -4276,12 +4276,17 @@ void main() {
       verify(() => core.readConfig(any())).called(1);
     });
 
-    test('the CA p12 reaches no script, isolate or built profile', () async {
+    test('the CA p12 and passphrase reach no script, isolate or built '
+        'profile', () async {
       final secret = 'Q0FQMTJTRUNSRVQx' * 20;
       final pending = 'UEVORElOR1NFQ1Ix' * 20;
+      const passphrase = 'core-passphrase-7f3a';
+      const pendingPassphrase = 'pending-passphrase-9c1d';
       final mitm = Mitm(
         caP12: MitmCaP12(secret),
+        caPassphrase: const MitmCaPassphrase(passphrase),
         pendingCaP12: MitmCaP12(pending),
+        pendingCaPassphrase: const MitmCaPassphrase(pendingPassphrase),
       );
       final patchConfig = PatchClashConfig(mitm: mitm);
       final input = realProfileInput(
@@ -4298,7 +4303,12 @@ void main() {
         ),
       );
       expect(input.realPatchConfig.mitm, mitm.withoutCaSecrets);
-      expect(json.encode(input.realPatchConfig), isNot(contains(secret)));
+      expect(input.realPatchConfig.mitm.caPassphrase, isNull);
+      expect(input.realPatchConfig.mitm.pendingCaPassphrase, isNull);
+      final sent = json.encode(input.realPatchConfig);
+      for (final hidden in [secret, passphrase, pendingPassphrase]) {
+        expect(sent, isNot(contains(hidden)));
+      }
 
       final engine = scriptEvaluator;
       addTearDown(() => scriptEvaluator = engine);
@@ -4341,6 +4351,9 @@ void main() {
         expect(text, isNot(contains(secret)));
         expect(text, isNot(contains(pending)));
         expect(text, isNot(contains('ca-p12')));
+        expect(text, isNot(contains(passphrase)));
+        expect(text, isNot(contains(pendingPassphrase)));
+        expect(text, isNot(contains('ca-passphrase')));
       }
     });
 

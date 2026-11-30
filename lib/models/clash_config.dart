@@ -2290,6 +2290,13 @@ abstract class Mitm with _$Mitm {
       toJson: MitmCaP12.toJsonValue,
     )
     MitmCaP12? caP12,
+    @JsonKey(
+      name: 'ca-passphrase',
+      includeIfNull: false,
+      fromJson: MitmCaPassphrase.fromJsonValue,
+      toJson: MitmCaPassphrase.toJsonValue,
+    )
+    MitmCaPassphrase? caPassphrase,
     @JsonKey(name: 'ca-certificate', includeIfNull: false)
     MitmCertificate? caCertificate,
     @JsonKey(
@@ -2299,8 +2306,19 @@ abstract class Mitm with _$Mitm {
       toJson: MitmCaP12.toJsonValue,
     )
     MitmCaP12? pendingCaP12,
+    @JsonKey(
+      name: 'pending-ca-passphrase',
+      includeIfNull: false,
+      fromJson: MitmCaPassphrase.fromJsonValue,
+      toJson: MitmCaPassphrase.toJsonValue,
+    )
+    MitmCaPassphrase? pendingCaPassphrase,
     @JsonKey(name: 'pending-ca-certificate', includeIfNull: false)
     MitmCertificate? pendingCaCertificate,
+    // The CA whose passphrase could not be moved out of the keychain: it is
+    // tried again only when the user asks, never on its own.
+    @JsonKey(name: 'keychain-passphrase-failed', includeIfNull: false)
+    String? keychainPassphraseFailed,
     @JsonKey(
       name: 'retired-ca-certificates',
       readValue: _readRetiredCas,
@@ -2386,7 +2404,12 @@ extension MitmExt on Mitm {
     ];
   }
 
-  Mitm get withoutCaSecrets => copyWith(caP12: null, pendingCaP12: null);
+  Mitm get withoutCaSecrets => copyWith(
+    caP12: null,
+    caPassphrase: null,
+    pendingCaP12: null,
+    pendingCaPassphrase: null,
+  );
 
   Map<String, Object?> get coreJson => coreJsonLeased(null);
 

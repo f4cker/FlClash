@@ -39,6 +39,14 @@ final _longBase64Pattern = RegExp(
   r'(?=[A-Za-z0-9+/_-]*?[a-z])[A-Za-z0-9+/_-]{200,}={0,2}',
 );
 
+/// A CA passphrase under any key it is saved or sent with (`ca-passphrase`,
+/// `caPassphrase`, `mitmCaPassphrase`, `passphrase`): too short and plain
+/// for the base64 rule, so cut by its key.
+final _passphrasePattern = RegExp(
+  r'''(passphrase["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;}\]]+)''',
+  caseSensitive: false,
+);
+
 const _hostSchemes = {'http', 'https', 'ws', 'wss'};
 
 /// Cuts every URL in [text] down to scheme and host, so a subscription's
@@ -46,11 +54,13 @@ const _hostSchemes = {'http', 'https', 'ws', 'wss'};
 /// Share links (vmess://, ss:// …) carry their secrets where a host would be,
 /// so anything but a web address keeps only its scheme. `file://` paths in
 /// stack traces stay as they are. An age secret key is cut to its prefix
-/// and a run of 200 or more mixed base64 characters is dropped.
+/// and a run of 200 or more mixed base64 characters is dropped, as is the
+/// value given for a passphrase.
 String redactUrls(String text) {
   final keyless = text
       .replaceAll(_ageSecretKeyPattern, 'AGE-SECRET-KEY-…')
-      .replaceAll(_longBase64Pattern, '[base64 …]');
+      .replaceAll(_longBase64Pattern, '[base64 …]')
+      .replaceAllMapped(_passphrasePattern, (match) => '${match[1]}…');
   if (!keyless.contains('://')) return keyless;
   return keyless.replaceAllMapped(_urlPattern, (match) {
     final scheme = match[1]!;

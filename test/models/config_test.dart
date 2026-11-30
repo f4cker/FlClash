@@ -552,9 +552,14 @@ void main() {
         final mitm = Mitm(
           trustedFingerprint: 'AB:CD',
           caP12: MitmCaP12('AAAA'),
+          caPassphrase: const MitmCaPassphrase('hunter2'),
           caCertificate: ca,
         );
 
+        expect(
+          jsonEncode(mitm.coreJsonLeased('AB:CD')),
+          isNot(contains('hunter2')),
+        );
         expect(mitm.coreJsonLeased(null)['decrypt-tls'], isFalse);
         expect(mitm.coreJsonLeased(null), isNot(contains('signer')));
         expect(mitm.coreJsonLeased('AB:CD')['signer'], 'core');
@@ -563,6 +568,26 @@ void main() {
           jsonEncode(mitm.coreJsonLeased('AB:CD')),
           isNot(contains('AAAA')),
         );
+      });
+
+      test('keeps the CA passphrases beside their p12 in the config', () {
+        final mitm = Mitm(
+          caP12: MitmCaP12('AAAA'),
+          caPassphrase: const MitmCaPassphrase('hunter2'),
+          pendingCaP12: MitmCaP12('BBBB'),
+          pendingCaPassphrase: const MitmCaPassphrase('s3cret'),
+          keychainPassphraseFailed: 'AB:CD',
+        );
+        final json = jsonDecode(jsonEncode(mitm)) as Map<String, Object?>;
+        expect(json['ca-passphrase'], 'hunter2');
+        expect(json['pending-ca-passphrase'], 's3cret');
+        expect(json['keychain-passphrase-failed'], 'AB:CD');
+        final back = Mitm.fromJson(json);
+        expect(back, mitm);
+        expect(back.caPassphrase.toString(), isNot(contains('hunter2')));
+        expect(mitm.toString(), isNot(contains('hunter2')));
+        expect(mitm.toString(), isNot(contains('s3cret')));
+        expect(Mitm.fromJson(const {}).caPassphrase, isNull);
       });
 
       test('bounds what decryption holds with the keys the Core reads', () {

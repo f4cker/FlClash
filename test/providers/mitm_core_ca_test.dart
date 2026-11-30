@@ -29,9 +29,14 @@ class _Passphrases implements MitmPassphraseStore {
   Completer<void>? gate;
   Completer<void>? deleteGate;
   var reads = 0;
+  final deletes = <String>[];
+
+  /// Thrown by a read, as a refused keychain prompt is.
+  Exception? refusal;
 
   @override
   Future<void> deletePassphrase(String fingerprint) async {
+    deletes.add(fingerprint);
     await deleteGate?.future;
     values.remove(fingerprint);
   }
@@ -40,12 +45,9 @@ class _Passphrases implements MitmPassphraseStore {
   Future<String?> readPassphrase(String fingerprint) async {
     reads++;
     await gate?.future;
+    if (refusal case final error?) throw error;
     return values[fingerprint];
   }
-
-  @override
-  Future<void> writePassphrase(String fingerprint, String passphrase) async =>
-      values[fingerprint] = passphrase;
 }
 
 const _channel = MethodChannel(MitmSigner.channelName);
@@ -80,6 +82,8 @@ void main() {
   final leases = <(String, String)>[];
   var checks = 0;
   var stops = 0;
+  var saves = 0;
+  var saved = true;
 
   setUpAll(() {
     registerFallbackValue(_cert('', ''));
@@ -104,6 +108,8 @@ void main() {
     leases.clear();
     checks = 0;
     stops = 0;
+    saves = 0;
+    saved = true;
     String? current;
     passphrases = _Passphrases()
       ..values[_coreFp] = 'core secret'
@@ -179,6 +185,10 @@ void main() {
         mitmSignerProvider.overrideWithValue(const MitmSigner()),
         mitmTrustStoreProvider.overrideWithValue(store),
         mitmPassphraseStoreProvider.overrideWithValue(passphrases),
+        mitmConfigSaveProvider.overrideWithValue(() async {
+          saves++;
+          return saved;
+        }),
         enabledMitmModuleRulesProvider.overrideWith(
           (_) async => MitmModuleRules.empty,
         ),
@@ -204,13 +214,17 @@ void main() {
       container.read(patchClashConfigProvider.notifier).value =
           PatchClashConfig(mitm: value);
 
-  Mitm coreMitm({bool enable = true, String? trusted}) => Mitm(
-    enable: enable,
-    hostname: const ['example.com'],
-    caP12: _p12,
-    caCertificate: _cert(_coreFp, 'Flash core'),
-    trustedFingerprint: trusted,
-  );
+  /// [moved] false: an earlier version's config, the passphrase still in
+  /// the keychain.
+  Mitm coreMitm({bool enable = true, String? trusted, bool moved = true}) =>
+      Mitm(
+        enable: enable,
+        hostname: const ['example.com'],
+        caP12: _p12,
+        caPassphrase: moved ? const MitmCaPassphrase('core secret') : null,
+        caCertificate: _cert(_coreFp, 'Flash core'),
+        trustedFingerprint: trusted,
+      );
 
   Future<void> settle() async {
     for (var i = 0; i < 20; i++) {
@@ -531,13 +545,139 @@ void main() {
 
     test('a missing passphrase is said, not guessed', () async {
       passphrases.values.clear();
-      setMitm(coreMitm());
+      setMitm(coreMitm(moved: false));
       await started();
       expect(loaded, isEmpty);
       expect(
         container.read(mitmCoreCaProvider).failure,
         MitmCoreCaFailure.passphraseMissing,
       );
+      expect(mitm().keychainPassphraseFailed, _coreFp);
+    });
+
+    test('a passphrase in the config never reads the keychain', () async {
+      setMitm(coreMitm());
+      await started();
+      container.read(coreStatusProvider.notifier).value =
+          CoreStatus.disconnected;
+      await settle();
+      container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+      await settle();
+      expect(loaded.map((secret) => secret.passphrase), [
+        'core secret',
+        'core secret',
+      ]);
+      expect(passphrases.reads, 0);
+      expect(passphrases.deletes, isEmpty);
+    });
+
+    test(
+      'a passphrase left in the keychain moves to the config once',
+      () async {
+        setMitm(coreMitm(moved: false));
+        await started();
+        expect(loaded.single.passphrase, 'core secret');
+        expect(mitm().caPassphrase, const MitmCaPassphrase('core secret'));
+        expect(mitm().keychainPassphraseFailed, isNull);
+        expect(saves, 1);
+        expect(passphrases.deletes, [_coreFp]);
+        expect(passphrases.values, isNot(contains(_coreFp)));
+        expect(leases, hasLength(1));
+
+        container.read(coreStatusProvider.notifier).value =
+            CoreStatus.disconnected;
+        await settle();
+        container.read(coreStatusProvider.notifier).value =
+            CoreStatus.connected;
+        await settle();
+        expect(loaded, hasLength(2));
+        expect(passphrases.reads, 1);
+      },
+    );
+
+    test('a config that could not be saved keeps the keychain item', () async {
+      saved = false;
+      setMitm(coreMitm(moved: false));
+      await started();
+      // Read once and used for this run, but not deleted from the keychain.
+      expect(loaded.single.passphrase, 'core secret');
+      expect(leases, hasLength(1));
+      expect(passphrases.values[_coreFp], 'core secret');
+      expect(passphrases.deletes, isEmpty);
+      expect(mitm().caPassphrase, isNull);
+      expect(mitm().keychainPassphraseFailed, _coreFp);
+
+      container.read(coreStatusProvider.notifier).value =
+          CoreStatus.disconnected;
+      await settle();
+      container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+      await settle();
+      expect(loaded, hasLength(2));
+      expect(passphrases.reads, 1);
+    });
+
+    test('a refused keychain read is never retried on its own', () async {
+      MitmCoreCaLease.renewEvery = const Duration(milliseconds: 20);
+      passphrases.refusal = PlatformException(code: 'mitmPassphrase');
+      setMitm(coreMitm(moved: false));
+      await started();
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      final lease = container.read(mitmCoreCaProvider.notifier);
+      await lease.checkNow();
+      expect(passphrases.reads, 1);
+      expect(loaded, isEmpty);
+      expect(passphrases.values[_coreFp], 'core secret');
+      expect(passphrases.deletes, isEmpty);
+      expect(mitm().keychainPassphraseFailed, _coreFp);
+      expect(
+        container.read(mitmCoreCaProvider).failure,
+        MitmCoreCaFailure.passphraseMissing,
+      );
+
+      // A Core restart is not a user action either.
+      container.read(coreStatusProvider.notifier).value =
+          CoreStatus.disconnected;
+      await settle();
+      container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+      await settle();
+      expect(passphrases.reads, 1);
+
+      passphrases.refusal = null;
+      MitmCoreCaLease.renewEvery = const Duration(hours: 1);
+      await lease.retrust();
+      await settle();
+      expect(passphrases.reads, 2);
+      expect(loaded.single.passphrase, 'core secret');
+      expect(mitm().caPassphrase, const MitmCaPassphrase('core secret'));
+      expect(mitm().keychainPassphraseFailed, isNull);
+      expect(passphrases.deletes, [_coreFp]);
+    });
+
+    test('a refusal recorded before launch waits for decryption turned '
+        'on', () async {
+      setMitm(
+        coreMitm(moved: false).copyWith(keychainPassphraseFailed: _coreFp),
+      );
+      await started();
+      expect(passphrases.reads, 0);
+      expect(
+        container.read(mitmCoreCaProvider).failure,
+        MitmCoreCaFailure.passphraseMissing,
+      );
+      setMitm(
+        coreMitm(
+          moved: false,
+          enable: false,
+        ).copyWith(keychainPassphraseFailed: _coreFp),
+      );
+      await settle();
+      expect(passphrases.reads, 0);
+      setMitm(
+        coreMitm(moved: false).copyWith(keychainPassphraseFailed: _coreFp),
+      );
+      await settle();
+      expect(passphrases.reads, 1);
+      expect(loaded.single.passphrase, 'core secret');
     });
 
     test('a reconnected Core gets the CA and a lease again at once', () async {
@@ -563,7 +703,7 @@ void main() {
 
     test('a CA deleted while its passphrase is read is never loaded', () async {
       passphrases.gate = Completer<void>();
-      setMitm(coreMitm());
+      setMitm(coreMitm(moved: false));
       await started();
       setMitm(const Mitm(enable: true, hostname: ['example.com']));
       await settle();
@@ -636,10 +776,9 @@ void main() {
       );
     });
 
-    test('a missing passphrase is read again only after a while or when '
-        'asked', () async {
+    test('a missing passphrase is read again only when asked', () async {
       passphrases.values.clear();
-      setMitm(coreMitm());
+      setMitm(coreMitm(moved: false));
       await started();
       await container.read(mitmCoreCaProvider.notifier).checkNow();
       expect(passphrases.reads, 1);
@@ -674,7 +813,7 @@ void main() {
     test('a load abandoned after its budget never takes the slot', () async {
       MitmCoreCaLease.checkBudget = const Duration(milliseconds: 20);
       passphrases.gate = Completer<void>();
-      setMitm(coreMitm());
+      setMitm(coreMitm(moved: false));
       final lease = container.read(mitmCoreCaProvider.notifier);
       expect(await lease.checkNow(), isNull);
 
@@ -686,7 +825,8 @@ void main() {
 
       expect(loadedInside, 0);
       await settle();
-      expect(passphrases.reads, 2);
+      // Moved by the first read: the next round takes it from the config.
+      expect(passphrases.reads, 1);
       expect(
         container.read(mitmCoreCaProvider).status,
         MitmCoreCaStatus.leased,
@@ -697,7 +837,7 @@ void main() {
       MitmCoreCaLease.checkBudget = const Duration(milliseconds: 20);
       MitmCoreCaLease.renewEvery = const Duration(minutes: 5);
       passphrases.gate = Completer<void>();
-      setMitm(coreMitm());
+      setMitm(coreMitm(moved: false));
       final lease = container.read(mitmCoreCaProvider.notifier);
       expect(await lease.checkNow(), isNull);
       expect(leases, isEmpty);
@@ -782,7 +922,11 @@ void main() {
       expect(mitm().pendingCaP12, _pendingP12);
       expect(mitm().coreCa, isNull);
       expect(mitm().trustedFingerprint, _legacyFp);
-      expect(passphrases.values[_pendingFp], 'generated secret');
+      expect(
+        mitm().pendingCaPassphrase,
+        const MitmCaPassphrase('generated secret'),
+      );
+      expect(passphrases.values, isNot(contains(_pendingFp)));
       expect(container.read(mitmSetupProvider)!['ca-fingerprint'], _legacyFp);
     });
 

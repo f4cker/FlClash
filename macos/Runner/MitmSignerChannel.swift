@@ -63,11 +63,6 @@ final class MitmSignerChannel {
         do {
             switch method {
             case "passphrase.read": return try passphrases.read(fingerprint: fingerprint)
-            case "passphrase.write":
-                guard let value = arguments["passphrase"] as? String, !value.isEmpty else {
-                    return FlutterError(code: "mitmPassphrase", message: "no passphrase", details: nil)
-                }
-                try passphrases.write(fingerprint: fingerprint, passphrase: value)
             default: try passphrases.delete(fingerprint: fingerprint)
             }
             return nil
@@ -115,7 +110,7 @@ final class MitmSignerChannel {
         case "deleteLegacy":
             guard let fingerprint = arguments["fingerprint"] as? String else { return false }
             do { return try signer.deleteLegacy(fingerprint: fingerprint) } catch { return failure(error) }
-        case "passphrase.read", "passphrase.write", "passphrase.delete":
+        case "passphrase.read", "passphrase.delete":
             return passphrase(method, arguments)
         case "activity":
             hold(arguments["hold"] as? Bool == true)
@@ -131,7 +126,8 @@ final class MitmSignerChannel {
     }
 }
 
-/// Generic passwords in the login keychain, one per CA fingerprint.
+/// Generic passwords in the login keychain, one per CA fingerprint, that
+/// earlier versions wrote; the config keeps the passphrase now.
 final class MitmKeychainPassphraseStore: MitmPassphraseStore {
     static let service = "com.layoute.flash.mitm.ca-passphrase"
 
@@ -162,18 +158,6 @@ final class MitmKeychainPassphraseStore: MitmPassphraseStore {
         if status == errSecItemNotFound { return nil }
         try check(status)
         return (item as? Data).flatMap { String(data: $0, encoding: .utf8) }
-    }
-
-    func write(fingerprint: String, passphrase: String) throws {
-        let data = Data(passphrase.utf8)
-        let status = SecItemUpdate(try query(fingerprint) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if status != errSecItemNotFound { return try check(status) }
-        var item = try query(fingerprint)
-        item.removeValue(forKey: kSecMatchSearchList as String)
-        item[kSecUseKeychain as String] = try loginKeychain()
-        item[kSecValueData as String] = data
-        item[kSecAttrLabel as String] = "Flash decryption certificate password"
-        try check(SecItemAdd(item as CFDictionary, nil))
     }
 
     func delete(fingerprint: String) throws {

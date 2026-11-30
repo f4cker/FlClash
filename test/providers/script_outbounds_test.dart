@@ -96,7 +96,9 @@ void main() {
           (state) => state.copyWith(
             mitm: Mitm(
               caP12: MitmCaP12(secret),
+              caPassphrase: const MitmCaPassphrase('hunter2'),
               pendingCaP12: MitmCaP12(secret),
+              pendingCaPassphrase: const MitmCaPassphrase('s3cret'),
             ),
           ),
         );
@@ -108,6 +110,8 @@ void main() {
     expect(inputs, hasLength(1));
     expect(inputs.single, isNot(contains(secret)));
     expect(inputs.single, isNot(contains('ca-p12')));
+    expect(jsonEncode(inputs.single), isNot(contains('hunter2')));
+    expect(jsonEncode(inputs.single), isNot(contains('s3cret')));
   });
 
   test('lists the groups the script hands the core', () async {

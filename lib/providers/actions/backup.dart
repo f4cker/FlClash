@@ -152,34 +152,41 @@ class BackupAction extends _$BackupAction {
   Future<Map<String, Object?>> backupConfigMap({
     bool includeMitmCa = false,
   }) async {
-    final config = ref.read(configProvider);
-    final mitm = config.patchClashConfig.mitm;
-    final ca = mitm.coreCa;
+    final ca = ref.read(patchClashConfigProvider).mitm.coreCa;
+    // Asked for: one still in the keychain is moved to the config first.
     final passphrase = includeMitmCa && ca != null
         ? await ref
-              .read(mitmPassphraseStoreProvider)
-              ?.readPassphrase(ca.fingerprint)
+              .read(mitmCaPassphraseProvider.notifier)
+              .of(ca.fingerprint, asked: true)
         : null;
     if (includeMitmCa && ca != null && passphrase == null) {
       throw MessageException(currentAppLocalizations.mitmBackupKeyUnavailable);
     }
-    final kept = passphrase != null;
+    final config = ref.read(configProvider);
+    final mitm = config.patchClashConfig.mitm;
+    final kept =
+        passphrase != null &&
+        mitm.coreCa?.fingerprint.toUpperCase() == ca?.fingerprint.toUpperCase();
     final configMap =
         json.decode(
               json.encode(
                 config.copyWith.patchClashConfig(
                   mitm: mitm.copyWith(
                     caP12: kept ? mitm.caP12 : null,
+                    // The passphrase goes beside the config, as before.
+                    caPassphrase: null,
                     caCertificate: kept ? mitm.caCertificate : null,
                     pendingCaP12: null,
+                    pendingCaPassphrase: null,
                     pendingCaCertificate: null,
+                    keychainPassphraseFailed: null,
                     retiredCaCertificates: const [],
                   ),
                 ),
               ),
             )
             as Map<String, Object?>;
-    if (passphrase != null) configMap[mitmCaPassphraseKey] = passphrase;
+    if (kept) configMap[mitmCaPassphraseKey] = passphrase;
     return configMap;
   }
 
@@ -228,6 +235,7 @@ class BackupAction extends _$BackupAction {
               ...patch,
               'mitm': {...raw}
                 ..remove('ca-p12')
+                ..remove('ca-passphrase')
                 ..remove('ca-certificate'),
             },
         },
@@ -259,26 +267,28 @@ class BackupAction extends _$BackupAction {
         carried.fingerprint != local.coreCa?.fingerprint) {
       final dropped = local.pendingCaCertificate?.fingerprint;
       final next = restored.copyWith(
+        caPassphrase: MitmCaPassphrase(passphrase),
         trustedFingerprint: null,
         pendingCaP12: null,
+        pendingCaPassphrase: null,
         pendingCaCertificate: null,
+        keychainPassphraseFailed: null,
         retiredCaCertificates: local.retiredCaCertificates,
       );
       return (
         next.copyWith(retiredCaCertificates: next.retiring(local.coreCa)),
-        (
-          fingerprint: carried.fingerprint,
-          passphrase: passphrase,
-          forget: dropped == carried.fingerprint ? null : dropped,
-        ),
+        (forget: dropped == carried.fingerprint ? null : dropped),
       );
     }
     return (
       restored.copyWith(
         caP12: local.caP12,
+        caPassphrase: local.caPassphrase,
         caCertificate: local.caCertificate,
         pendingCaP12: local.pendingCaP12,
+        pendingCaPassphrase: local.pendingCaPassphrase,
         pendingCaCertificate: local.pendingCaCertificate,
+        keychainPassphraseFailed: local.keychainPassphraseFailed,
         retiredCaCertificates: local.retiredCaCertificates,
         trustedFingerprint: local.trustedFingerprint,
       ),
@@ -287,8 +297,9 @@ class BackupAction extends _$BackupAction {
   }
 
   Future<void> _storeRestoredMitm(_MitmKeychainChange change) async {
+    // The restored passphrase is in the config; only an earlier version's
+    // copy of the dropped pending CA's is left in the keychain.
     final store = ref.read(mitmPassphraseStoreProvider);
-    await store?.writePassphrase(change.fingerprint, change.passphrase);
     if (change.forget case final fingerprint?) {
       try {
         await store?.deletePassphrase(fingerprint);
@@ -853,8 +864,5 @@ class BackupAction extends _$BackupAction {
   }
 }
 
-typedef _MitmKeychainChange = ({
-  String fingerprint,
-  String passphrase,
-  String? forget,
-});
+/// A restored CA replaces this Mac's; [forget] is the pending CA it drops.
+typedef _MitmKeychainChange = ({String? forget});

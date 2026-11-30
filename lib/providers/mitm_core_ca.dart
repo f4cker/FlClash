@@ -76,9 +76,160 @@ String? _refusal(Object error) => switch (error) {
   _ => null,
 };
 
+/// Where earlier versions kept each CA's passphrase: read only to move one
+/// into the config.
 final mitmPassphraseStoreProvider = Provider<MitmPassphraseStore?>(
   (ref) => ref.watch(mitmSignerProvider),
 );
+
+/// Writes the config now; false when it was not written.
+final mitmConfigSaveProvider = Provider<Future<bool> Function()>(
+  (ref) =>
+      () => preferences.saveConfig(ref.read(configProvider)),
+);
+
+final mitmCaPassphraseProvider = NotifierProvider<MitmCaPassphrases, void>(
+  MitmCaPassphrases.new,
+);
+
+/// A stored CA's passphrase, kept in the config beside its p12. One that
+/// only the keychain holds, from an earlier version, is moved once: read,
+/// written to the config and saved, then deleted from the keychain. If the
+/// read is refused or the save fails, the keychain item stays and the CA is
+/// recorded in [Mitm.keychainPassphraseFailed]: it is read again only for
+/// something the user asked for, so a refusal never brings the prompt back.
+class MitmCaPassphrases extends Notifier<void> {
+  final _moving = <String, Future<String?>>{};
+
+  /// Read but not saved: used for this run, so the keychain is not asked
+  /// again before the next one.
+  final _unsaved = <String, String>{};
+
+  /// Allowed one more keychain read by a user action.
+  final _asked = <String>{};
+
+  @override
+  void build() {}
+
+  Mitm get _mitm => ref.read(patchClashConfigProvider).mitm;
+
+  static String? _kept(Mitm mitm, String fingerprint) {
+    if (_sameFingerprint(mitm.coreCa?.fingerprint, fingerprint)) {
+      return mitm.caPassphrase?.value;
+    }
+    if (mitm.pendingCaP12 != null &&
+        _sameFingerprint(mitm.pendingCaCertificate?.fingerprint, fingerprint)) {
+      return mitm.pendingCaPassphrase?.value;
+    }
+    return null;
+  }
+
+  /// The user asked to try [fingerprint] again: its next read may ask the
+  /// keychain once more.
+  void allowRetry(String fingerprint) => _asked.add(fingerprint.toUpperCase());
+
+  /// Null when there is none to be had without asking the keychain again.
+  /// [asked] says the user is waiting on this, as for a switch or backup.
+  Future<String?> of(String fingerprint, {bool asked = false}) {
+    if (_kept(_mitm, fingerprint) case final kept?) return Future.value(kept);
+    final key = fingerprint.toUpperCase();
+    if (_unsaved[key] case final unsaved?) return Future.value(unsaved);
+    final retry = _asked.remove(key) || asked;
+    if (!retry && _sameFingerprint(_mitm.keychainPassphraseFailed, key)) {
+      return Future.value(null);
+    }
+    // A block, not `=>`: the removed future is this one, and whenComplete
+    // would wait on it.
+    return _moving[key] ??= _move(fingerprint).whenComplete(() {
+      _moving.remove(key);
+    });
+  }
+
+  void _update(Mitm Function(Mitm) update) {
+    ref
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith(mitm: update(state.mitm)));
+  }
+
+  /// Writes [value] beside the CA named [fingerprint], if still stored.
+  bool _store(String fingerprint, MitmCaPassphrase? value) {
+    final mitm = _mitm;
+    if (_sameFingerprint(mitm.coreCa?.fingerprint, fingerprint)) {
+      _update(
+        (mitm) =>
+            mitm.copyWith(caPassphrase: value, keychainPassphraseFailed: null),
+      );
+      return true;
+    }
+    if (mitm.pendingCaP12 != null &&
+        _sameFingerprint(mitm.pendingCaCertificate?.fingerprint, fingerprint)) {
+      _update(
+        (mitm) => mitm.copyWith(
+          pendingCaPassphrase: value,
+          keychainPassphraseFailed: null,
+        ),
+      );
+      return true;
+    }
+    return false;
+  }
+
+  void _failed(String fingerprint) {
+    if (_sameFingerprint(_mitm.keychainPassphraseFailed, fingerprint)) return;
+    _update((mitm) => mitm.copyWith(keychainPassphraseFailed: fingerprint));
+  }
+
+  Future<String?> _move(String fingerprint) async {
+    final store = ref.read(mitmPassphraseStoreProvider);
+    if (store == null) return null;
+    String? passphrase;
+    try {
+      passphrase = await store.readPassphrase(fingerprint);
+    } catch (error) {
+      commonPrint.log(
+        'Reading a MITM CA passphrase from the keychain failed: '
+        '${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    if (!ref.mounted) return null;
+    if (passphrase == null || passphrase.isEmpty) {
+      _failed(fingerprint);
+      return null;
+    }
+    if (!_store(fingerprint, MitmCaPassphrase(passphrase))) return null;
+    var saved = false;
+    try {
+      saved = await ref.read(mitmConfigSaveProvider)();
+    } catch (error) {
+      commonPrint.log(
+        'Saving the config failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    if (!ref.mounted) return passphrase;
+    if (!saved || _kept(_mitm, fingerprint) != passphrase) {
+      if (_kept(_mitm, fingerprint) == passphrase) _store(fingerprint, null);
+      _unsaved[fingerprint.toUpperCase()] = passphrase;
+      _failed(fingerprint);
+      commonPrint.log(
+        'The MITM CA passphrase stays in the keychain: the config was not saved',
+        logLevel: LogLevel.warning,
+      );
+      return passphrase;
+    }
+    try {
+      await store.deletePassphrase(fingerprint);
+    } catch (error) {
+      commonPrint.log(
+        'Deleting a MITM CA passphrase from the keychain failed: '
+        '${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    return passphrase;
+  }
+}
 
 /// The legacy keychain CA's certificate; [mitmCaProvider] names the one in
 /// use. Read without its private key: only removing it reaches the key.
@@ -101,9 +252,6 @@ class MitmCoreCaLease extends Notifier<MitmCoreCaTrust> {
   @visibleForTesting
   static Duration checkBudget = const Duration(seconds: 4);
 
-  /// Keeps a dismissed keychain prompt from coming back every round.
-  @visibleForTesting
-  static Duration passphraseBackoff = const Duration(minutes: 1);
   static const _stopBudget = Duration(seconds: 2);
 
   Timer? _timer;
@@ -129,7 +277,6 @@ class MitmCoreCaLease extends Notifier<MitmCoreCaTrust> {
   /// Core nothing.
   int _loadGeneration = 0;
   bool _closed = false;
-  DateTime? _passphraseRetryAt;
 
   MitmSigner? _signer;
 
@@ -167,7 +314,11 @@ class MitmCoreCaLease extends Notifier<MitmCoreCaTrust> {
           _awaitingRetrust = false;
           _negatives = 0;
           _lastVerdict = null;
-          _passphraseRetryAt = null;
+        }
+        // Turned on by the user, not read at launch: a passphrase left in
+        // the keychain may be asked for once more.
+        if (previous != null && !previous.enable && next.enable) {
+          if (next.ca case final ca?) _passphrases.allowRetry(ca);
         }
         _kick();
       },
@@ -187,6 +338,9 @@ class MitmCoreCaLease extends Notifier<MitmCoreCaTrust> {
   }
 
   Mitm get _mitm => ref.read(patchClashConfigProvider).mitm;
+
+  MitmCaPassphrases get _passphrases =>
+      ref.read(mitmCaPassphraseProvider.notifier);
 
   bool get _enabled => mitmFeature && _mitm.enable;
 
@@ -235,7 +389,7 @@ class MitmCoreCaLease extends Notifier<MitmCoreCaTrust> {
   /// The user asked to trust the CA again: check now, and lease if trusted.
   Future<MitmTrust?> retrust() {
     _awaitingRetrust = false;
-    _passphraseRetryAt = null;
+    if (_mitm.coreCa?.fingerprint case final ca?) _passphrases.allowRetry(ca);
     _kick();
     return checkNow();
   }
@@ -350,14 +504,8 @@ class MitmCoreCaLease extends Notifier<MitmCoreCaTrust> {
     final generation = _loadGeneration;
     bool abandoned() => generation != _loadGeneration;
     if (_loaded != key) {
-      final retryAt = _passphraseRetryAt;
-      if (retryAt != null && DateTime.now().isBefore(retryAt)) return null;
-      _passphraseRetryAt = DateTime.now().add(passphraseBackoff);
       final reading = Stopwatch()..start();
-      final passphrase = await ref
-          .read(mitmPassphraseStoreProvider)
-          ?.readPassphrase(ca.fingerprint);
-      if (passphrase != null) _passphraseRetryAt = null;
+      final passphrase = await _passphrases.of(ca.fingerprint);
       if (stale() || abandoned()) {
         if (passphrase != null) _restart();
         return null;
@@ -565,7 +713,7 @@ class MitmCaMigration extends Notifier<bool> {
     String passphrase,
     MitmCertificate certificate,
   ) async {
-    // Its passphrase in the keychain is the one the stored p12 opens with.
+    // The passphrase kept beside the stored p12 is the one it opens with.
     if (_sameFingerprint(certificate.fingerprint, _mitm.coreCa?.fingerprint)) {
       throw const CoreMethodException(
         code: 'mitm_ca',
@@ -573,9 +721,8 @@ class MitmCaMigration extends Notifier<bool> {
         details: {'reason': 'inUse'},
       );
     }
-    await ref
-        .read(mitmPassphraseStoreProvider)
-        ?.writePassphrase(certificate.fingerprint, passphrase);
+    // Only the certificate: whether a legacy CA exists decides staging, and
+    // reading it never needs the legacy private key.
     final legacy = await ref.read(mitmLegacyCaProvider.future);
     final mitm = _mitm;
     final previous = mitm.pendingCaCertificate;
@@ -584,16 +731,22 @@ class MitmCaMigration extends Notifier<bool> {
         // A pending CA left by a delete has nothing to replace any more.
         (mitm) => mitm.copyWith(
           caP12: p12,
+          caPassphrase: MitmCaPassphrase(passphrase),
           caCertificate: certificate,
           trustedFingerprint: null,
           pendingCaP12: null,
+          pendingCaPassphrase: null,
           pendingCaCertificate: null,
+          keychainPassphraseFailed: null,
         ),
       );
     } else {
       _update(
-        (mitm) =>
-            mitm.copyWith(pendingCaP12: p12, pendingCaCertificate: certificate),
+        (mitm) => mitm.copyWith(
+          pendingCaP12: p12,
+          pendingCaPassphrase: MitmCaPassphrase(passphrase),
+          pendingCaCertificate: certificate,
+        ),
       );
     }
     if (previous != null &&
@@ -603,6 +756,7 @@ class MitmCaMigration extends Notifier<bool> {
     return certificate;
   }
 
+  /// Deletes what an earlier version left in the keychain for [fingerprint].
   Future<void> _forgetPassphrase(String fingerprint) async {
     try {
       await ref
@@ -662,8 +816,8 @@ class MitmCaMigration extends Notifier<bool> {
     final replaced = mitm.coreCa != null;
     try {
       final passphrase = await ref
-          .read(mitmPassphraseStoreProvider)
-          ?.readPassphrase(pending.fingerprint);
+          .read(mitmCaPassphraseProvider.notifier)
+          .of(pending.fingerprint, asked: true);
       if (passphrase == null) return MitmMigrationOutcome.failed;
       await core.setMitmCa(
         MitmCaSecret(
@@ -698,8 +852,10 @@ class MitmCaMigration extends Notifier<bool> {
       _update((mitm) {
         final next = mitm.copyWith(
           caP12: p12,
+          caPassphrase: MitmCaPassphrase(passphrase),
           caCertificate: pending,
           pendingCaP12: null,
+          pendingCaPassphrase: null,
           pendingCaCertificate: null,
           trustedFingerprint: pending.fingerprint,
         );
@@ -730,7 +886,11 @@ class MitmCaMigration extends Notifier<bool> {
   Future<void> discard() => _step(() async {
     final pending = _mitm.pendingCaCertificate;
     _update(
-      (mitm) => mitm.copyWith(pendingCaP12: null, pendingCaCertificate: null),
+      (mitm) => mitm.copyWith(
+        pendingCaP12: null,
+        pendingCaPassphrase: null,
+        pendingCaCertificate: null,
+      ),
     );
     if (pending != null &&
         !_sameFingerprint(pending.fingerprint, _mitm.coreCa?.fingerprint)) {

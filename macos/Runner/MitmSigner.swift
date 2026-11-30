@@ -13,9 +13,10 @@ protocol MitmCAStore: AnyObject {
     func deleteAll() throws -> [Error]
 }
 
+/// Passphrases earlier versions kept here: now read once to move each into
+/// the config, then deleted. Nothing writes one any more.
 protocol MitmPassphraseStore: AnyObject {
     func read(fingerprint: String) throws -> String?
-    func write(fingerprint: String, passphrase: String) throws
     func delete(fingerprint: String) throws
 }
 

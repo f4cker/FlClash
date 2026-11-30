@@ -93,8 +93,10 @@ class MitmCa extends _$MitmCa {
               mitm: state.mitm.copyWith(
                 enable: false,
                 caP12: null,
+                caPassphrase: null,
                 caCertificate: null,
                 trustedFingerprint: null,
+                keychainPassphraseFailed: null,
               ),
             ),
           );
@@ -109,6 +111,7 @@ class MitmCa extends _$MitmCa {
           logLevel: LogLevel.warning,
         );
       }
+      // Only an earlier version's copy, never moved to the config, is left.
       await ref
           .read(mitmPassphraseStoreProvider)
           ?.deletePassphrase(ca.fingerprint);

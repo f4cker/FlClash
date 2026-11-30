@@ -96,11 +96,10 @@ class MitmSignResult {
   };
 }
 
-/// The passphrase of each stored CA's p12, by fingerprint.
+/// Where earlier versions kept each stored CA's passphrase, by fingerprint.
+/// Now only read, to move one into the config, and deleted: never written.
 abstract interface class MitmPassphraseStore {
   Future<String?> readPassphrase(String fingerprint);
-
-  Future<void> writePassphrase(String fingerprint, String passphrase);
 
   Future<void> deletePassphrase(String fingerprint);
 }
@@ -181,13 +180,6 @@ class MitmSigner implements MitmPassphraseStore {
   @override
   Future<String?> readPassphrase(String fingerprint) => _channel
       .invokeMethod<String>('passphrase.read', {'fingerprint': fingerprint});
-
-  @override
-  Future<void> writePassphrase(String fingerprint, String passphrase) =>
-      _channel.invokeMethod<void>('passphrase.write', {
-        'fingerprint': fingerprint,
-        'passphrase': passphrase,
-      });
 
   @override
   Future<void> deletePassphrase(String fingerprint) => _channel

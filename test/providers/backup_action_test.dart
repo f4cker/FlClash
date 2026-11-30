@@ -45,18 +45,17 @@ Matcher _pendingRefusal([List<int>? profileIds]) => throwsA(
 
 class _Passphrases implements MitmPassphraseStore {
   final values = <String, String>{};
+  var reads = 0;
 
   @override
   Future<void> deletePassphrase(String fingerprint) async =>
       values.remove(fingerprint);
 
   @override
-  Future<String?> readPassphrase(String fingerprint) async =>
-      values[fingerprint];
-
-  @override
-  Future<void> writePassphrase(String fingerprint, String passphrase) async =>
-      values[fingerprint] = passphrase;
+  Future<String?> readPassphrase(String fingerprint) async {
+    reads++;
+    return values[fingerprint];
+  }
 }
 
 MitmCertificate _ca(String fingerprint) => MitmCertificate(
@@ -1483,21 +1482,38 @@ void main() {
 
   group('the decryption CA in a backup', () {
     late _Passphrases passphrases;
+    late int saves;
 
-    ProviderContainer withCa(String? fingerprint, {String? p12}) {
+    /// [moved] false: an earlier version's config, whose passphrase is
+    /// still in the keychain.
+    ProviderContainer withCa(
+      String? fingerprint, {
+      String? p12,
+      bool moved = true,
+    }) {
       passphrases = _Passphrases();
+      saves = 0;
       final container = ProviderContainer(
-        overrides: [mitmPassphraseStoreProvider.overrideWithValue(passphrases)],
+        overrides: [
+          mitmPassphraseStoreProvider.overrideWithValue(passphrases),
+          mitmConfigSaveProvider.overrideWithValue(() async {
+            saves++;
+            return true;
+          }),
+        ],
       )..listen(configProvider, (_, _) {});
       addTearDown(container.dispose);
       if (fingerprint != null) {
-        passphrases.values[fingerprint] = 'secret $fingerprint';
+        if (!moved) passphrases.values[fingerprint] = 'secret $fingerprint';
         container
             .read(patchClashConfigProvider.notifier)
             .update(
               (state) => state.copyWith(
                 mitm: state.mitm.copyWith(
                   caP12: MitmCaP12(p12 ?? 'AAAA'),
+                  caPassphrase: moved
+                      ? MitmCaPassphrase('secret $fingerprint')
+                      : null,
                   caCertificate: _ca(fingerprint),
                   trustedFingerprint: fingerprint,
                   pendingCaP12: MitmCaP12('CCCC'),
@@ -1519,8 +1535,10 @@ void main() {
       final mitm = mitmOf(configMap);
 
       expect(mitm['ca-p12'], isNull);
+      expect(mitm['ca-passphrase'], isNull);
       expect(mitm['ca-certificate'], isNull);
       expect(mitm['pending-ca-p12'], isNull);
+      expect(mitm['pending-ca-passphrase'], isNull);
       expect(mitm['retired-ca-certificates'], isNull);
       expect(configMap[mitmCaPassphraseKey], isNull);
       expect(jsonEncode(configMap), isNot(contains('secret AA:AA')));
@@ -1532,7 +1550,7 @@ void main() {
     test(
       'an unreadable passphrase fails the backup and writes nothing',
       () async {
-        final container = withCa('AA:AA');
+        final container = withCa('AA:AA', moved: false);
         passphrases.values.clear();
         final before = homeEntries();
         var delivered = false;
@@ -1573,6 +1591,23 @@ void main() {
       expect(mitm['ca-p12'], 'AAAA');
       expect(configMap[mitmCaPassphraseKey], 'secret AA:AA');
       expect(mitm['pending-ca-p12'], isNull);
+      expect(passphrases.reads, 0);
+    });
+
+    test('a passphrase still in the keychain is moved when the backup asks '
+        'for it', () async {
+      final container = withCa('AA:AA', moved: false);
+      final configMap = await actionOf(
+        container,
+      ).backupConfigMap(includeMitmCa: true);
+      expect(configMap[mitmCaPassphraseKey], 'secret AA:AA');
+      expect(
+        container.read(patchClashConfigProvider).mitm.caPassphrase,
+        const MitmCaPassphrase('secret AA:AA'),
+      );
+      expect(saves, 1);
+      expect(passphrases.values, isEmpty);
+      expect(mitmOf(configMap)['ca-passphrase'], isNull);
     });
 
     test(
@@ -1594,7 +1629,8 @@ void main() {
         final mitm = target.read(patchClashConfigProvider).mitm;
         expect(mitm.coreCa?.fingerprint, 'AA:AA');
         expect(mitm.trustedFingerprint, isNull);
-        expect(passphrases.values['AA:AA'], 'secret AA:AA');
+        expect(mitm.caPassphrase, const MitmCaPassphrase('secret AA:AA'));
+        expect(passphrases.values, isEmpty);
       },
     );
 
@@ -1695,7 +1731,11 @@ void main() {
         throwsA(anything),
       );
 
-      expect(passphrases.values, {'BB:BB': 'secret BB:BB'});
+      expect(
+        target.read(patchClashConfigProvider).mitm.caPassphrase,
+        const MitmCaPassphrase('secret BB:BB'),
+      );
+      expect(passphrases.values, isEmpty);
     });
 
     test('a restored CA drops the pending one with its passphrase', () async {
@@ -1714,10 +1754,9 @@ void main() {
       expect(mitm.coreCa?.fingerprint, 'AA:AA');
       expect(mitm.pendingCaCertificate, isNull);
       expect(mitm.retiredCaCertificates.map((ca) => ca.fingerprint), ['BB:BB']);
-      expect(passphrases.values, {
-        'AA:AA': 'secret AA:AA',
-        'BB:BB': 'secret BB:BB',
-      });
+      expect(mitm.caPassphrase, const MitmCaPassphrase('secret AA:AA'));
+      expect(mitm.pendingCaPassphrase, isNull);
+      expect(passphrases.values, isEmpty);
     });
 
     test('a restored CA keeps a CA retired here before', () async {
@@ -1765,7 +1804,7 @@ void main() {
       final mitm = target.read(patchClashConfigProvider).mitm;
       expect(mitm.caP12, MitmCaP12('AAAA'));
       expect(mitm.trustedFingerprint, 'AA:AA');
-      expect(passphrases.values['AA:AA'], 'secret AA:AA');
+      expect(mitm.caPassphrase, const MitmCaPassphrase('secret AA:AA'));
     });
 
     test('a backup without a CA keeps the CA of this Mac', () async {
@@ -1784,7 +1823,7 @@ void main() {
       expect(mitm.coreCa?.fingerprint, 'BB:BB');
       expect(mitm.caP12, MitmCaP12('BBBB'));
       expect(mitm.trustedFingerprint, 'BB:BB');
-      expect(passphrases.values['BB:BB'], 'secret BB:BB');
+      expect(mitm.caPassphrase, const MitmCaPassphrase('secret BB:BB'));
     });
   });
 

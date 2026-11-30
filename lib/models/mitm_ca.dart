@@ -44,6 +44,33 @@ class MitmCaP12 {
   String toString() => mitmCaMark;
 }
 
+/// The passphrase of a stored p12, kept beside it in the config. Prints as
+/// [mitmCaMark], so a config or an error that carries one never shows it.
+@immutable
+class MitmCaPassphrase {
+  const MitmCaPassphrase(this.value);
+
+  final String value;
+
+  static MitmCaPassphrase? fromJsonValue(Object? value) => switch (value) {
+    final String text when text.isNotEmpty => MitmCaPassphrase(text),
+    null => null,
+    _ => throw const FormatException('Invalid $mitmCaMark'),
+  };
+
+  static String? toJsonValue(MitmCaPassphrase? value) => value?.value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MitmCaPassphrase && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => mitmCaMark;
+}
+
 @immutable
 class MitmCaSecret {
   const MitmCaSecret({

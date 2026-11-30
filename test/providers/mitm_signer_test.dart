@@ -541,9 +541,10 @@ void main() {
       final methods = calls.map((call) => call.method);
       expect(methods, isNot(contains('generate')));
       expect(methods, isNot(contains('delete')));
-      expect(methods, contains('passphrase.write'));
+      expect(methods, isNot(contains('passphrase.write')));
       final mitm = container.read(patchClashConfigProvider).mitm;
       expect(mitm.pendingCaCertificate?.fingerprint, 'AA:AA');
+      expect(mitm.pendingCaPassphrase, const MitmCaPassphrase('secret'));
       expect(mitm.coreCa, isNull);
     });
 
