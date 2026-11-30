@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	cp "github.com/metacubex/mihomo/constant/provider"
+	"github.com/metacubex/mihomo/hub/executor"
 )
 
 // A check builds the mount providers to load them, and must not test their
@@ -110,5 +112,57 @@ rules:
 	}
 	if n := probes.Load() - sent; n != 0 {
 		t.Fatalf("the replaced providers sent %d health checks", n)
+	}
+}
+
+func TestBlockedApplyClosesTheProvidersItBlocked(t *testing.T) {
+	home := withMountHome(t)
+	withCurrentConfig(t, nil)
+	keepTunnel(t)
+	t.Cleanup(func() { installMountGate(nil, nil); setMountState(nil, false, false) })
+	var probes atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		probes.Add(1)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	profile := fmt.Sprintf(`proxy-groups:
+  - {name: Auto, type: url-test, include-all: true, url: '%s/generate_204', interval: 300}
+rules:
+  - MATCH,Auto
+`, server.URL)
+	base := &SetupBase{Path: writeMountFile(t, home, "base.yaml", profile), Overlay: "mixed-port: 0\n"}
+	source := writeMountFile(t, home, "1.yaml", "proxies:\n  - {name: d1, type: direct}\n  - {name: d2, type: direct}\n")
+	params := &SetupParams{Base: base, Mounts: &MountSetup{Revision: "r", Sources: []MountSource{{ID: 1, Label: "S", Path: source}}}}
+	// The runtime check finds a violation once, so the apply runs the blocking
+	// config over the one it just loaded.
+	previous := executor.FlashBeforeRunning
+	t.Cleanup(func() { executor.FlashBeforeRunning = previous })
+	var blockedProviders map[cp.ProxyProvider]struct{}
+	executor.FlashBeforeRunning = func() error {
+		if blockedProviders != nil {
+			return nil
+		}
+		blockedProviders = runningProxyProviders()
+		mountGateMu.Lock()
+		defer mountGateMu.Unlock()
+		mountRuntimeError = errors.New("a mounted node reaches Tailscale")
+		return mountRuntimeError
+	}
+
+	if err := applyConfig(params); err == nil {
+		t.Fatal("applyConfig = nil, want the profile blocked")
+	}
+	waitProviderLoads(t)
+	if len(blockedProviders) == 0 {
+		t.Fatal("the blocked config held no providers")
+	}
+	time.Sleep(1100 * time.Millisecond)
+	sent := probes.Load()
+	for pd := range blockedProviders {
+		pd.HealthCheck()
+	}
+	if n := probes.Load() - sent; n != 0 {
+		t.Fatalf("the blocked config's providers sent %d health checks", n)
 	}
 }

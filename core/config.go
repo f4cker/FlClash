@@ -2,6 +2,7 @@ package core
 
 import (
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -262,6 +263,7 @@ func applyConfig(params *SetupParams) error {
 			clearTailscaleManaged()
 			installMountGate(nil, blocking)
 			currentConfig, err, blocked = blocking, runtimeErr, true
+			maps.Copy(previousProviders, runningProxyProviders())
 			hub.ApplyConfig(blocking)
 		}
 	}
