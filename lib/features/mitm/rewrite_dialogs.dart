@@ -264,7 +264,7 @@ Widget _markedLine(Glyph glyph, String text, TextStyle style) => Text.rich(
 );
 
 /// A field in a frame of its own: the frame shows focus, so the field
-/// draws no ring inside it (a collapsed one still takes the theme's).
+/// draws no ring inside it.
 const _bareField = InputDecoration(
   isCollapsed: true,
   filled: false,

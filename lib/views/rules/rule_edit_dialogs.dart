@@ -42,6 +42,7 @@ typedef RuleSetSaver =
 typedef RuleEditSave = ({String? error, bool pending, int? ruleId});
 
 const _errorInk = Color(0xFFB3261E);
+const _errorInkDark = Color(0xFFF2B8B5);
 const _errorFill = Color(0xFFFDECEC);
 const _okInk = Color(0xFF16632C);
 const _warnInk = Color(0xFF8A5300);
@@ -161,10 +162,13 @@ Widget _label(BuildContext context, String text) {
   );
 }
 
-/// [ink] lifted for the dark dialog, as the rule tones lift theirs.
+/// [ink] lifted for the dark dialog, as the rule tones lift theirs; the
+/// error ink is the one red of the dark dialog.
 Color _inkOf(BuildContext context, Color ink) =>
     context.colorScheme.brightness == Brightness.light
     ? ink
+    : ink == _errorInk
+    ? _errorInkDark
     : Color.lerp(ink, const Color(0xFFFFFFFF), 0.6)!;
 
 Widget _note(BuildContext context, String text, {Color? color, Widget? lead}) {
@@ -493,9 +497,7 @@ class RuleEditFrame extends StatelessWidget {
       280.0,
       math.min(width, screen - (narrow ? 2 * margin : 32)),
     );
-    final errorInk = colorScheme.brightness == Brightness.light
-        ? _errorInk
-        : const Color(0xFFF2B8B5);
+    final errorInk = _inkOf(context, _errorInk);
     void cancel() {
       if (!busy) Navigator.of(context).pop();
     }
@@ -510,7 +512,7 @@ class RuleEditFrame extends StatelessWidget {
             child: TextButton(
               style: ButtonStyle(
                 foregroundColor: WidgetStatePropertyAll(
-                  busy ? _errorInk.withValues(alpha: 0.4) : _errorInk,
+                  busy ? errorInk.withValues(alpha: 0.4) : errorInk,
                 ),
               ),
               onPressed: busy ? null : onDelete,
@@ -518,7 +520,7 @@ class RuleEditFrame extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 6,
                 children: [
-                  if (deleting) spinner(_errorInk),
+                  if (deleting) spinner(errorInk),
                   Text(appLocalizations.delete),
                 ],
               ),
@@ -589,7 +591,7 @@ class RuleEditFrame extends StatelessWidget {
             style: ButtonStyle(
               minimumSize: const Size(0, _stackedActionHeight),
               foregroundColor: WidgetStatePropertyAll(
-                busy ? _errorInk.withValues(alpha: 0.4) : _errorInk,
+                busy ? errorInk.withValues(alpha: 0.4) : errorInk,
               ),
             ),
             onPressed: busy ? null : onDelete,
@@ -597,7 +599,7 @@ class RuleEditFrame extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
               children: [
-                if (deleting) spinner(_errorInk),
+                if (deleting) spinner(errorInk),
                 Flexible(child: stackedLabel(appLocalizations.delete)),
               ],
             ),
