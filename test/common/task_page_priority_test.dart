@@ -17,7 +17,7 @@ const _fixture = <String, dynamic>{
   'ipv6': false,
   'allow-lan': false,
   'log-level': 'silent',
-  'find-process-mode': 'always',
+  'find-process-mode': 'strict',
   'keep-alive-interval': 15,
   'external-controller': '127.0.0.1:9090',
   'authentication': ['user:pass'],
@@ -71,7 +71,7 @@ void main() {
       expect(config['port'], 0);
       expect(config['socks-port'], 0);
       expect(config['log-level'], 'error');
-      expect(config['find-process-mode'], 'strict');
+      expect(config['find-process-mode'], 'always');
       expect(config['external-controller'], '');
       expect(config['tun']['enable'], false);
       expect(config['tun']['stack'], 'mips');
@@ -199,7 +199,7 @@ void main() {
       expect(config['skip-auth-prefixes'], ['127.0.0.1/8']);
       expect(config['tun'].containsKey('auto-route'), isFalse);
       expect(config['tun'].containsKey('auto-detect-interface'), isFalse);
-      expect(config['find-process-mode'], 'strict');
+      expect(config['find-process-mode'], 'always');
     });
 
     test('a stored config without the flag reads as legacy', () {

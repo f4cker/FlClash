@@ -802,9 +802,19 @@ void main() {
       expect(restored.interfaceNameMode, InterfaceNameMode.clear);
     });
 
-    test('find process defaults to strict and a saved off reads as strict', () {
-      expect(const PatchClashConfig().findProcessMode, FindProcessMode.strict);
-      for (final saved in ['off', 'strict']) {
+    test('find process defaults to always and a saved off reads as strict', () {
+      expect(const PatchClashConfig().findProcessMode, FindProcessMode.always);
+      expect(
+        PatchClashConfig.fromJson(const {}).findProcessMode,
+        FindProcessMode.always,
+      );
+      expect(
+        PatchClashConfig.fromJson(const {
+          'find-process-mode': null,
+        }).findProcessMode,
+        FindProcessMode.always,
+      );
+      for (final saved in ['off', 'strict', 'sometimes']) {
         final restored = PatchClashConfig.fromJson({
           'find-process-mode': saved,
         });
@@ -972,7 +982,7 @@ void main() {
         tun: const Tun(enable: true, stack: TunStack.gvisor, mtu: 1500),
         mixedPort: 8899,
         allowLan: true,
-        findProcessMode: FindProcessMode.always,
+        findProcessMode: FindProcessMode.strict,
         mode: Mode.global,
         logLevel: LogLevel.debug,
         ipv6: true,

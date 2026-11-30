@@ -1664,8 +1664,12 @@ void main() {
         await update;
         expect(running.value, 'always');
 
-        scoped.read(patchClashConfigProvider.notifier).value =
-            const PatchClashConfig(followKeys: {PageConfigKey.findProcessMode});
+        scoped
+            .read(patchClashConfigProvider.notifier)
+            .value = const PatchClashConfig(
+          findProcessMode: FindProcessMode.strict,
+          followKeys: {PageConfigKey.findProcessMode},
+        );
         await scopedAction.updateConfig();
         expect(running.value, 'strict');
       },
@@ -2872,26 +2876,26 @@ void main() {
 
       test('the page mode wins over the profile file', () async {
         final result = await apply(
-          file: {'find-process-mode': 'always'},
+          file: {'find-process-mode': 'strict'},
           patchConfig: const PatchClashConfig(),
         );
 
-        expect(result, (true, 'strict'));
+        expect(result, (true, 'always'));
       });
 
       test('legacy follow does not override the page-owned mode', () async {
         final result = await apply(
-          file: {'find-process-mode': 'always'},
+          file: {'find-process-mode': 'strict'},
           patchConfig: followed,
         );
 
-        expect(result, (true, 'strict'));
+        expect(result, (true, 'always'));
       });
 
-      test('a followed mode the file leaves out is mihomo default', () async {
+      test('a followed mode the file leaves out is the page mode', () async {
         final result = await apply(file: {}, patchConfig: followed);
 
-        expect(result, (true, 'strict'));
+        expect(result, (true, 'always'));
       });
 
       test('the page-owned mode replaces an invalid profile mode', () async {
@@ -2900,7 +2904,7 @@ void main() {
           patchConfig: followed,
         );
 
-        expect(result, (true, 'strict'));
+        expect(result, (true, 'always'));
       });
 
       test('a push the Core fails sets nothing', () async {

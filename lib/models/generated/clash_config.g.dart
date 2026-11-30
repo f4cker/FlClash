@@ -900,7 +900,7 @@ _PatchClashConfig _$PatchClashConfigFromJson(Map<String, dynamic> json) =>
             json['find-process-mode'],
             unknownValue: FindProcessMode.strict,
           ) ??
-          FindProcessMode.strict,
+          FindProcessMode.always,
       interfaceNameMode:
           $enumDecodeNullable(
             _$InterfaceNameModeEnumMap,
