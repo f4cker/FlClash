@@ -497,7 +497,7 @@ void main() {
       );
       addTearDown(container.dispose);
       answer = (call) => switch (call.method) {
-        'certificate' || 'generate' => certificate,
+        'certificate' || 'legacyCertificate' || 'generate' => certificate,
         _ => null,
       };
       return container;

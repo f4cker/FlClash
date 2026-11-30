@@ -7,6 +7,8 @@ protocol MitmCAStore: AnyObject {
     /// A new non-extractable key, replacing none: the caller deletes first.
     func createKey() throws -> MitmCAKey
     func loadCertificate() throws -> Data?
+    /// The certificate saved here, by its fingerprint alone: reads no key.
+    func storedCertificate() throws -> Data?
     func saveCertificate(_ der: Data) throws
     func deleteAll() throws -> [Error]
 }
@@ -193,10 +195,20 @@ final class MitmSigner {
         if !leftovers.isEmpty { throw MitmLeftovers(errors: leftovers) }
     }
 
-    /// A root generated since the one named, or none, is left alone.
+    /// The saved root for a list of old CAs: its private key is not read,
+    /// so listing never asks for keychain access.
+    func legacyRoot() throws -> MitmRootInfo? {
+        guard let der = try store.storedCertificate() else { return nil }
+        let validity = try MitmRootReader.validity(of: der)
+        return MitmRootInfo(der: der, notBefore: validity.notBefore, notAfter: validity.notAfter)
+    }
+
+    /// A root generated since the one named, or none, is left alone. Matched
+    /// by certificate; only the deletion itself reaches the private key.
     func deleteLegacy(fingerprint: String) throws -> Bool {
         let leftovers = try locked { () throws -> [Error]? in
-            guard let found = try readStore(), found.root.fingerprint == fingerprint else { return nil }
+            guard let der = try store.storedCertificate(),
+                  MitmCertificateBuilder.fingerprint(der) == fingerprint else { return nil }
             forget()
             return try store.deleteAll()
         }

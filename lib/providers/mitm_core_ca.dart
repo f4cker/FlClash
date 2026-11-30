@@ -80,10 +80,11 @@ final mitmPassphraseStoreProvider = Provider<MitmPassphraseStore?>(
   (ref) => ref.watch(mitmSignerProvider),
 );
 
-/// The legacy keychain CA; [mitmCaProvider] names the one in use.
+/// The legacy keychain CA's certificate; [mitmCaProvider] names the one in
+/// use. Read without its private key: only removing it reaches the key.
 final mitmLegacyCaProvider = FutureProvider<MitmCertificate?>((ref) async {
   ref.watch(patchClashConfigProvider.select((state) => state.mitm.coreCa));
-  return ref.watch(mitmSignerProvider)?.certificate();
+  return ref.watch(mitmSignerProvider)?.legacyCertificate();
 });
 
 final mitmCoreCaProvider = NotifierProvider<MitmCoreCaLease, MitmCoreCaTrust>(

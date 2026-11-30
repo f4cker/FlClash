@@ -116,7 +116,7 @@ void main() {
               await (identityGate?.future ?? Future.value()).then(
                 (_) => identity,
               ),
-            'certificate' => legacy,
+            'certificate' || 'legacyCertificate' => legacy,
             'deleteLegacy' =>
               (call.arguments as Map)['fingerprint'] == _legacyFp,
             _ => null,
@@ -884,6 +884,26 @@ void main() {
       final deletes = calls.where((call) => call.method == 'deleteLegacy');
       expect(deletes.single.arguments, {'fingerprint': _legacyFp});
     });
+
+    test(
+      'listing, staging and removing the old CA read no private key',
+      () async {
+        setMitm(legacyMitm());
+        await migration().generate();
+        await migration().installAndSwitch();
+        container.invalidate(mitmLegacyCaProvider);
+        expect(
+          (await migration().oldCertificates()).map((ca) => ca.fingerprint),
+          [_legacyFp],
+        );
+        expect(await migration().removeOld(_legacyFp), isTrue);
+        final methods = calls.map((call) => call.method);
+        expect(methods, contains('legacyCertificate'));
+        // `certificate` loads the legacy key; only `deleteLegacy` may touch it.
+        expect(methods, isNot(contains('certificate')));
+        expect(methods.where((m) => m == 'deleteLegacy'), hasLength(1));
+      },
+    );
 
     test('an import refused by the Core says why and keeps nothing', () async {
       setMitm(legacyMitm());

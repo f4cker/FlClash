@@ -66,6 +66,18 @@ class MitmSignerTests(unittest.TestCase):
                           'SecItemExport'):
             self.assertNotIn(forbidden, store)
 
+    def test_old_roots_are_listed_without_their_key(self):
+        store = (RUNNER / 'MitmKeychainStore.swift').read_text()
+        listing = store[store.index('func storedCertificate()'):store.index('func saveCertificate(')]
+        for forbidden in ('loadKey', 'kSecClassKey', 'SecKeyCopyPublicKey'):
+            self.assertNotIn(forbidden, listing)
+        signer = (RUNNER / 'MitmSigner.swift').read_text()
+        legacy = signer[signer.index('func legacyRoot()'):signer.index('private func forget()')]
+        self.assertNotIn('readStore', legacy)
+        self.assertNotIn('loadKey', legacy)
+        channel = (RUNNER / 'MitmSignerChannel.swift').read_text()
+        self.assertIn('case "legacyCertificate":', channel)
+
     def test_signing_needs_the_verified_core(self):
         signer = (RUNNER / 'MitmSigner.swift').read_text()
         body = signer[signer.index('func sign(host'):]

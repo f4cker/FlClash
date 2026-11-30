@@ -16,9 +16,13 @@ private final class MemoryStore: MitmCAStore {
     var key: MemoryKey?
     var certificate: Data?
     var deletes = 0
+    var keyLoads = 0
     var leftovers = [Error]()
 
-    func loadKey() throws -> MitmCAKey? { key }
+    func loadKey() throws -> MitmCAKey? {
+        keyLoads += 1
+        return key
+    }
 
     func createKey() throws -> MitmCAKey {
         let key = MemoryKey()
@@ -27,6 +31,7 @@ private final class MemoryStore: MitmCAStore {
     }
 
     func loadCertificate() throws -> Data? { certificate }
+    func storedCertificate() throws -> Data? { certificate }
     func saveCertificate(_ der: Data) throws { certificate = der }
 
     func deleteAll() throws -> [Error] {
@@ -264,6 +269,21 @@ final class MitmSignerTests: XCTestCase {
         XCTAssertFalse(try signer.deleteLegacy(fingerprint: second.fingerprint))
     }
 
+    func testOldRootIsListedAndMatchedWithoutItsKey() throws {
+        let root = try signer.generate()
+        let loads = store.keyLoads
+        XCTAssertEqual(try signer.legacyRoot()?.fingerprint, root.fingerprint)
+        XCTAssertFalse(try signer.deleteLegacy(fingerprint: "00:11"))
+        XCTAssertEqual(store.keyLoads, loads, "listing or a mismatch reads no private key")
+        XCTAssertEqual(store.deletes, 1)
+
+        store.key = nil
+        XCTAssertEqual(try signer.legacyRoot()?.fingerprint, root.fingerprint, "a certificate whose key is gone")
+        XCTAssertTrue(try signer.deleteLegacy(fingerprint: root.fingerprint))
+        XCTAssertNil(try signer.legacyRoot())
+        XCTAssertEqual(store.keyLoads, loads)
+    }
+
     func testDeleteLegacyReportsLeftovers() throws {
         let root = try signer.generate()
         store.leftovers = [NSError(domain: NSOSStatusErrorDomain, code: Int(errAuthorizationCanceled))]
@@ -481,6 +501,7 @@ private final class LockedStore: MitmCAStore {
     }
 
     func loadCertificate() throws -> Data? { lock.lock(); defer { lock.unlock() }; return der }
+    func storedCertificate() throws -> Data? { lock.lock(); defer { lock.unlock() }; return der }
     func saveCertificate(_ der: Data) throws { lock.lock(); self.der = der; lock.unlock() }
 
     func deleteAll() throws -> [Error] {

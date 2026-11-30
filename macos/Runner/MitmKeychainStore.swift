@@ -126,6 +126,14 @@ final class MitmKeychainStore: MitmCAStore {
             .first { MitmCertificateBuilder.fingerprint($0) == fingerprint && (try? MitmRootReader.spki(of: $0)) == spki }
     }
 
+    func storedCertificate() throws -> Data? {
+        guard defaults.data(forKey: Self.keyLabelDefault) != nil,
+              let fingerprint = defaults.string(forKey: Self.certificateDefault) else { return nil }
+        return try certificates()
+            .map { SecCertificateCopyData($0) as Data }
+            .first { MitmCertificateBuilder.fingerprint($0) == fingerprint }
+    }
+
     func saveCertificate(_ der: Data) throws {
         guard let certificate = SecCertificateCreateWithData(nil, der as CFData) else {
             throw MitmCertificateError.signFailed

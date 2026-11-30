@@ -60,11 +60,19 @@ final class HarnessKey: MitmCAKey {
 
 /// Stands in for the keychain store: memory only.
 final class MitmKeychainStore: MitmCAStore {
+    static var made: MitmKeychainStore?
     private let lock = NSLock()
     private var key: HarnessKey?
     private var der: Data?
 
-    func loadKey() throws -> MitmCAKey? { lock.lock(); defer { lock.unlock() }; return key }
+    init() { Self.made = self }
+
+    private var loads = 0
+
+    /// How often a private key was read.
+    var keyLoads: Int { lock.lock(); defer { lock.unlock() }; return loads }
+
+    func loadKey() throws -> MitmCAKey? { lock.lock(); defer { lock.unlock() }; loads += 1; return key }
 
     func createKey() throws -> MitmCAKey {
         lock.lock()
@@ -74,6 +82,7 @@ final class MitmKeychainStore: MitmCAStore {
     }
 
     func loadCertificate() throws -> Data? { lock.lock(); defer { lock.unlock() }; return der }
+    func storedCertificate() throws -> Data? { lock.lock(); defer { lock.unlock() }; return der }
     func saveCertificate(_ der: Data) throws { lock.lock(); self.der = der; lock.unlock() }
 
     func deleteAll() throws -> [Error] {
@@ -236,7 +245,10 @@ enum Harness {
         check(call("activity", ["hold": true]) == nil && call("activity", ["hold": false]) == nil, "activity")
 
         let legacy = fingerprint(call("certificate"))
+        let loads = MitmKeychainStore.made?.keyLoads
+        check(fingerprint(call("legacyCertificate")) == legacy, "the old root is listed")
         check(call("deleteLegacy", ["fingerprint": "00:11"]) as? Bool == false, "another fingerprint keeps the root")
+        check(MitmKeychainStore.made?.keyLoads == loads, "listing or a mismatch reads no private key")
         check(fingerprint(call("certificate")) == legacy, "kept")
         check(call("deleteLegacy", ["fingerprint": legacy ?? ""]) as? Bool == true, "the named root is deleted")
         check(call("certificate") == nil, "legacy deleted")

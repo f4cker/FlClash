@@ -131,6 +131,15 @@ class MitmSigner implements MitmPassphraseStore {
     return data == null ? null : _certificate(data);
   }
 
+  /// The legacy root's certificate alone, for a list of old CAs: unlike
+  /// [certificate] it never reads the private key, so it never prompts.
+  Future<MitmCertificate?> legacyCertificate() async {
+    final data = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'legacyCertificate',
+    );
+    return data == null ? null : _certificate(data);
+  }
+
   Future<MitmCertificate> generate() async {
     return _certificate(
       (await _channel.invokeMethod<Map<Object?, Object?>>('generate'))!,
