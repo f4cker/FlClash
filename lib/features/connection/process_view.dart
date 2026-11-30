@@ -608,8 +608,8 @@ class _PathRow extends StatelessWidget {
   }
 }
 
-/// One quiet line over the requests when the running Core has process
-/// lookup off and none of [visible] carries process info.
+/// One quiet line over the requests when the running Core does not look up
+/// every process (strict or off) and none of [visible] carries process info.
 class ProcessLookupOffNotice extends ConsumerWidget {
   final List<TrackerInfo> visible;
   final Widget child;
@@ -621,7 +621,8 @@ class ProcessLookupOffNotice extends ConsumerWidget {
   });
 
   static bool showsFor(String? runningMode, List<TrackerInfo> visible) =>
-      runningMode == 'off' &&
+      runningMode != null &&
+      runningMode != 'always' &&
       visible.isNotEmpty &&
       visible.every(
         (info) =>

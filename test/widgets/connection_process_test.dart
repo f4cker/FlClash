@@ -632,12 +632,16 @@ void main() {
   });
 
   group('lookup off notice', () {
-    test('shows only for a confirmed off mode and no process anywhere', () {
+    test('shows for a confirmed mode other than always and no process', () {
       expect(ProcessLookupOffNotice.showsFor('off', [_unknown]), isTrue);
+      expect(ProcessLookupOffNotice.showsFor('strict', [_unknown]), isTrue);
       expect(ProcessLookupOffNotice.showsFor('off', [_unknown, _cli]), isFalse);
-      expect(ProcessLookupOffNotice.showsFor('off', const []), isFalse);
+      expect(
+        ProcessLookupOffNotice.showsFor('strict', [_unknown, _cli]),
+        isFalse,
+      );
+      expect(ProcessLookupOffNotice.showsFor('strict', const []), isFalse);
       expect(ProcessLookupOffNotice.showsFor(null, [_unknown]), isFalse);
-      expect(ProcessLookupOffNotice.showsFor('strict', [_unknown]), isFalse);
       expect(ProcessLookupOffNotice.showsFor('always', [_unknown]), isFalse);
     });
 
@@ -645,7 +649,7 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
-      container.read(runningFindProcessModeProvider.notifier).value = 'off';
+      container.read(runningFindProcessModeProvider.notifier).value = 'strict';
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -661,6 +665,15 @@ void main() {
           ),
         ),
       );
+      expect(
+        find.text('Process lookup is currently disabled.'),
+        findsOneWidget,
+      );
+      container.read(runningFindProcessModeProvider.notifier).value = 'always';
+      await tester.pump();
+      expect(find.text('Process lookup is currently disabled.'), findsNothing);
+      container.read(runningFindProcessModeProvider.notifier).value = 'off';
+      await tester.pump();
       expect(
         find.text('Process lookup is currently disabled.'),
         findsOneWidget,
