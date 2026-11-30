@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
 
 void main() {
   setUpAll(() async {
@@ -180,5 +181,27 @@ void main() {
     expect(builtFindProcessModeOf('find-process-mode: sometimes\n'), isNull);
     expect(builtFindProcessModeOf('find-process-mode: 1\n'), isNull);
     expect(builtFindProcessModeOf(''), isNull);
+  });
+
+  test('builtFactsTask reads a long config as the short readers do', () async {
+    final config = StringBuffer(
+      'mixed-port: 7893\nfind-process-mode: always\nrules:\n',
+    );
+    for (var i = 0; config.length < 64 * 1024; i++) {
+      config.writeln('  - DOMAIN-SUFFIX,d$i.example.test,DIRECT');
+    }
+    final facts = await builtFactsTask(config.toString());
+    expect(facts.inbounds, builtInboundsOf(config.toString()));
+    expect(facts.findProcessMode, 'always');
+    final empty = await builtFactsTask('');
+    expect(empty.inbounds, isEmpty);
+    expect(empty.findProcessMode, isNull);
+  });
+
+  test('settingsOverlayTask keeps the settings and clears the rules', () async {
+    final overlay = await settingsOverlayTask(
+      'mixed-port: 7893\nrules:\n  - MATCH,DIRECT\n',
+    );
+    expect(loadYaml(overlay), {'mixed-port': 7893, 'rules': <Object?>[]});
   });
 }

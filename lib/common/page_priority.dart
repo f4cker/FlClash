@@ -235,8 +235,21 @@ const _inboundPaths = [
 
 /// The inbounds a built config asks for; a key it leaves out is mihomo's
 /// default, which opens none.
-Map<String, Object?> builtInboundsOf(String yaml) {
+Map<String, Object?> builtInboundsOf(String yaml) =>
+    _inboundsOf(yaml.isEmpty ? null : loadYaml(yaml));
+
+/// What [builtInboundsOf] and [builtFindProcessModeOf] read, from one parse.
+BuiltFacts builtFactsOf(String yaml) {
   final config = yaml.isEmpty ? null : loadYaml(yaml);
+  return (
+    inbounds: _inboundsOf(config),
+    findProcessMode: _findProcessModeOf(config),
+  );
+}
+
+typedef BuiltFacts = ({Map<String, Object?> inbounds, String? findProcessMode});
+
+Map<String, Object?> _inboundsOf(Object? config) {
   if (config is! Map) {
     return const {};
   }
@@ -269,8 +282,10 @@ bool exposesControllerWithoutSecret(Map config) {
 const _findProcessModes = {'always', 'strict', 'off'};
 
 /// The find-process-mode mihomo runs [yaml] with; null if it would not run.
-String? builtFindProcessModeOf(String yaml) {
-  final config = yaml.isEmpty ? null : loadYaml(yaml);
+String? builtFindProcessModeOf(String yaml) =>
+    _findProcessModeOf(yaml.isEmpty ? null : loadYaml(yaml));
+
+String? _findProcessModeOf(Object? config) {
   if (config is! Map) {
     return null;
   }

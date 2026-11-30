@@ -2072,6 +2072,8 @@ class SetupAction extends _$SetupAction {
       _ => null,
     };
     final yamlString = realProfile.yaml;
+    final built = await builtFactsTask(yamlString);
+    if (!sourceCurrent()) return _SetupTaskResult.failed;
     // The panel-added accounts are not in the YAML, yet change what runs.
     final managed = setupParams.tailscale?.managed ?? const [];
     final mountRevision = setupParams.mounts?.revision ?? '';
@@ -2083,15 +2085,13 @@ class SetupAction extends _$SetupAction {
         : '${realProfile.md5}${json.encode(managed)}$mountRevision'.toMd5();
     if (!adoptionPending && yamlMd5 == globalState.lastConfigMd5 && !force) {
       _appliedInputs = inputs;
-      ref.read(builtInboundsProvider.notifier).value = builtInboundsOf(
-        realProfile.yaml,
-      );
+      ref.read(builtInboundsProvider.notifier).value = built.inbounds;
       ref
           .read(appliedRuleSourcesStateProvider.notifier)
           .applied(profile?.id, realProfile.ruleSources);
       globalState.lastConfigCounts = realProfile.counts;
       ref.read(runningFindProcessModeProvider.notifier).value =
-          builtFindProcessModeOf(yamlString);
+          built.findProcessMode;
       await preloadInvoke?.call();
       return _SetupTaskResult.completed;
     }
@@ -2124,11 +2124,7 @@ class SetupAction extends _$SetupAction {
               join(stagedDirectory.path, 'candidate.yaml'),
             );
             await stagedSource.writeAsStringAtomically(yamlString);
-            final overlay = Map<String, dynamic>.from(
-              loadYaml(yamlString) as Map,
-            );
-            overlay['rules'] = <String>[];
-            final settingsYaml = await encodeYamlTask(overlay);
+            final settingsYaml = await settingsOverlayTask(yamlString);
             setupParams = setupParams.copyWith(
               base: SetupBase(path: stagedSource.path, overlay: settingsYaml),
             );
@@ -2242,9 +2238,7 @@ class SetupAction extends _$SetupAction {
           setupFailed = true;
           return;
         }
-        ref.read(builtInboundsProvider.notifier).value = builtInboundsOf(
-          realProfile.yaml,
-        );
+        ref.read(builtInboundsProvider.notifier).value = built.inbounds;
         globalState.lastConfigMd5 = yamlMd5;
         // A new apply starts a new Core epoch, so the binding starts over.
         ref
@@ -2254,7 +2248,7 @@ class SetupAction extends _$SetupAction {
           sources: realProfile.ruleSources,
         );
         ref.read(runningFindProcessModeProvider.notifier).value =
-            builtFindProcessModeOf(yamlString);
+            built.findProcessMode;
         ref.read(appliedFollowKeysProvider.notifier).value = const {};
         globalState.lastConfigCounts = realProfile.counts;
         _appliedInputs = inputs;

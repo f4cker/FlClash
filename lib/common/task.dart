@@ -9,6 +9,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
+import 'package:yaml/yaml.dart';
 
 Future<T> decodeJSONTask<T>(String data) async {
   return compute<String, T>(_decodeJSON, data);
@@ -24,6 +25,23 @@ Future<String> encodeYamlTask<T>(T data) async {
 
 Future<String> _encodeYaml<T>(T content) async {
   return yaml.encode(content);
+}
+
+/// A script's full config is too long to parse on the UI isolate.
+Future<BuiltFacts> builtFactsTask(String yaml) async =>
+    yaml.length < _isolateYamlLength
+    ? builtFactsOf(yaml)
+    : compute(builtFactsOf, yaml);
+
+const _isolateYamlLength = 50 * 1024;
+
+Future<String> settingsOverlayTask(String config) =>
+    compute(_settingsOverlay, config);
+
+String _settingsOverlay(String config) {
+  final overlay = Map<String, dynamic>.from(loadYaml(config) as Map);
+  overlay['rules'] = <String>[];
+  return yaml.encode(overlay);
 }
 
 /// Throws [FormatException] when the file is not UTF-8.
