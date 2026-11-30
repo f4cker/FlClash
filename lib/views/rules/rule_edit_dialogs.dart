@@ -161,10 +161,20 @@ Widget _label(BuildContext context, String text) {
   );
 }
 
+/// [ink] lifted for the dark dialog, as the rule tones lift theirs.
+Color _inkOf(BuildContext context, Color ink) =>
+    context.colorScheme.brightness == Brightness.light
+    ? ink
+    : Color.lerp(ink, const Color(0xFFFFFFFF), 0.6)!;
+
 Widget _note(BuildContext context, String text, {Color? color, Widget? lead}) {
   final style = AppTextStyle.caption1
       .of(context)
-      .copyWith(color: color ?? context.colorScheme.onSurfaceVariant);
+      .copyWith(
+        color: color == null
+            ? context.colorScheme.onSurfaceVariant
+            : _inkOf(context, color),
+      );
   final body = Text(text, style: style);
   return Padding(
     padding: const EdgeInsets.only(top: 6),
@@ -182,7 +192,8 @@ Widget _note(BuildContext context, String text, {Color? color, Widget? lead}) {
 }
 
 /// A single-line field of the dialogs, 36 high, outlined red on [error].
-class RuleEditField extends StatelessWidget {
+/// Its one outline also shows focus, as the dropdowns beside it are drawn.
+class RuleEditField extends StatefulWidget {
   final TextEditingController controller;
   final bool error;
   final bool monospace;
@@ -209,10 +220,18 @@ class RuleEditField extends StatelessWidget {
   });
 
   @override
+  State<RuleEditField> createState() => _RuleEditFieldState();
+}
+
+class _RuleEditFieldState extends State<RuleEditField> {
+  var _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     var style = AppTextStyle.subheadline.of(context);
-    if (monospace) style = style.toJetBrainsMono;
+    if (widget.monospace) style = style.toJetBrainsMono;
+    final focused = _focused && widget.enabled;
     return Container(
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -221,8 +240,12 @@ class RuleEditField extends StatelessWidget {
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(8),
           side: BorderSide(
-            color: error ? _errorInk : colorScheme.outlineVariant,
-            width: error ? 1.5 : 1,
+            color: widget.error
+                ? _inkOf(context, _errorInk)
+                : focused
+                ? colorScheme.primary
+                : colorScheme.outlineVariant,
+            width: focused ? 2 : (widget.error ? 1.5 : 1),
           ),
         ),
       ),
@@ -230,25 +253,30 @@ class RuleEditField extends StatelessWidget {
         children: [
           Expanded(
             child: Semantics(
-              label: semanticLabel,
+              label: widget.semanticLabel,
               textField: true,
-              child: TextField(
-                controller: controller,
-                autofocus: autofocus,
-                enabled: enabled,
-                autocorrect: false,
-                enableSuggestions: false,
-                style: style,
-                decoration: InputDecoration.collapsed(
-                  hintText: hint ?? '',
-                  filled: false,
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: (value) => setState(() => _focused = value),
+                child: TextField(
+                  controller: widget.controller,
+                  autofocus: widget.autofocus,
+                  enabled: widget.enabled,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  style: style,
+                  decoration: InputDecoration.collapsed(
+                    hintText: widget.hint ?? '',
+                    filled: false,
+                  ),
+                  onChanged: widget.onChanged,
+                  onSubmitted: (_) => widget.onSubmitted?.call(),
                 ),
-                onChanged: onChanged,
-                onSubmitted: (_) => onSubmitted?.call(),
               ),
             ),
           ),
-          ?trailing,
+          ?widget.trailing,
         ],
       ),
     );
@@ -1638,7 +1666,11 @@ class _RuleSetEditDialogState extends State<RuleSetEditDialog> {
               )
             : appLocalizations.ruleSetCheckOkUncounted(format),
         color: _okInk,
-        lead: const GlyphIcon(AppGlyphs.checkCircle, size: 12, color: _okInk),
+        lead: GlyphIcon(
+          AppGlyphs.checkCircle,
+          size: 12,
+          color: _inkOf(context, _okInk),
+        ),
       );
     } else if (_urlText.isEmpty) {
       status = _note(context, appLocalizations.ruleSetUrlHelp);

@@ -249,6 +249,96 @@ func TestConfigPerf(t *testing.T) {
 	}
 }
 
+func perfListRules(t *testing.T, filter string) (*RuleList, error) {
+	list, err := handleListRules(RuleListParams{Filter: filter})
+	if err != nil {
+		return nil, err
+	}
+	buf, err := json.Marshal(list)
+	t.Logf("rules response %d KiB", len(buf)/1024)
+	if dump := os.Getenv("FLASH_CONFIG_PERF_RULES"); dump != "" && filter == "" {
+		_ = os.WriteFile(dump, buf, 0o600)
+	}
+	return list, err
+}
+
+func perfSetStatus(list *RuleList, name string) string {
+	for _, rule := range list.Rules {
+		if rule.RuleSet != nil && rule.RuleSet.Name == name {
+			return rule.RuleSet.Status
+		}
+	}
+	return ""
+}
+
+// What adding one rule or one rule set costs the Core, through to the
+// listing the host polls: FLASH_CONFIG_PERF=1 go test -tags with_gvisor -run TestAddRulePerf -v .
+func TestAddRulePerf(t *testing.T) {
+	if os.Getenv("FLASH_CONFIG_PERF") == "" {
+		t.Skip("set FLASH_CONFIG_PERF=1 to measure")
+	}
+	t.Run("mounts=true", func(t *testing.T) {
+		home := withMountHome(t)
+		withCurrentConfig(t, nil)
+		keepTunnel(t)
+		isInit.Store(true)
+		t.Cleanup(func() {
+			isInit.Store(false)
+			installMountGate(nil, nil)
+			setMountState(nil, false, false)
+		})
+		load := writePerfLoad(t, home, true)
+		if err := applyConfig(&SetupParams{Base: load.base, Mounts: load.mounts}); err != nil {
+			t.Fatal(err)
+		}
+		waitProviderLoads(t)
+		perfStage(t, "listRules + encode", func() error { _, err := perfListRules(t, ""); return err })
+		perfStage(t, "listRules filter + encode", func() error { _, err := perfListRules(t, "added"); return err })
+		rule := *load.base
+		rule.Overlay += "rules: ['DOMAIN,added.example.test,Proxy']\n"
+		perfStage(t, "apply one added rule", func() error {
+			return applyConfig(&SetupParams{Base: &rule, Mounts: load.mounts})
+		})
+		perfStage(t, "provider loads after rule", func() error { waitProviderLoads(t); return nil })
+		var set strings.Builder
+		for d := 0; d < 2000; d++ {
+			fmt.Fprintf(&set, "+.added-%04d.example.test\n", d)
+		}
+		setPath := filepath.Join(home, "added-set.txt")
+		if err := os.WriteFile(setPath, []byte(set.String()), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		withSet := *load.base
+		withSet.Overlay = strings.Replace(withSet.Overlay, "rule-providers:\n",
+			"rule-providers:\n  added: {type: file, behavior: domain, format: text, path: "+setPath+"}\n", 1) +
+			"rules: ['DOMAIN,added.example.test,Proxy', 'RULE-SET,added,Proxy']\n"
+		perfStage(t, "apply one added rule set", func() error {
+			return applyConfig(&SetupParams{Base: &withSet, Mounts: load.mounts})
+		})
+		polls := 0
+		perfStage(t, "rule set loaded (listRules polls)", func() error {
+			for deadline := time.Now().Add(15 * time.Second); ; polls++ {
+				list, err := perfListRules(t, "")
+				if err != nil {
+					return err
+				}
+				if status := perfSetStatus(list, "added"); status == "ok" || status == "failed" {
+					if status == "failed" {
+						return fmt.Errorf("rule set failed")
+					}
+					return nil
+				}
+				if time.Now().After(deadline) {
+					return fmt.Errorf("rule set not loaded after 15s")
+				}
+				time.Sleep(5 * time.Millisecond)
+			}
+		})
+		t.Logf("rule set polls %d", polls+1)
+		waitProviderLoads(t)
+	})
+}
+
 func BenchmarkPrepareMountedSetup(b *testing.B) {
 	home := b.TempDir()
 	previous := constant.Path.HomeDir()

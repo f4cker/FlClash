@@ -1520,6 +1520,28 @@ void main() {
       expect(find.text('DOMAIN,www.example.com,Proxy'), findsOneWidget);
     });
 
+    testWidgets('the focused value field draws one outline', (tester) async {
+      await pumpDialog(tester);
+
+      final context = tester.element(field());
+      final inner = const InputDecoration.collapsed(
+        hintText: '',
+      ).applyDefaults(InputDecorationTheme.of(context));
+      expect(inner.focusedBorder, isA<NoInputBorder>());
+      final box = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(RuleEditField),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final shape =
+          (box.decoration! as ShapeDecoration).shape
+              as RoundedSuperellipseBorder;
+      expect(shape.side.color, context.colorScheme.primary);
+    });
+
     testWidgets('a single address becomes its own range', (tester) async {
       await pumpDialog(tester, type: RuleAction.IP_CIDR, value: '10.1.2.3');
 
