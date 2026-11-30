@@ -1196,3 +1196,44 @@ func TestDumpRuleSetRejectsText(t *testing.T) {
 		t.Fatal("dumping a text rule set succeeded")
 	}
 }
+
+type replacingProxyProvider struct {
+	fakeProxyProvider
+	replace func()
+}
+
+func (p *replacingProxyProvider) Update() error {
+	p.replace()
+	return context.Canceled
+}
+
+func TestUpdateExternalProviderUpdatesTheProviderAnApplySwappedIn(t *testing.T) {
+	const name = "subscription"
+	current := &blockingProxyProvider{
+		fakeProxyProvider: fakeProxyProvider{name: name, vehicle: cp.HTTP},
+		started:           make(chan struct{}, 1),
+		release:           make(chan struct{}, 1),
+	}
+	current.release <- struct{}{}
+	replaced := &replacingProxyProvider{fakeProxyProvider: fakeProxyProvider{name: name, vehicle: cp.HTTP}}
+	replaced.replace = func() { tunnel.UpdateProxies(nil, map[string]cp.ProxyProvider{name: current}) }
+	withTunnelProviders(t, map[string]cp.ProxyProvider{name: replaced}, nil)
+
+	if err := handleUpdateExternalProvider(NameParams{Name: name}); err != nil {
+		t.Fatalf("update = %v, want the provider that replaced it updated instead", err)
+	}
+	if current.calls.Load() != 1 {
+		t.Errorf("the current provider was updated %d times, want once", current.calls.Load())
+	}
+}
+
+func TestUpdateExternalProviderDropsAnUpdateItsSwitchRemoved(t *testing.T) {
+	const name = "subscription"
+	removed := &replacingProxyProvider{fakeProxyProvider: fakeProxyProvider{name: name, vehicle: cp.HTTP}}
+	removed.replace = func() { tunnel.UpdateProxies(nil, map[string]cp.ProxyProvider{}) }
+	withTunnelProviders(t, map[string]cp.ProxyProvider{name: removed}, nil)
+
+	if err := handleUpdateExternalProvider(NameParams{Name: name}); err != nil {
+		t.Fatalf("update = %v, want nothing reported for a provider no config holds", err)
+	}
+}

@@ -317,7 +317,19 @@ func updateExternalProvider(name string, update func(cp.Provider) *MethodError) 
 func handleUpdateExternalProvider(params NameParams) error {
 	name := params.Name
 	return updateExternalProvider(name, func(p cp.Provider) *MethodError {
-		if err := p.Update(); err != nil {
+		err := p.Update()
+		if errors.Is(err, context.Canceled) {
+			// An apply that replaced p mid-update closed it, which cancels the
+			// fetch; a provider the new config dropped has nothing to update.
+			current, ok := lookupExternalProvider(name)
+			if !ok {
+				return nil
+			}
+			if current != p {
+				p, err = current, current.Update()
+			}
+		}
+		if err != nil {
 			if refused := mountRefusedError(name, p, err); refused != nil {
 				return refused
 			}
