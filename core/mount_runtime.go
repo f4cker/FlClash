@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"crypto/md5"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -198,15 +199,6 @@ func preflightMountSetup(mounts *MountSetup) *MountSetup {
 	return withManagedNames(mounts, setup)
 }
 
-func checkMountedSetup(params *SetupParams) error {
-	document, report, err := mountedDocument(params.Base, runningConfigPath(), mountSetupOf(params))
-	defer report.discardInputs()
-	if err != nil {
-		return err
-	}
-	return report.explainSkip(parseDocument(document))
-}
-
 // Says why a node an error names is gone, in the words the host reads.
 func (report *MountReport) explainSkip(err error) error {
 	if err == nil || report == nil {
@@ -276,6 +268,9 @@ func parseDocument(document *yaml.Node) error {
 	for i, mapping := range raw.Proxy {
 		raw.Proxy[i] = checkOnlyProxy(mapping)
 	}
+	for i, mapping := range raw.ProxyGroup {
+		raw.ProxyGroup[i] = checkOnlyGroup(mapping)
+	}
 	for _, provider := range raw.ProxyProvider {
 		if payload, ok := provider["payload"].([]any); ok {
 			for i, item := range payload {
@@ -321,6 +316,20 @@ func checkOnlyProxy(mapping map[string]any) map[string]any {
 		if dialer, ok := mapping["dialer-proxy"]; ok {
 			probe["dialer-proxy"] = dialer
 		}
+		return probe
+	}
+	return mapping
+}
+
+// A group's interval arms the health check of every provider it uses, and
+// the check starts with the provider: a mount provider loaded for a check
+// would test each node. An interval that is not a plain number is left for
+// the check to refuse.
+func checkOnlyGroup(mapping map[string]any) map[string]any {
+	switch mapping["interval"].(type) {
+	case int, int64, uint64, float64:
+		probe := maps.Clone(mapping)
+		probe["interval"] = 0
 		return probe
 	}
 	return mapping

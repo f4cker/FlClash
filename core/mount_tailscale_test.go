@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"os"
 	"reflect"
 	"slices"
 	"testing"
@@ -55,9 +56,12 @@ func TestMountChecksBuildNoTailscaleNodeAndKeepItsResolver(t *testing.T) {
 	if err != nil || preflight.Error != "" {
 		t.Fatalf("preflight = %+v, %v", preflight, err)
 	}
-	if err := checkMountedSetup(&SetupParams{Base: base, Mounts: mounts}); err != nil {
+	candidate, err := prepareSetupConfig(&SetupParams{Base: base, Mounts: mounts})
+	if err != nil {
 		t.Fatalf("check = %v", err)
 	}
+	candidate.report.discardInputs()
+	_ = os.Remove(candidate.path)
 
 	if after := len(outbound.TailscaleInstances()); after != before {
 		t.Errorf("Tailscale instances %d -> %d; a check built a node", before, after)

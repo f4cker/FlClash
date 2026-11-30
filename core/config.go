@@ -172,18 +172,9 @@ func applyConfig(params *SetupParams) error {
 	if !params.mitmManaged && params.Mitm == nil {
 		handleMitmDisable()
 	}
-	var err error
-	if params.Mounts != nil {
-		err = checkMountedSetup(params)
-		if err != nil && currentConfig != nil && runningConfigKeepable() {
-			logError("mounted profile rejected, the running config stays: %v", err)
-			return mountRejected(err, mountOutcomeKept)
-		}
-	}
-	var candidate *setupCandidate
-	if err == nil {
-		candidate, err = prepareSetupConfig(params)
-	}
+	// The candidate's own check covers a mounted profile: its failure is
+	// kept below like any other refusal.
+	candidate, err := prepareSetupConfig(params)
 	var candidateBytes []byte
 	defer func() {
 		if candidate != nil {
