@@ -254,6 +254,7 @@ func applyConfig(params *SetupParams) error {
 	}
 	closeTailscaleUpTo(replaced)
 	installMountGate(report, cfg)
+	previousProviders := runningProxyProviders()
 	hub.ApplyConfig(cfg)
 	if runtimeErr := takeMountRuntimeError(); runtimeErr != nil {
 		logError("mounted profile reaches Tailscale through a mounted node, every connection is rejected: %v", runtimeErr)
@@ -264,6 +265,7 @@ func applyConfig(params *SetupParams) error {
 			hub.ApplyConfig(blocking)
 		}
 	}
+	closeReplacedProviders(previousProviders)
 	// Published once the config runs and its runtime check is settled, so a
 	// readback never names a revision that is not live or is about to block.
 	setMountState(report, blocked, err != nil && !blocked)

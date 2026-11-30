@@ -17,6 +17,7 @@ import (
 	"sync"
 	"syscall"
 
+	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/adapter/provider"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/constant"
@@ -26,6 +27,34 @@ import (
 )
 
 var errNotExternalProvider = errors.New("not external provider")
+
+func runningProxyProviders() map[cp.ProxyProvider]struct{} {
+	running := make(map[cp.ProxyProvider]struct{})
+	for _, pd := range tunnel.ProvidersSnapshot() {
+		running[pd] = struct{}{}
+	}
+	for _, proxy := range tunnel.Proxies() {
+		if group, ok := adapterAs[outboundgroup.ProxyGroup](proxy); ok {
+			for _, pd := range group.Providers() {
+				running[pd] = struct{}{}
+			}
+		}
+	}
+	return running
+}
+
+// Left to the collector, replaced providers test their nodes into the next apply.
+func closeReplacedProviders(previous map[cp.ProxyProvider]struct{}) {
+	running := runningProxyProviders()
+	for pd := range previous {
+		if _, kept := running[pd]; kept {
+			continue
+		}
+		if closer, ok := pd.(io.Closer); ok {
+			_ = closer.Close()
+		}
+	}
+}
 
 func externalProviders() map[string]cp.Provider {
 	eps := make(map[string]cp.Provider)

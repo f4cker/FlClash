@@ -14,6 +14,7 @@ import (
 	"github.com/metacubex/mihomo/component/geodata/router"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
+	"go.yaml.in/yaml/v3"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -196,6 +197,30 @@ func TestConfigPerf(t *testing.T) {
 				t.Fatal(err)
 			}
 			_ = os.Remove(candidate.path)
+			var document *yaml.Node
+			perfStage(t, "merge mounts into the base", func() (err error) {
+				var report *MountReport
+				document, report, err = mergeProfileBase(load.base, false, load.mounts)
+				report.discardInputs()
+				return err
+			})
+			perfStage(t, "validate", func() error { return validateSetupDocument(document, nil) })
+			perfStage(t, "write the candidate", func() error {
+				path, err := writeDocumentFile(home, ".perf-*.yaml", document)
+				_ = os.Remove(path)
+				return err
+			})
+			perfStage(t, "written (prepare, read back, rename)", func() error {
+				candidate, err := prepareSetupConfig(params)
+				if err != nil {
+					return err
+				}
+				candidate.report.discardInputs()
+				if _, err := os.ReadFile(candidate.path); err != nil {
+					return err
+				}
+				return os.Rename(candidate.path, filepath.Join(home, "perf-running.yaml"))
+			})
 			perfStage(t, "ParseWithBytes", func() error {
 				_, err := executor.ParseWithBytes(buf)
 				return err
@@ -215,7 +240,7 @@ func TestConfigPerf(t *testing.T) {
 						return err
 					})
 				}
-				if dump := os.Getenv("FLASH_CONFIG_PERF_DUMP"); dump != "" && pass == 1 && mounted {
+				if dump := os.Getenv("FLASH_CONFIG_PERF_DUMP"); dump != "" && pass == 6 && mounted {
 					stack := make([]byte, 512<<20)
 					_ = os.WriteFile(dump, stack[:runtime.Stack(stack, true)], 0o600)
 				}
