@@ -1668,6 +1668,45 @@ void main() {
     });
 
     test(
+      'a group test measures DIRECT once for every group on its URL',
+      () async {
+        when(() => core.testDelay(any())).thenAnswer(
+          (invocation) async => Delay(
+            url: (invocation.positionalArguments[0] as TestDelayParams).testUrl,
+            name: (invocation.positionalArguments[0] as TestDelayParams)
+                .proxyName,
+            value: 23,
+          ),
+        );
+        final container = _delayContainer(buildContainer);
+        const direct = Proxy(name: 'DIRECT', type: 'Direct');
+        container
+            .read(groupsProvider.notifier)
+            .update(
+              (_) => [
+                _group('Proxy', const [
+                  _proxy,
+                  direct,
+                ]).copyWith(now: 'DIRECT', hidden: false),
+                _group('China', const [
+                  direct,
+                ]).copyWith(now: 'DIRECT', hidden: false),
+              ],
+            );
+
+        await actionOf(
+          container,
+        ).delayTestPageGroup('Proxy', matchSearch: false);
+
+        verify(() => core.testDelay(_delayTest(_testUrl, 'DIRECT'))).called(1);
+        expect(container.read(trayDelaysProvider), {
+          'Proxy': {'HK-01': 23, 'DIRECT': 23},
+          'China': {'DIRECT': 23},
+        });
+      },
+    );
+
+    test(
       'testing a page group probes the nodes the timeout filter hides',
       () async {
         when(() => core.testDelay(_delayTest(_testUrl))).thenAnswer(

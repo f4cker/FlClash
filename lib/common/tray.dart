@@ -572,9 +572,10 @@ class AppTray implements TrayPort {
     final label = pending
         ? l10n.trayTesting
         : value == null
+        // DIRECT is measured like any node, so it waits on a test too.
         ? untested ??
               switch (proxy.type.toLowerCase()) {
-                'direct' => l10n.direct,
+                'direct' => l10n.trayNotTested,
                 'reject' || 'rejectdrop' => l10n.trayReject,
                 _ => '—',
               }

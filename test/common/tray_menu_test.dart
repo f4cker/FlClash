@@ -929,7 +929,7 @@ void main() {
         currentAppLocalizations.trayLatencyBadge(120),
         currentAppLocalizations.timeout,
         currentAppLocalizations.delayFailed,
-        currentAppLocalizations.direct,
+        currentAppLocalizations.trayNotTested,
       ]);
     },
   );
@@ -1423,7 +1423,7 @@ void main() {
   );
 
   test(
-    'badges normalize zero, preserve DIRECT results and use scheme color pairs',
+    'badges normalize zero, measure DIRECT like a node and use scheme colours',
     () async {
       final cases = <(String, String, int?)>[
         ('unknown', 'Shadowsocks', null),
@@ -1472,7 +1472,7 @@ void main() {
         expect(badges.map((badge) => badge['label']), [
           '—',
           '—',
-          l10n.direct,
+          l10n.trayNotTested,
           l10n.trayReject,
           l10n.trayLatencyBadge(120),
           l10n.timeout,
@@ -1736,6 +1736,78 @@ void main() {
       await update(_trayState(isStart: true, groups: [rejecting]));
       expect(_item(showCall(), 'Apple')['detail'], 'REJECT');
       expect(badgeOf('Apple'), isNull);
+    });
+
+    test('DIRECT reads one result the same in its row and submenu', () async {
+      final group = proxy.copyWith(
+        all: const [
+          Proxy(name: 'A', type: 'Shadowsocks'),
+          Proxy(name: 'DIRECT', type: 'Direct'),
+        ],
+      );
+      Future<void> showDirect() {
+        container.read(groupsProvider.notifier).value = [
+          group.copyWith(now: 'DIRECT'),
+        ];
+        return update(
+          _trayState(
+            isStart: true,
+            groups: [group],
+            selectedMap: {'Proxy': 'DIRECT'},
+          ),
+        );
+      }
+
+      Map directMember() =>
+          members('Proxy').firstWhere((item) => item['label'] == 'DIRECT');
+      void expectBoth(String label) {
+        expect(row()['detail'], 'DIRECT');
+        expect(badge()!['label'], label);
+        expect((directMember()['badge'] as Map)['label'], label);
+      }
+
+      await showDirect();
+      expectBoth(l10n.trayNotTested);
+      expect(
+        directMember()['accessibilityLabel'],
+        contains(l10n.trayNotTested),
+      );
+
+      delay('DIRECT', -1);
+      await showDirect();
+      expectBoth(l10n.timeout);
+
+      delay('DIRECT', 24);
+      await showDirect();
+      expectBoth(l10n.trayLatencyBadge(24));
+      expect(
+        directMember()['accessibilityLabel'],
+        contains(l10n.trayLatencyMilliseconds(24)),
+      );
+    });
+
+    test('opening the menu on a DIRECT pick tests nothing', () async {
+      final recorded = <String>[];
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          currentProfileProvider.overrideWithValue(null),
+          coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
+          currentBrightnessProvider.overrideWithValue(Brightness.light),
+          proxiesActionProvider.overrideWith(
+            () => _RecordingProxiesAction(recorded),
+          ),
+        ],
+      );
+      delay('D', 24);
+      await show('D');
+      host.emit(TraySignalKind.menuRequested);
+      host.emit(TraySignalKind.iconActivated);
+      await pumpEventQueue();
+      await show('D');
+      expect(badge()!['label'], l10n.trayLatencyBadge(24));
+      expect(recorded, isEmpty);
+      expect(container.read(pendingDelayTestsProvider), isEmpty);
     });
 
     test('picks that can never be measured have no badge', () async {
