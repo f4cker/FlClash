@@ -375,7 +375,10 @@ class _DelayTextState extends ConsumerState<_DelayText> {
 
   @override
   Widget build(BuildContext context) {
-    final slot = globalState.measure.textHeight(AppTextStyle.footnote);
+    final measure = globalState.measure;
+    final slot = measure.textHeight(AppTextStyle.footnote);
+    // Caption-sized so a narrow card keeps room for three field icons.
+    final mark = measure.textHeight(AppTextStyle.caption2);
     final delay = ref.watch(
       delayProvider(proxyName: widget.proxy.name, testUrl: widget.testUrl),
     );
@@ -420,13 +423,13 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                   )
                 : phase != null || delay == null
                 ? SizedBox(
-                    height: slot,
-                    width: slot,
+                    height: mark,
+                    width: mark,
                     child: _withFocusRing(context, switch (phase) {
-                      DelayTestPhase.running => ActivityIndicator(size: slot),
+                      DelayTestPhase.running => ActivityIndicator(size: mark),
                       DelayTestPhase.queued => GlyphIcon(
                         AppGlyphs.clock,
-                        size: slot,
+                        size: mark,
                         color: context.colorScheme.onSurfaceVariant.opacity38,
                       ),
                       null => HoverTooltip(
@@ -434,7 +437,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: _handleTestCurrentDelay,
-                          child: GlyphIcon(AppGlyphs.bolt, size: slot),
+                          child: GlyphIcon(AppGlyphs.bolt, size: mark),
                         ),
                       ),
                     }),
