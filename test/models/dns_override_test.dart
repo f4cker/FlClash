@@ -11,6 +11,10 @@ PatchClashConfig _decode(Map<String, Object?> json) {
   );
 }
 
+/// Core DNS keys Flash does not offer as an override yet: mihomo 02415211
+/// added `fake-ip-disable-mapping`.
+const _notOverridable = {'fake-ip-disable-mapping'};
+
 void main() {
   test('DnsOverrideKey names every key of the core DNS section', () {
     final source = File('core/Clash.Meta/config/config.go').readAsStringSync();
@@ -25,7 +29,9 @@ void main() {
 
     expect(DnsOverrideKey.values.map((key) => key.path).toSet(), {
       for (final key in yamlKeysOf('RawDNS'))
-        if (key != DnsOverrideKey.fallbackFilterSection) key,
+        if (key != DnsOverrideKey.fallbackFilterSection &&
+            !_notOverridable.contains(key))
+          key,
       for (final key in yamlKeysOf('RawFallbackFilter'))
         '${DnsOverrideKey.fallbackFilterSection}.$key',
     });
