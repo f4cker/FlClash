@@ -1894,9 +1894,8 @@ class _RulesViewState extends ConsumerState<RulesView> {
         counts.update(kind, (count) => count + 1, ifAbsent: () => 1);
       }
     }
-    // A chip names its source when there is one of it: the profile, or the
-    // one script; rule sets are many, each named on its own rows.
-    final profile = _profileName;
+    // A chip names its source when there is one of it, the script or the
+    // module; the title names the profile, and each rule set its own rows.
     final scripts = {
       for (final source in sources ?? const <RuleSource?>[])
         if (source != null && source.kind == RuleSourceKind.script) source.name,
@@ -1907,14 +1906,14 @@ class _RulesViewState extends ConsumerState<RulesView> {
     };
     final labels = {
       RuleSourceFilter.all: (label: appLocalizations.ruleSourceAll, full: null),
-      RuleSourceFilter.subscription: namedSourceLabel(
-        appLocalizations.ruleSourceSubscription,
-        profile,
+      RuleSourceFilter.subscription: (
+        label: appLocalizations.ruleSourceSubscription,
+        full: null,
       ),
       RuleSourceFilter.ruleSet: (label: appLocalizations.ruleSet, full: null),
-      RuleSourceFilter.added: namedSourceLabel(
-        appLocalizations.ruleSourceAdded,
-        profile,
+      RuleSourceFilter.added: (
+        label: appLocalizations.ruleSourceAdded,
+        full: null,
       ),
       RuleSourceFilter.module: namedSourceLabel(
         appLocalizations.ruleSourceMitm,
@@ -2093,7 +2092,6 @@ class _RulesViewState extends ConsumerState<RulesView> {
             final number = index + 1;
             final located = _locate != null;
             row = RuleRow(
-              profile: _profileName,
               key: located && first
                   ? _locateRowKey
                   : index == highlighted

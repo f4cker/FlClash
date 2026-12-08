@@ -111,21 +111,21 @@ String shortSourceName(String name) {
 }
 
 /// The badge of a row under a title that names the profile: none for the
-/// profile's own rules, nor for a rule set its row already names.
+/// profile's own rules, nor for a rule set its row already names, and no
+/// profile name on an added rule.
 ({String label, RuleTone tone, String? full})? ruleRowBadge(
   BuildContext context,
   CoreRule rule,
-  RuleSource? source, {
-  String profile = '',
-}) {
+  RuleSource? source,
+) {
   if (rule.managed) return ruleSourceBadge(context, rule, source);
   if (source == null) return null;
   return switch (source.kind) {
     RuleSourceKind.subscription || RuleSourceKind.custom => null,
-    RuleSourceKind.addedProfile || RuleSourceKind.addedGlobal =>
-      ruleSourceBadge(context, rule, source, profile: profile),
+    RuleSourceKind.addedProfile ||
+    RuleSourceKind.addedGlobal => ruleSourceBadge(context, rule, source),
     RuleSourceKind.script ||
-    RuleSourceKind.mitm => _sourceKindBadge(context, source, profile),
+    RuleSourceKind.mitm => _sourceKindBadge(context, source, ''),
   };
 }
 

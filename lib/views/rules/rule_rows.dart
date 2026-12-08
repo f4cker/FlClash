@@ -178,9 +178,6 @@ class RuleRow extends StatelessWidget {
   final VoidCallback? onRevealGroup;
   final VoidCallback? onUpdateSet;
 
-  /// The name of the profile the rules run from, for the source badge.
-  final String profile;
-
   /// Set on a row the page edits: an added rule or rule set, or a custom
   /// profile's own rule. [onMoveUp] and [onMoveDown] are null at the ends.
   final VoidCallback? onEdit;
@@ -213,7 +210,6 @@ class RuleRow extends StatelessWidget {
     required this.onCopy,
     this.onRevealGroup,
     this.onUpdateSet,
-    this.profile = '',
     this.onEdit,
     this.onDelete,
     this.onMoveUp,
@@ -265,7 +261,7 @@ class RuleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final badge = ruleRowBadge(context, rule, source, profile: profile);
+    final badge = ruleRowBadge(context, rule, source);
     final hit = this.hit;
     final tag = hit == null ? null : hitTagOf(context, hit, winnerIndex);
     final target = _RuleTarget(target: rule.target, showNode: showNode);

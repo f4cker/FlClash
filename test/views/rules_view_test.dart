@@ -300,10 +300,11 @@ void main() {
     expect(find.text('RULE-SET,YouTube'), findsOneWidget);
     expect(find.text('MATCH'), findsOneWidget);
     // Badges and chips both name the sources the rule text cannot show.
-    expect(find.text('Added rule · Airport A'), findsNWidgets(2));
+    expect(find.text('Added rule'), findsNWidgets(2));
     expect(find.text('Extension script · Enhance'), findsNWidgets(2));
     // The title names the profile, and the row text the rule set.
-    expect(find.text('Subscription · Airport A'), findsOneWidget);
+    expect(find.text('Subscription'), findsOneWidget);
+    expect(find.textContaining('Airport A'), findsOneWidget);
     expect(find.text('Rule set · YouTube'), findsNothing);
     expect(
       find.descendant(
@@ -340,7 +341,7 @@ void main() {
     Finder inRow(String text) =>
         find.descendant(of: find.byType(RuleRow), matching: find.text(text));
     expect(inRow('Module · Zhihu Clean'), findsOneWidget);
-    expect(inRow('Added rule · Airport A'), findsOneWidget);
+    expect(inRow('Added rule'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(RuleRow),
@@ -399,7 +400,7 @@ void main() {
   testWidgets('a source chip keeps only that source', (tester) async {
     await pumpRules(tester);
 
-    await tester.tap(find.text('Added rule · Airport A').first);
+    await tester.tap(find.text('Added rule').first);
     await tester.pump();
 
     expect(find.text('DOMAIN-SUFFIX,github.com'), findsOneWidget);
