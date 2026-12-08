@@ -66,6 +66,7 @@ void main() {
       reports = [];
       reporter = NetworkChangeReporter(({wake = false, slept}) async {
         reports.add((wake: wake, slept: slept));
+        return true;
       });
     });
     tearDown(() => reporter.dispose());
@@ -114,6 +115,52 @@ void main() {
         (wake: true, slept: null),
       ]);
     });
+  });
+
+  testWidgets('a wake the Core missed while disconnected is sent on connect', (
+    tester,
+  ) async {
+    final core = _MockCore();
+    when(
+      () => core.reportNetworkChange(
+        wake: any(named: 'wake'),
+        slept: any(named: 'slept'),
+      ),
+    ).thenAnswer((_) async {});
+    final container = ProviderContainer(
+      overrides: [
+        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+      ],
+    );
+    addTearDown(container.dispose);
+    final reporter = NetworkChangeReporter(
+      container.read(coreActionProvider.notifier).reportNetworkChange,
+    );
+    addTearDown(reporter.dispose);
+
+    reporter.woke(const Duration(minutes: 30));
+    await tester.pump(const Duration(milliseconds: 200));
+    reporter.coreConnected();
+    await tester.pump(const Duration(milliseconds: 200));
+    verifyNever(
+      () => core.reportNetworkChange(
+        wake: any(named: 'wake'),
+        slept: any(named: 'slept'),
+      ),
+    );
+
+    container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+    reporter.coreConnected();
+    await tester.pump(const Duration(milliseconds: 200));
+    reporter.coreConnected();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    verify(
+      () => core.reportNetworkChange(
+        wake: true,
+        slept: const Duration(minutes: 30),
+      ),
+    ).called(1);
   });
 
   test('a wake reads how long the Mac slept when it knows', () {

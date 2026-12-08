@@ -78,6 +78,9 @@ class ApplicationState extends ConsumerState<Application> {
     if (system.isMacOS) {
       _wakes = SystemWake().wakes.listen(_handleWake);
     }
+    ref.listenManual(coreStatusProvider, (_, status) {
+      if (status == CoreStatus.connected) _networkChanges.coreConnected();
+    });
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       if (globalState.navigatorKey.currentContext != null) {
         await bootstrap.attach();

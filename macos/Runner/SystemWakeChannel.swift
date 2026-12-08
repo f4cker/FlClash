@@ -32,6 +32,10 @@ final class SystemWakeChannel {
             })
     }
 
+    deinit {
+        observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+    }
+
     private func didWake() {
         var arguments: [String: Any] = [:]
         if let sleptAt {

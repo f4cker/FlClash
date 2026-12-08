@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-typedef NetworkChangeSink = Future<void> Function({bool wake, Duration? slept});
+/// Whether the Core took the report; one it did not is resent on connect.
+typedef NetworkChangeSink = Future<bool> Function({bool wake, Duration? slept});
 
 /// Coalesces a burst of network events and wakes into one Core report.
 class NetworkChangeReporter {
@@ -17,12 +18,27 @@ class NetworkChangeReporter {
   bool _woke = false;
   Duration? _slept;
 
-  void networkChanged() => _schedule();
+  bool _pending = false;
+
+  void networkChanged() {
+    _pending = true;
+    _schedule();
+  }
 
   void woke(Duration? slept) {
+    _mergeWake(slept);
+    networkChanged();
+  }
+
+  void coreConnected() {
+    if (_pending && _timer == null) {
+      _schedule();
+    }
+  }
+
+  void _mergeWake(Duration? slept) {
     _slept = _woke ? _longer(_slept, slept) : slept;
     _woke = true;
-    _schedule();
   }
 
   static Duration? _longer(Duration? a, Duration? b) {
@@ -32,15 +48,19 @@ class NetworkChangeReporter {
 
   void _schedule() {
     _timer?.cancel();
-    _timer = Timer(delay, _fire);
+    _timer = Timer(delay, () => unawaited(_fire()));
   }
 
-  void _fire() {
+  Future<void> _fire() async {
+    _timer = null;
     final wake = _woke;
     final slept = _slept;
+    _pending = false;
     _woke = false;
     _slept = null;
-    unawaited(_report(wake: wake, slept: slept));
+    if (await _report(wake: wake, slept: slept)) return;
+    _pending = true;
+    if (wake) _mergeWake(slept);
   }
 
   void dispose() {
