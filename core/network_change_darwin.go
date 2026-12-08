@@ -16,27 +16,31 @@ func currentNetworkIdentity() (networkIdentity, bool) {
 	if err != nil {
 		return networkIdentity{}, false
 	}
-	primary := primaryRoute(v4, interfaceName)
-	if primary == nil {
-		v6, err := readRoutes(syscall.AF_INET6)
+	v6, err := readRoutes(syscall.AF_INET6)
+	if err != nil {
+		return networkIdentity{}, false
+	}
+	var identity networkIdentity
+	for _, family := range []struct {
+		identity *familyIdentity
+		routes   []route.Message
+		v6       bool
+	}{{&identity.v4, v4, false}, {&identity.v6, v6, true}} {
+		primary := primaryRoute(family.routes, interfaceName)
+		if primary == nil {
+			continue
+		}
+		ifc, err := net.InterfaceByIndex(primary.Index)
 		if err != nil {
 			return networkIdentity{}, false
 		}
-		primary = primaryRoute(v6, interfaceName)
+		addrs, err := ifc.Addrs()
+		if err != nil {
+			return networkIdentity{}, false
+		}
+		gateway, mac := gatewayOf(primary, v4)
+		*family.identity = familyIdentity{iface: ifc.Name, addrs: familyAddrs(addrs, family.v6), gateway: gateway, gatewayMAC: mac}
 	}
-	if primary == nil {
-		return networkIdentity{}, true
-	}
-	ifc, err := net.InterfaceByIndex(primary.Index)
-	if err != nil {
-		return networkIdentity{}, false
-	}
-	addrs, err := ifc.Addrs()
-	if err != nil {
-		return networkIdentity{}, false
-	}
-	identity := identityOf(ifc.Name, addrs)
-	identity.gateway, identity.gatewayMAC = gatewayOf(primary, v4)
 	return identity, true
 }
 

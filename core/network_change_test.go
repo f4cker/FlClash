@@ -58,7 +58,11 @@ func (f networkFixture) open() bool {
 	return statistic.DefaultManager.Get(f.track.ID()) != nil
 }
 
-var homeWifi = networkIdentity{iface: "en0", addrs: "192.168.1.20", gateway: "192.168.1.1", gatewayMAC: "58:d8:12:04:ec:60"}
+func ipv4Network(iface, addrs, gateway string) networkIdentity {
+	return networkIdentity{v4: familyIdentity{iface: iface, addrs: addrs, gateway: gateway}}
+}
+
+var homeWifi = networkIdentity{v4: familyIdentity{iface: "en0", addrs: "192.168.1.20", gateway: "192.168.1.1", gatewayMAC: "58:d8:12:04:ec:60"}}
 
 func TestNetworkChangeOnTheSameNetworkKeepsConnectionsAndTransports(t *testing.T) {
 	fixture := newNetworkFixture(t)
@@ -77,8 +81,8 @@ func TestNetworkChangeOnTheSameNetworkKeepsConnectionsAndTransports(t *testing.T
 
 func TestNetworkChangeToANewAddressResetsConnectionsAndTransports(t *testing.T) {
 	for name, next := range map[string]networkIdentity{
-		"new interface": {iface: "en5", addrs: "172.20.10.2"},
-		"new address":   {iface: "en0", addrs: "10.0.0.7"},
+		"new interface": ipv4Network("en5", "172.20.10.2", "172.20.10.1"),
+		"new address":   ipv4Network("en0", "10.0.0.7", "192.168.1.1"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			fixture := newNetworkFixture(t)
@@ -109,7 +113,7 @@ func TestNetworkChangeWhileOfflineWaitsForTheNextNetwork(t *testing.T) {
 
 	*current = networkIdentity{}
 	handleNetworkChanged(NetworkChangedParams{})
-	*current = networkIdentity{iface: "en0", addrs: "10.0.0.7"}
+	*current = ipv4Network("en0", "10.0.0.7", "192.168.1.1")
 	handleNetworkChanged(NetworkChangedParams{})
 
 	if fixture.open() || fixture.quic.resets != 1 {
@@ -159,31 +163,59 @@ func TestNetworkChangedMethodTakesAWakeOrNothing(t *testing.T) {
 	}
 }
 
-func TestIdentityKeepsIPv4AndIgnoresLinkLocal(t *testing.T) {
+func TestFamilyAddressesIgnoreLinkLocalAndKeepIPv6Prefixes(t *testing.T) {
 	addr := func(cidr string) net.Addr {
 		ip, prefix, _ := net.ParseCIDR(cidr)
 		prefix.IP = ip
 		return prefix
 	}
-	got := identityOf("en0", []net.Addr{
-		addr("192.168.1.20/24"), addr("169.254.3.4/16"), addr("fe80::1/64"), addr("2001:db8::5/64"), addr("10.0.0.2/8"),
-	})
-	if want := (networkIdentity{iface: "en0", addrs: "10.0.0.2,192.168.1.20"}); got != want {
-		t.Errorf("identity = %+v, want %+v", got, want)
+	addrs := []net.Addr{
+		addr("192.168.1.20/24"), addr("169.254.3.4/16"), addr("fe80::1/64"),
+		addr("2001:db8::5/64"), addr("2001:db8::77/64"), addr("10.0.0.2/8"),
 	}
-	v6 := identityOf("en0", []net.Addr{addr("fe80::1/64"), addr("2001:db8::5/64"), addr("2001:db8::77/64")})
-	if v6.addrs != "2001:db8::/64" {
-		t.Errorf("IPv6-only identity = %+v, want its prefix, which temporary addresses keep", v6)
+	if got := familyAddrs(addrs, false); got != "10.0.0.2,192.168.1.20" {
+		t.Errorf("IPv4 = %q, want both addresses without link-local", got)
+	}
+	if got := familyAddrs(addrs, true); got != "2001:db8::/64" {
+		t.Errorf("IPv6 = %q, want the prefix, which temporary addresses keep", got)
+	}
+}
+
+func TestOneFamilyComingBackFirstIsNoMove(t *testing.T) {
+	ipv6 := familyIdentity{iface: "en0", addrs: "2001:db8::/64", gateway: "fe80::1"}
+	dualStack := homeWifi
+	dualStack.v6 = ipv6
+	current := stubNetwork(t, dualStack)
+
+	for i, step := range []struct {
+		now   networkIdentity
+		moved bool
+	}{
+		{networkIdentity{v6: ipv6}, false},
+		{homeWifi, false},
+		{dualStack, false},
+		{networkIdentity{v6: ipv6}, false},
+		{ipv4Network("en0", "10.0.0.7", "10.0.0.1"), true},
+	} {
+		*current = step.now
+		if got := observeNetwork(); got != step.moved {
+			t.Errorf("step %d: moved = %v, want %v", i, got, step.moved)
+		}
+	}
+	lastNetwork.Lock()
+	defer lastNetwork.Unlock()
+	if lastNetwork.seen.v6.present() {
+		t.Errorf("baseline = %+v, want the old network's IPv6 dropped after a move", lastNetwork.seen)
 	}
 }
 
 func TestTheSameAddressBehindAnotherRouterIsANewNetwork(t *testing.T) {
 	otherHotspot := homeWifi
-	otherHotspot.gatewayMAC = "aa:bb:cc:dd:ee:ff"
+	otherHotspot.v4.gatewayMAC = "aa:bb:cc:dd:ee:ff"
 	otherRouter := homeWifi
-	otherRouter.gateway = "192.168.1.254"
+	otherRouter.v4.gateway = "192.168.1.254"
 	arpPending := homeWifi
-	arpPending.gatewayMAC = ""
+	arpPending.v4.gatewayMAC = ""
 
 	for _, test := range []struct {
 		name  string
@@ -221,7 +253,7 @@ func TestNetworkReadsAreSerialized(t *testing.T) {
 			<-release
 			return homeWifi, true
 		}
-		return networkIdentity{iface: "en5", addrs: "172.20.10.2", gateway: "172.20.10.1"}, true
+		return ipv4Network("en5", "172.20.10.2", "172.20.10.1"), true
 	}
 
 	var wg sync.WaitGroup
@@ -254,7 +286,7 @@ func TestNetworkReadsAreSerialized(t *testing.T) {
 	}
 	lastNetwork.Lock()
 	defer lastNetwork.Unlock()
-	if lastNetwork.seen.iface != "en5" {
+	if lastNetwork.seen.v4.iface != "en5" {
 		t.Errorf("baseline = %+v, want the newest network", lastNetwork.seen)
 	}
 }

@@ -25,19 +25,48 @@ func (p NetworkChangedParams) transportsStale() bool {
 
 // The host reports DHCP renewals and Wi-Fi flaps too; only a new primary
 // interface or address strands the connections made on the old one.
-type networkIdentity struct {
+type familyIdentity struct {
 	iface      string
 	addrs      string
 	gateway    string
 	gatewayMAC string
 }
 
-func (seen networkIdentity) movedTo(now networkIdentity) bool {
+func (f familyIdentity) present() bool { return f.addrs != "" }
+
+func (seen familyIdentity) movedTo(now familyIdentity) bool {
 	if seen.iface != now.iface || seen.addrs != now.addrs || seen.gateway != now.gateway {
 		return true
 	}
 	arpPending := seen.gatewayMAC == "" || now.gatewayMAC == ""
 	return !arpPending && seen.gatewayMAC != now.gatewayMAC
+}
+
+// A dual-stack network often brings one family back before the other, so
+// only a family seen in both readings can tell that the network moved.
+type networkIdentity struct {
+	v4 familyIdentity
+	v6 familyIdentity
+}
+
+func (seen networkIdentity) movedTo(now networkIdentity) bool {
+	changed := func(seen, now familyIdentity) bool {
+		return seen.present() && now.present() && seen.movedTo(now)
+	}
+	return changed(seen.v4, now.v4) || changed(seen.v6, now.v6)
+}
+
+func (seen networkIdentity) updatedBy(now networkIdentity) networkIdentity {
+	update := func(seen, now familyIdentity) familyIdentity {
+		if !now.present() {
+			return seen
+		}
+		if now.gatewayMAC == "" {
+			now.gatewayMAC = seen.gatewayMAC
+		}
+		return now
+	}
+	return networkIdentity{v4: update(seen.v4, now.v4), v6: update(seen.v6, now.v6)}
 }
 
 var readNetworkIdentity = currentNetworkIdentity
@@ -55,12 +84,12 @@ func observeNetwork() (moved bool) {
 	defer lastNetwork.Unlock()
 	now, ok := readNetworkIdentity()
 	// Offline is no network: a Wi-Fi that drops and returns keeps everything.
-	if !ok || now.addrs == "" {
+	if !ok || !now.v4.present() && !now.v6.present() {
 		return false
 	}
 	moved = lastNetwork.known && lastNetwork.seen.movedTo(now)
-	if !moved && now.gatewayMAC == "" {
-		now.gatewayMAC = lastNetwork.seen.gatewayMAC
+	if lastNetwork.known && !moved {
+		now = lastNetwork.seen.updatedBy(now)
 	}
 	lastNetwork.seen, lastNetwork.known = now, true
 	return moved
@@ -82,24 +111,20 @@ func handleNetworkChanged(params NetworkChangedParams) {
 	}
 }
 
-func identityOf(name string, addrs []net.Addr) networkIdentity {
-	var v4, v6 []string
+func familyAddrs(addrs []net.Addr, v6 bool) string {
+	var picked []string
 	for _, addr := range addrs {
 		prefix, ok := addr.(*net.IPNet)
 		if !ok || prefix.IP.IsLoopback() || prefix.IP.IsLinkLocalUnicast() {
 			continue
 		}
-		if ip := prefix.IP.To4(); ip != nil {
-			v4 = append(v4, ip.String())
-		} else if prefix.IP.IsGlobalUnicast() {
+		if ip := prefix.IP.To4(); ip != nil && !v6 {
+			picked = append(picked, ip.String())
+		} else if ip == nil && v6 && prefix.IP.IsGlobalUnicast() {
 			// The prefix, as macOS rotates its temporary addresses within it.
-			v6 = append(v6, (&net.IPNet{IP: prefix.IP.Mask(prefix.Mask), Mask: prefix.Mask}).String())
+			picked = append(picked, (&net.IPNet{IP: prefix.IP.Mask(prefix.Mask), Mask: prefix.Mask}).String())
 		}
 	}
-	picked := v4
-	if len(picked) == 0 {
-		picked = slices.Compact(slices.Sorted(slices.Values(v6)))
-	}
 	slices.Sort(picked)
-	return networkIdentity{iface: name, addrs: strings.Join(picked, ",")}
+	return strings.Join(slices.Compact(picked), ",")
 }

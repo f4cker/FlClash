@@ -1,6 +1,7 @@
 package core
 
 import (
+	"strings"
 	"syscall"
 	"testing"
 
@@ -85,10 +86,17 @@ func TestCurrentNetworkIsAPhysicalInterfaceWhenOnline(t *testing.T) {
 	if !ok {
 		t.Fatal("the routing table could not be read")
 	}
-	if identity.addrs == "" {
+	if !identity.v4.present() && !identity.v6.present() {
 		t.Skip("offline")
 	}
-	if identity.iface == "" || isTunnelInterface(identity.iface) || identity.gateway == "" {
-		t.Errorf("identity = %+v, want a physical interface with a router", identity)
+	for _, family := range []familyIdentity{identity.v4, identity.v6} {
+		if family.present() && (family.iface == "" || isTunnelInterface(family.iface) || family.gateway == "") {
+			t.Errorf("identity = %+v, want a physical interface with a router", identity)
+		}
+	}
+	// NET_RT_DUMP carries the ARP cache, and an Ethernet or Wi-Fi router in
+	// use has an entry.
+	if v4 := identity.v4; v4.present() && strings.HasPrefix(v4.iface, "en") && v4.gatewayMAC == "" {
+		t.Errorf("identity = %+v, want the router's MAC from the ARP entry", identity)
 	}
 }
