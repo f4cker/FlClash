@@ -513,39 +513,6 @@ const _$TailscalePingOutcomeEnumMap = {
   TailscalePingOutcome.failed: 'failed',
 };
 
-_TailscaleExitSuggestion _$TailscaleExitSuggestionFromJson(
-  Map<String, dynamic> json,
-) => _TailscaleExitSuggestion(
-  outcome:
-      $enumDecodeNullable(
-        _$TailscaleSuggestionOutcomeEnumMap,
-        json['outcome'],
-        unknownValue: TailscaleSuggestionOutcome.unsupported,
-      ) ??
-      TailscaleSuggestionOutcome.unsupported,
-  peerId: json['peer-id'] as String? ?? '',
-  name: json['name'] as String? ?? '',
-  country: json['country'] as String? ?? '',
-  city: json['city'] as String? ?? '',
-);
-
-Map<String, dynamic> _$TailscaleExitSuggestionToJson(
-  _TailscaleExitSuggestion instance,
-) => <String, dynamic>{
-  'outcome': _$TailscaleSuggestionOutcomeEnumMap[instance.outcome]!,
-  'peer-id': instance.peerId,
-  'name': instance.name,
-  'country': instance.country,
-  'city': instance.city,
-};
-
-const _$TailscaleSuggestionOutcomeEnumMap = {
-  TailscaleSuggestionOutcome.ok: 'ok',
-  TailscaleSuggestionOutcome.none: 'none',
-  TailscaleSuggestionOutcome.notReady: 'not-ready',
-  TailscaleSuggestionOutcome.unsupported: 'unsupported',
-};
-
 _TailscaleTailnet _$TailscaleTailnetFromJson(Map<String, dynamic> json) =>
     _TailscaleTailnet(
       name: json['name'] as String? ?? '',

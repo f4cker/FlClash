@@ -10217,90 +10217,116 @@ class AppLocalizationsEs extends AppLocalizations {
   String get filterByNode => 'Filter by node';
 
   @override
-  String get tsExitAuto => 'Auto';
+  String get tsExitAuto => 'Automático';
 
   @override
-  String get tsExitAutoTip => 'Tailscale picks the exit node';
+  String get tsExitAutoTip => 'Tailscale elige el nodo de salida';
 
   @override
   String tsExitAutoUsing(Object device) {
-    return 'Now using: $device';
+    return 'En uso: $device';
   }
 
   @override
-  String get tsExitAutoNone => 'No exit node available';
+  String get tsExitAutoNone => 'No hay ningún nodo de salida disponible';
 
   @override
-  String get tsExitAutoUnconfirmed => 'Current exit node not confirmed';
+  String get tsExitAutoUnconfirmed => 'Nodo de salida actual sin confirmar';
 
   @override
-  String get tsPathDirect => 'Direct';
+  String get tsPathDirect => 'Directa';
 
   @override
-  String get tsPathRelay => 'Relayed';
+  String get tsPathRelay => 'Por retransmisión';
 
   @override
   String tsLatency(Object ms) {
-    return 'Latency $ms';
+    return 'Latencia: $ms';
   }
 
   @override
-  String tsLatencySpoken(Object ms) {
-    return 'latency $ms milliseconds';
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: 'Latencia en milisegundos: $ms',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get tsNoConnectionData => 'No connection data yet';
+  String get tsNoConnectionData => 'Aún no hay datos de conexión';
 
   @override
-  String get tsPingTimeout => 'Timed out';
+  String get tsPingTimeout => 'Tiempo de espera agotado';
 
   @override
-  String get tsPingFailed => 'Not measured';
+  String get tsPingFailed => 'No se ha medido';
 
   @override
-  String get tsPing => 'Test latency';
+  String get tsPing => 'Medir latencia';
 
   @override
-  String get tsPinging => 'Measuring';
+  String get tsPinging => 'Midiendo';
 
   @override
-  String get tsPingAgain => 'Test again';
+  String get tsPingAgain => 'Medir de nuevo';
 
   @override
   String tsPingOf(Object device) {
-    return 'Test the latency of $device';
+    return 'Medir la latencia de $device';
   }
 
   @override
   String tsHealthMore(int count) {
-    return '$count more';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Más: $count',
+    );
+    return '$_temp0';
   }
 
   @override
   String tsHealthMoreSpoken(int count) {
-    return 'Show $count more warnings';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mostrar más advertencias: $count',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get tsHealthUnknown => 'Tailscale reported a problem';
+  String get tsHealthUnknown => 'Tailscale ha informado de un problema';
 
   @override
-  String get tsHealthNetwork => 'Network unavailable';
+  String get tsHealthNetwork => 'Red no disponible';
 
   @override
-  String get tsHealthControl => 'Can\'t reach the coordination server';
+  String get tsHealthControl =>
+      'No se puede conectar con el servidor de coordinación';
 
   @override
-  String get tsHealthRelay => 'Can\'t reach the relay servers';
+  String get tsHealthRelay =>
+      'Problema de conexión con el servidor de retransmisión';
 
   @override
-  String get tsHealthTls => 'Secure connection to the server failed';
+  String get tsHealthTls => 'Falló la conexión segura con el servidor';
 
   @override
-  String get tsHealthDns => 'DNS servers are not responding';
+  String get tsHealthDns => 'Los servidores DNS no responden';
 
   @override
   String get tsHealthUdp =>
-      'Can\'t open a UDP port; direct connections may fail';
+      'Se produjo un error al recibir paquetes UDP; las conexiones directas pueden verse afectadas';
+
+  @override
+  String get tsLatencyUnder1Spoken => 'Latencia inferior a 1 milisegundo';
+
+  @override
+  String get tsHealthLess => 'Mostrar menos';
+
+  @override
+  String get tsHealthLessSpoken => 'Ocultar advertencias';
 }

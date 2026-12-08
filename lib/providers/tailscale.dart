@@ -222,14 +222,32 @@ class TailscalePanelNodes extends _$TailscalePanelNodes
 /// A network change drops the tests measured on the old one.
 @Riverpod(keepAlive: true)
 class TailscalePings extends _$TailscalePings with AutoDisposeNotifierMixin {
+  String? _account;
+
   @override
   TailscalePingBoard build() {
     ref.listen(
       routeTrackerProvider.select((route) => route.hostEpoch),
       (_, _) => clear(),
     );
+    ref.listen(tailscalePanelNodesProvider, (_, panels) {
+      final key = state.key;
+      final status = key == null ? null : panels[key]?.status;
+      if (state.peers.isEmpty ||
+          status == null ||
+          status.node.generation != state.generation) {
+        return;
+      }
+      if (status.node.backendState != TailscaleBackendState.running ||
+          _accountOf(status) != _account) {
+        clear();
+      }
+    });
     return const TailscalePingBoard();
   }
+
+  static String _accountOf(TailscaleStatus? status) =>
+      '${status?.loginUser?.id}\n${status?.tailnet?.name}';
 
   void clear() {
     if (state.peers.isNotEmpty) {
@@ -241,9 +259,14 @@ class TailscalePings extends _$TailscalePings with AutoDisposeNotifierMixin {
     final board = state.owns(node)
         ? state
         : TailscalePingBoard(key: node.key, generation: node.generation);
-    final current = board.peers[peerId];
-    if (current?.measuring ?? false) {
+    if (board.busy) {
       return false;
+    }
+    final current = board.peers[peerId];
+    if (board.peers.isEmpty) {
+      _account = _accountOf(
+        ref.read(tailscalePanelNodesProvider)[node.key]?.status,
+      );
     }
     value = board.copyWith(
       peers: {
@@ -257,14 +280,15 @@ class TailscalePings extends _$TailscalePings with AutoDisposeNotifierMixin {
   }
 
   /// Dropped when the board moved to another node or was cleared meanwhile.
-  void finish(TailscaleNode node, String peerId, TailscalePingResult result) {
-    if (!state.owns(node) || !state.peers.containsKey(peerId)) {
+  void finish(TailscaleNode node, String peerId, TailscalePingResult? result) {
+    final current = state.owns(node) ? state.peers[peerId] : null;
+    if (current == null) {
       return;
     }
     value = state.copyWith(
       peers: {
         ...state.peers,
-        peerId: TailscalePeerPing(result: result),
+        peerId: TailscalePeerPing(result: result ?? current.result),
       },
     );
   }

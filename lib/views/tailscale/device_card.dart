@@ -121,7 +121,10 @@ class TailscaleDeviceCard extends StatelessWidget {
         : const <TailscaleHealthWarning>[];
     final banners = [
       if (health.isNotEmpty)
-        TailscaleHealthBanner(key: ValueKey(node.key), warnings: health),
+        TailscaleHealthBanner(
+          key: ValueKey((node.key, health.map((w) => w.code).join('\n'))),
+          warnings: health,
+        ),
       if (_noticeBanner(context) case final banner?)
         banner
       else if (_managedBanner(context) case final banner?)

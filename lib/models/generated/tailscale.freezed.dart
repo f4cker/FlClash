@@ -1144,8 +1144,7 @@ $TailscaleAcceptRoutesSettingCopyWith<$Res> get acceptRoutes {
 /// @nodoc
 mixin _$TailscaleNode {
 
-@JsonKey(name: 'profile-id') int get profileId; String get name;@JsonKey(name: 'managed-id') String get managedId; bool get attached; TailscaleAccount? get account; int get generation;@JsonKey(name: 'control-url') String get controlUrl; String get hostname;@JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) TailscaleStateDirMode get stateDirMode; bool get started;@JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) TailscaleBackendState get backendState;@JsonKey(name: 'logged-out') bool get loggedOut;@JsonKey(name: 'has-identity') bool get hasIdentity;@JsonKey(name: 'auth-key') bool get authKey; bool get ephemeral; bool get overridable;@JsonKey(name: 'start-error') TailscaleError? get startError; TailscaleSettings get settings; List<String> get warnings; TailscaleLegacyIdentity? get legacy;/// Whether [healthWarnings] is a snapshot of a started node; an empty
-/// list without it says nothing about health.
+@JsonKey(name: 'profile-id') int get profileId; String get name;@JsonKey(name: 'managed-id') String get managedId; bool get attached; TailscaleAccount? get account; int get generation;@JsonKey(name: 'control-url') String get controlUrl; String get hostname;@JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) TailscaleStateDirMode get stateDirMode; bool get started;@JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) TailscaleBackendState get backendState;@JsonKey(name: 'logged-out') bool get loggedOut;@JsonKey(name: 'has-identity') bool get hasIdentity;@JsonKey(name: 'auth-key') bool get authKey; bool get ephemeral; bool get overridable;@JsonKey(name: 'start-error') TailscaleError? get startError; TailscaleSettings get settings; List<String> get warnings; TailscaleLegacyIdentity? get legacy;/// Without it an empty [healthWarnings] says nothing about health.
 @JsonKey(name: 'health-known') bool get healthKnown;@JsonKey(name: 'health-warnings') List<TailscaleHealthWarning> get healthWarnings;
 /// Create a copy of TailscaleNode
 /// with the given fields replaced by the non-null parameter values.
@@ -1440,8 +1439,7 @@ class _TailscaleNode extends TailscaleNode {
 }
 
 @override final  TailscaleLegacyIdentity? legacy;
-/// Whether [healthWarnings] is a snapshot of a started node; an empty
-/// list without it says nothing about health.
+/// Without it an empty [healthWarnings] says nothing about health.
 @override@JsonKey(name: 'health-known') final  bool healthKnown;
  final  List<TailscaleHealthWarning> _healthWarnings;
 @override@JsonKey(name: 'health-warnings') List<TailscaleHealthWarning> get healthWarnings {
@@ -3373,8 +3371,7 @@ as String,
 /// @nodoc
 mixin _$TailscalePeer {
 
- String get id;@JsonKey(name: 'host-name') String get hostName;@JsonKey(name: 'dns-name') String get dnsName; String get os;@JsonKey(name: 'user-id') String get userId;@JsonKey(name: 'alt-sharer-user-id') String? get altSharerUserId; List<String> get addresses; List<String> get tags; bool get online;@JsonKey(name: 'exit-node') bool get exitNode;@JsonKey(name: 'exit-node-option') bool get exitNodeOption;@JsonKey(name: 'sharee-node') bool get shareeNode; bool get expired;@JsonKey(name: 'key-expiry') DateTime? get keyExpiry;/// How traffic to the peer goes now, set only on recent traffic.
-@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TailscalePath? get path;@JsonKey(name: 'cur-addr') String get curAddr;/// The peer's home relay region, not proof that it is relayed.
+ String get id;@JsonKey(name: 'host-name') String get hostName;@JsonKey(name: 'dns-name') String get dnsName; String get os;@JsonKey(name: 'user-id') String get userId;@JsonKey(name: 'alt-sharer-user-id') String? get altSharerUserId; List<String> get addresses; List<String> get tags; bool get online;@JsonKey(name: 'exit-node') bool get exitNode;@JsonKey(name: 'exit-node-option') bool get exitNodeOption;@JsonKey(name: 'sharee-node') bool get shareeNode; bool get expired;@JsonKey(name: 'key-expiry') DateTime? get keyExpiry;@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TailscalePath? get path;@JsonKey(name: 'cur-addr') String get curAddr;/// The peer's home relay region, not proof that it is relayed.
  String get relay;@JsonKey(name: 'peer-relay') String get peerRelay; bool get active;@JsonKey(name: 'rx-bytes') int get rxBytes;@JsonKey(name: 'tx-bytes') int get txBytes;@JsonKey(name: 'last-handshake') DateTime? get lastHandshake;@JsonKey(name: 'last-seen') DateTime? get lastSeen;
 /// Create a copy of TailscalePeer
 /// with the given fields replaced by the non-null parameter values.
@@ -3625,7 +3622,6 @@ class _TailscalePeer implements TailscalePeer {
 @override@JsonKey(name: 'sharee-node') final  bool shareeNode;
 @override@JsonKey() final  bool expired;
 @override@JsonKey(name: 'key-expiry') final  DateTime? keyExpiry;
-/// How traffic to the peer goes now, set only on recent traffic.
 @override@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) final  TailscalePath? path;
 @override@JsonKey(name: 'cur-addr') final  String curAddr;
 /// The peer's home relay region, not proof that it is relayed.
@@ -4573,288 +4569,6 @@ as TailscalePath?,endpoint: null == endpoint ? _self.endpoint : endpoint // igno
 as String,derpRegion: null == derpRegion ? _self.derpRegion : derpRegion // ignore: cast_nullable_to_non_nullable
 as String,at: freezed == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
 as DateTime?,
-  ));
-}
-
-
-}
-
-
-/// @nodoc
-mixin _$TailscaleExitSuggestion {
-
-@JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported) TailscaleSuggestionOutcome get outcome;@JsonKey(name: 'peer-id') String get peerId; String get name; String get country; String get city;
-/// Create a copy of TailscaleExitSuggestion
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$TailscaleExitSuggestionCopyWith<TailscaleExitSuggestion> get copyWith => _$TailscaleExitSuggestionCopyWithImpl<TailscaleExitSuggestion>(this as TailscaleExitSuggestion, _$identity);
-
-  /// Serializes this TailscaleExitSuggestion to a JSON map.
-  Map<String, dynamic> toJson();
-
-
-@override
-bool operator ==(Object other) {
-  final _this = this as TailscaleExitSuggestion;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleExitSuggestion&&(identical(other.outcome, _this.outcome) || other.outcome == _this.outcome)&&(identical(other.peerId, _this.peerId) || other.peerId == _this.peerId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.country, _this.country) || other.country == _this.country)&&(identical(other.city, _this.city) || other.city == _this.city));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-  final _this = this as TailscaleExitSuggestion;
-  return Object.hash(runtimeType,_this.outcome,_this.peerId,_this.name,_this.country,_this.city);
-}
-
-@override
-String toString() {
-  final _this = this as TailscaleExitSuggestion;
-  return 'TailscaleExitSuggestion(outcome: ${_this.outcome}, peerId: ${_this.peerId}, name: ${_this.name}, country: ${_this.country}, city: ${_this.city})';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $TailscaleExitSuggestionCopyWith<$Res>  {
-  factory $TailscaleExitSuggestionCopyWith(TailscaleExitSuggestion value, $Res Function(TailscaleExitSuggestion) _then) = _$TailscaleExitSuggestionCopyWithImpl;
-@useResult
-$Res call({
-@JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported) TailscaleSuggestionOutcome outcome,@JsonKey(name: 'peer-id') String peerId, String name, String country, String city
-});
-
-
-
-
-}
-/// @nodoc
-class _$TailscaleExitSuggestionCopyWithImpl<$Res>
-    implements $TailscaleExitSuggestionCopyWith<$Res> {
-  _$TailscaleExitSuggestionCopyWithImpl(this._self, this._then);
-
-  final TailscaleExitSuggestion _self;
-  final $Res Function(TailscaleExitSuggestion) _then;
-
-/// Create a copy of TailscaleExitSuggestion
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? outcome = null,Object? peerId = null,Object? name = null,Object? country = null,Object? city = null,}) {
-  return _then(TailscaleExitSuggestion(
-outcome: null == outcome ? _self.outcome : outcome // ignore: cast_nullable_to_non_nullable
-as TailscaleSuggestionOutcome,peerId: null == peerId ? _self.peerId : peerId // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,country: null == country ? _self.country : country // ignore: cast_nullable_to_non_nullable
-as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
-}
-
-
-/// Adds pattern-matching-related methods to [TailscaleExitSuggestion].
-extension TailscaleExitSuggestionPatterns on TailscaleExitSuggestion {
-/// A variant of `map` that fallback to returning `orElse`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TailscaleExitSuggestion value)?  $default,{required TResult orElse(),}){
-final _that = this;
-switch (_that) {
-case _TailscaleExitSuggestion() when $default != null:
-return $default(_that);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// Callbacks receives the raw object, upcasted.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case final Subclass2 value:
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TailscaleExitSuggestion value)  $default,){
-final _that = this;
-switch (_that) {
-case _TailscaleExitSuggestion():
-return $default(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `map` that fallback to returning `null`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TailscaleExitSuggestion value)?  $default,){
-final _that = this;
-switch (_that) {
-case _TailscaleExitSuggestion() when $default != null:
-return $default(_that);case _:
-  return null;
-
-}
-}
-/// A variant of `when` that fallback to an `orElse` callback.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported)  TailscaleSuggestionOutcome outcome, @JsonKey(name: 'peer-id')  String peerId,  String name,  String country,  String city)?  $default,{required TResult orElse(),}) {final _that = this;
-switch (_that) {
-case _TailscaleExitSuggestion() when $default != null:
-return $default(_that.outcome,_that.peerId,_that.name,_that.country,_that.city);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// As opposed to `map`, this offers destructuring.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case Subclass2(:final field2):
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported)  TailscaleSuggestionOutcome outcome, @JsonKey(name: 'peer-id')  String peerId,  String name,  String country,  String city)  $default,) {final _that = this;
-switch (_that) {
-case _TailscaleExitSuggestion():
-return $default(_that.outcome,_that.peerId,_that.name,_that.country,_that.city);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `when` that fallback to returning `null`
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported)  TailscaleSuggestionOutcome outcome, @JsonKey(name: 'peer-id')  String peerId,  String name,  String country,  String city)?  $default,) {final _that = this;
-switch (_that) {
-case _TailscaleExitSuggestion() when $default != null:
-return $default(_that.outcome,_that.peerId,_that.name,_that.country,_that.city);case _:
-  return null;
-
-}
-}
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class _TailscaleExitSuggestion implements TailscaleExitSuggestion {
-  const _TailscaleExitSuggestion({@JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported) this.outcome = TailscaleSuggestionOutcome.unsupported, @JsonKey(name: 'peer-id') this.peerId = '', this.name = '', this.country = '', this.city = ''});
-  factory _TailscaleExitSuggestion.fromJson(Map<String, dynamic> json) => _$TailscaleExitSuggestionFromJson(json);
-
-@override@JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported) final  TailscaleSuggestionOutcome outcome;
-@override@JsonKey(name: 'peer-id') final  String peerId;
-@override@JsonKey() final  String name;
-@override@JsonKey() final  String country;
-@override@JsonKey() final  String city;
-
-/// Create a copy of TailscaleExitSuggestion
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-_$TailscaleExitSuggestionCopyWith<_TailscaleExitSuggestion> get copyWith => __$TailscaleExitSuggestionCopyWithImpl<_TailscaleExitSuggestion>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$TailscaleExitSuggestionToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleExitSuggestion&&(identical(other.outcome, outcome) || other.outcome == outcome)&&(identical(other.peerId, peerId) || other.peerId == peerId)&&(identical(other.name, name) || other.name == name)&&(identical(other.country, country) || other.country == country)&&(identical(other.city, city) || other.city == city));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,outcome,peerId,name,country,city);
-}
-
-@override
-String toString() {
-    return 'TailscaleExitSuggestion(outcome: $outcome, peerId: $peerId, name: $name, country: $country, city: $city)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class _$TailscaleExitSuggestionCopyWith<$Res> implements $TailscaleExitSuggestionCopyWith<$Res> {
-  factory _$TailscaleExitSuggestionCopyWith(_TailscaleExitSuggestion value, $Res Function(_TailscaleExitSuggestion) _then) = __$TailscaleExitSuggestionCopyWithImpl;
-@override @useResult
-$Res call({
-@JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported) TailscaleSuggestionOutcome outcome,@JsonKey(name: 'peer-id') String peerId, String name, String country, String city
-});
-
-
-
-
-}
-/// @nodoc
-class __$TailscaleExitSuggestionCopyWithImpl<$Res>
-    implements _$TailscaleExitSuggestionCopyWith<$Res> {
-  __$TailscaleExitSuggestionCopyWithImpl(this._self, this._then);
-
-  final _TailscaleExitSuggestion _self;
-  final $Res Function(_TailscaleExitSuggestion) _then;
-
-/// Create a copy of TailscaleExitSuggestion
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? outcome = null,Object? peerId = null,Object? name = null,Object? country = null,Object? city = null,}) {
-  return _then(_TailscaleExitSuggestion(
-outcome: null == outcome ? _self.outcome : outcome // ignore: cast_nullable_to_non_nullable
-as TailscaleSuggestionOutcome,peerId: null == peerId ? _self.peerId : peerId // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,country: null == country ? _self.country : country // ignore: cast_nullable_to_non_nullable
-as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
-as String,
   ));
 }
 

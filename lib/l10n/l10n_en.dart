@@ -10174,8 +10174,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String tsLatencySpoken(Object ms) {
-    return 'latency $ms milliseconds';
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: 'latency $ms milliseconds',
+      one: 'latency 1 millisecond',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10203,12 +10209,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tsHealthMore(int count) {
-    return '$count more';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more',
+    );
+    return '$_temp0';
   }
 
   @override
   String tsHealthMoreSpoken(int count) {
-    return 'Show $count more warnings';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count more warnings',
+      one: 'Show 1 more warning',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10221,7 +10238,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tsHealthControl => 'Can\'t reach the coordination server';
 
   @override
-  String get tsHealthRelay => 'Can\'t reach the relay servers';
+  String get tsHealthRelay => 'Relay server connection problem';
 
   @override
   String get tsHealthTls => 'Secure connection to the server failed';
@@ -10231,5 +10248,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tsHealthUdp =>
-      'Can\'t open a UDP port; direct connections may fail';
+      'An error occurred receiving UDP packets; direct connections may be affected';
+
+  @override
+  String get tsLatencyUnder1Spoken => 'Latency under 1 millisecond';
+
+  @override
+  String get tsHealthLess => 'Show less';
+
+  @override
+  String get tsHealthLessSpoken => 'Hide warnings';
 }

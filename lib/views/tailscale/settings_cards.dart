@@ -166,6 +166,9 @@ class _SettingBlock extends StatelessWidget {
   }
 }
 
+/// The chosen item only closes the menu; choosing it again asks nothing.
+void _keep() {}
+
 class TailscaleExitCard extends StatelessWidget {
   const TailscaleExitCard({
     super.key,
@@ -276,7 +279,11 @@ class TailscaleExitCard extends StatelessWidget {
       );
     } else {
       final canChoose = !stale && candidates.isNotEmpty;
-      final canAuto = !stale && !auto && onAuto != null;
+      final canAuto =
+          !stale &&
+          !auto &&
+          onAuto != null &&
+          candidates.any((peer) => peer.online);
       final canTurnOff = hasExit;
       final String title;
       String? subtitle;
@@ -284,8 +291,10 @@ class TailscaleExitCard extends StatelessWidget {
       if (auto) {
         title = appLocalizations.tsExitAuto;
         subtitle = switch (tailscaleAutoExitViewOf(status)) {
-          TailscaleAutoExitUsing(:final name) =>
+          TailscaleAutoExitUsing(:final name, :final online) => [
             appLocalizations.tsExitAutoUsing(name),
+            if (!online) appLocalizations.tsOffline,
+          ].join(' · '),
           TailscaleAutoExitNone() => appLocalizations.tsExitAutoNone,
           TailscaleAutoExitUnconfirmed() =>
             appLocalizations.tsExitAutoUnconfirmed,
@@ -311,15 +320,21 @@ class TailscaleExitCard extends StatelessWidget {
         PopupMenuItem(
           label: appLocalizations.tsNoExitNode,
           checked: !hasExit,
+          exclusive: true,
           section: PopupMenuSection(title: appLocalizations.tsChooseExitNode),
-          onPressed: hasExit ? () => onSelect(null) : null,
+          onPressed: hasExit ? () => onSelect(null) : _keep,
         ),
         if (onAuto case final onAuto?)
           PopupMenuItem(
             label: appLocalizations.tsExitAuto,
             subtitle: appLocalizations.tsExitAutoTip,
             checked: auto,
-            onPressed: canAuto ? onAuto : null,
+            exclusive: true,
+            onPressed: auto
+                ? _keep
+                : canAuto
+                ? onAuto
+                : null,
           ),
         if (canChoose)
           for (final (index, peer) in candidates.indexed)
@@ -332,8 +347,11 @@ class TailscaleExitCard extends StatelessWidget {
                   ? null
                   : appLocalizations.tsOfflineNotSelectable,
               checked: !auto && current?.id == peer.id,
+              exclusive: true,
               section: index == 0 ? const PopupMenuSection() : null,
-              onPressed: peer.online && (auto || current?.id != peer.id)
+              onPressed: !auto && current?.id == peer.id
+                  ? _keep
+                  : peer.online
                   ? () => onSelect(peer)
                   : null,
             ),

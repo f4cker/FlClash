@@ -341,22 +341,6 @@ abstract class TailscalePingResult with _$TailscalePingResult {
       _$TailscalePingResultFromJson(json);
 }
 
-@freezed
-abstract class TailscaleExitSuggestion with _$TailscaleExitSuggestion {
-  const factory TailscaleExitSuggestion({
-    @JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported)
-    @Default(TailscaleSuggestionOutcome.unsupported)
-    TailscaleSuggestionOutcome outcome,
-    @JsonKey(name: 'peer-id') @Default('') String peerId,
-    @Default('') String name,
-    @Default('') String country,
-    @Default('') String city,
-  }) = _TailscaleExitSuggestion;
-
-  factory TailscaleExitSuggestion.fromJson(Map<String, Object?> json) =>
-      _$TailscaleExitSuggestionFromJson(json);
-}
-
 /// [result] stays while a new test runs.
 @freezed
 abstract class TailscalePeerPing with _$TailscalePeerPing {
@@ -381,6 +365,9 @@ abstract class TailscalePingBoard with _$TailscalePingBoard {
 
   TailscalePeerPing? of(TailscaleNode node, String peerId) =>
       owns(node) ? peers[peerId] : null;
+
+  /// The Core runs one test per node at a time.
+  bool get busy => peers.values.any((peer) => peer.measuring);
 }
 
 const tailscaleAutoExitValue = 'auto:any';

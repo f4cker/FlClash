@@ -1,3 +1,5 @@
+import 'dart:ui' show CheckedState, Tristate;
+
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/tailscale/device_list.dart';
@@ -17,8 +19,14 @@ TailscalePeerPing _done(
   TailscalePingOutcome outcome, {
   double ms = 0,
   TailscalePath? path,
+  DateTime? at,
 }) => TailscalePeerPing(
-  result: TailscalePingResult(outcome: outcome, latencyMs: ms, path: path),
+  result: TailscalePingResult(
+    outcome: outcome,
+    latencyMs: ms,
+    path: path,
+    at: at,
+  ),
 );
 
 TailscaleStatus _status({
@@ -110,39 +118,64 @@ void main() {
         TailscalePath.direct,
       );
     });
+
+    test('a path a test found ages out after five minutes', () {
+      const peer = TailscalePeer(id: 'p', online: true);
+      final at = DateTime.utc(2026, 12, 7, 10);
+      final ping = _done(
+        TailscalePingOutcome.ok,
+        path: TailscalePath.direct,
+        at: at,
+      );
+      expect(
+        tailscalePathOf(peer, ping, now: at.add(const Duration(minutes: 4))),
+        TailscalePath.direct,
+      );
+      expect(
+        tailscalePathOf(peer, ping, now: at.add(const Duration(minutes: 5))),
+        isNull,
+      );
+    });
   });
 
   group('device rows', () {
     Future<List<String>> pump(
       WidgetTester tester,
       List<TailscalePeer> peers,
-      Map<String, TailscalePeerPing> pings,
-    ) async {
+      Map<String, TailscalePeerPing> pings, {
+      double width = 920,
+      double textScale = 1,
+    }) async {
       final pinged = <String>[];
-      tester.view.physicalSize = const Size(1000, 700);
+      tester.view.physicalSize = Size(width + 80, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         TestApp(
           locale: const Locale('zh', 'CN'),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 920,
-              child: TailscaleDeviceSection(
-                status: _status(peers: peers),
-                readFailed: false,
-                reading: false,
-                ownerKey: null,
-                query: '',
-                searchController: TextEditingController(),
-                onOwnerChanged: (_) {},
-                onQueryChanged: (_) {},
-                onRefresh: () {},
-                onCopy: (_) {},
-                pingOf: (peer) => pings[peer.id],
-                onPing: (peer) => pinged.add(peer.id),
+          child: MediaQuery.withClampedTextScaling(
+            minScaleFactor: textScale,
+            maxScaleFactor: textScale,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: TailscaleDeviceSection(
+                  status: _status(peers: peers),
+                  readFailed: false,
+                  reading: false,
+                  ownerKey: null,
+                  query: '',
+                  searchController: TextEditingController(),
+                  onOwnerChanged: (_) {},
+                  onQueryChanged: (_) {},
+                  onRefresh: () {},
+                  onCopy: (_) {},
+                  pingOf: (peer) => pings[peer.id],
+                  onPing: (peer) => pinged.add(peer.id),
+                  pingBusy: pings.values.any((ping) => ping.measuring),
+                ),
               ),
             ),
           ),
@@ -200,9 +233,22 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('a test runs for the one device, once at a time', (
-      tester,
-    ) async {
+    testWidgets('a test runs for the one device tapped', (tester) async {
+      final pinged = await pump(tester, [peer('a'), peer('bb')], const {});
+
+      await tester.tap(find.text('测延迟').first);
+      expect(pinged, ['a']);
+      final button = find.ancestor(
+        of: find.text('测延迟').first,
+        matching: find.byType(TextButton),
+      );
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+      final name = tester.getRect(find.text('host-a'));
+      final line = tester.getRect(find.text('暂无连接数据').first);
+      expect(line.top - name.bottom, lessThan(8), reason: 'no tall gap');
+    });
+
+    testWidgets('while one test runs no other starts', (tester) async {
       final pinged = await pump(
         tester,
         [peer('a'), peer('bb')],
@@ -210,13 +256,35 @@ void main() {
       );
 
       await tester.tap(find.text('测延迟'));
-      expect(pinged, ['a']);
       await tester.tap(find.text('测量中'));
-      expect(pinged, ['a']);
-      expect(
-        tester.getSize(find.byType(TextButton).first).height,
-        greaterThanOrEqualTo(44),
+      expect(pinged, isEmpty);
+      final buttons = tester.widgetList<TextButton>(find.byType(TextButton));
+      expect(buttons.every((button) => button.onPressed == null), isTrue);
+    });
+
+    testWidgets('a narrow table stacks each device, at twice the text too', (
+      tester,
+    ) async {
+      final pinged = await pump(
+        tester,
+        [
+          peer('a', path: TailscalePath.direct).copyWith(
+            hostName: 'a-really-long-device-name-from-the-office-network',
+            exitNodeOption: true,
+          ),
+          peer('bb'),
+        ],
+        {'a': _done(TailscalePingOutcome.ok, ms: 1234)},
+        width: 360,
+        textScale: 2,
       );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('再测'), findsOneWidget);
+      expect(find.text('测延迟'), findsOneWidget);
+      expect(find.text('设备名称'), findsNothing, reason: 'no header when stacked');
+      await tester.tap(find.text('测延迟'));
+      expect(pinged, ['bb']);
     });
   });
 
@@ -268,23 +336,50 @@ void main() {
 
     testWidgets('one reason alone, no button', (tester) async {
       await pump(tester, const [relay]);
-      expect(find.text('无法连接中继服务器'), findsOneWidget);
+      expect(find.text('中继服务器连接异常'), findsOneWidget);
       expect(find.byType(TextButton), findsNothing);
     });
 
-    testWidgets('more open from 另有 N 项 and say so', (tester) async {
+    testWidgets('more open from 另有 N 项 and close from 收起', (tester) async {
+      final semantics = tester.ensureSemantics();
       await pump(tester, const [network, relay, custom]);
       expect(find.text('网络不可用'), findsOneWidget);
+      expect(find.text('中继服务器连接异常'), findsNothing);
       expect(find.text('另有 2 项'), findsOneWidget);
       expect(
-        tester.getSemantics(find.byType(TailscaleHealthBanner)),
-        matchesSemantics(isExpanded: false, hasExpandedState: true),
+        tester.getSemantics(find.byType(TextButton)),
+        matchesSemantics(
+          label: '展开另外 2 项提醒',
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isExpanded: false,
+          hasExpandedState: true,
+        ),
       );
 
       await tester.tap(find.text('另有 2 项'));
-      await tester.pump();
-      expect(find.text('网络不可用\n无法连接中继服务器\nState store failed'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('网络不可用'), findsOneWidget);
+      expect(find.text('中继服务器连接异常'), findsOneWidget);
+      expect(find.text('State store failed'), findsOneWidget);
       expect(find.text('另有 2 项'), findsNothing);
+      expect(find.text('收起'), findsOneWidget);
+      final open = tester.getSemantics(find.byType(TextButton));
+      expect(open.getSemanticsData().label, '收起提醒');
+      expect(
+        open.getSemanticsData().flagsCollection.isExpanded,
+        Tristate.isTrue,
+      );
+
+      await tester.tap(find.text('收起'));
+      await tester.pumpAndSettle();
+      expect(find.text('中继服务器连接异常'), findsNothing);
+      expect(find.text('另有 2 项'), findsOneWidget);
+      semantics.dispose();
     });
   });
 
@@ -308,6 +403,7 @@ void main() {
         ),
       );
       expect((using as TailscaleAutoExitUsing).name, 'nas-sg');
+      expect(using.online, isFalse, reason: 'the Core said so');
       expect(
         tailscaleAutoExitViewOf(
           _status(
@@ -374,12 +470,85 @@ void main() {
         _status(
           peers: const [exitPeer],
           prefs: const TailscalePrefs(autoExitNode: 'any', exitNodeId: 'p2'),
-          autoExit: const TailscaleAutoExit(expression: 'any', peerId: 'p2'),
+          autoExit: const TailscaleAutoExit(
+            expression: 'any',
+            peerId: 'p2',
+            online: true,
+          ),
         ),
       );
       expect(find.text('自动选择'), findsOneWidget);
       expect(find.text('当前使用：nas-sg'), findsOneWidget);
       expect(find.textContaining('auto:any'), findsNothing);
+    });
+
+    testWidgets('an offline device auto uses says so', (tester) async {
+      await pump(
+        tester,
+        _status(
+          peers: [exitPeer.copyWith(online: false)],
+          prefs: const TailscalePrefs(autoExitNode: 'any', exitNodeId: 'p2'),
+          autoExit: const TailscaleAutoExit(expression: 'any', peerId: 'p2'),
+        ),
+      );
+      expect(find.text('当前使用：nas-sg · 离线'), findsOneWidget);
+    });
+
+    testWidgets('no auto without an online exit device', (tester) async {
+      await pump(
+        tester,
+        _status(
+          peers: [exitPeer.copyWith(online: false)],
+          prefs: const TailscalePrefs(),
+        ),
+      );
+      await tester.tap(find.text('不使用出口节点'));
+      await tester.pumpAndSettle();
+      final auto = tester.getSemantics(find.text('自动选择'));
+      expect(
+        auto.getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isFalse,
+      );
+    });
+
+    testWidgets('the chosen item reads as enabled and checked', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final chosen = await pump(
+        tester,
+        _status(
+          peers: [
+            exitPeer,
+            const TailscalePeer(
+              id: 'p3',
+              hostName: 'old-box',
+              exitNodeOption: true,
+            ),
+          ],
+          prefs: const TailscalePrefs(autoExitNode: 'any'),
+          autoExit: const TailscaleAutoExit(
+            expression: 'any',
+            peerId: 'p2',
+            online: true,
+          ),
+        ),
+      );
+      await tester.tap(find.text('自动选择'));
+      await tester.pumpAndSettle();
+      final node = tester.getSemantics(find.text('自动选择').last);
+      final flags = node.getSemanticsData().flagsCollection;
+      expect(flags.isEnabled, Tristate.isTrue);
+      expect(flags.isChecked, CheckedState.isTrue);
+      expect(flags.isInMutuallyExclusiveGroup, isTrue);
+      final offline = tester.getSemantics(find.textContaining('old-box'));
+      expect(
+        offline.getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isFalse,
+      );
+
+      await tester.tap(find.text('自动选择').last);
+      await tester.pumpAndSettle();
+      expect(chosen, isEmpty, reason: 'the chosen one only closes');
+      semantics.dispose();
     });
 
     testWidgets('the menu offers auto after 不使用', (tester) async {

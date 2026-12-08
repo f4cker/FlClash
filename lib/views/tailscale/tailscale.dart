@@ -110,6 +110,7 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
   }
 
   bool get _visible =>
+      ref.read(appVisibleProvider) &&
       ref.read(currentPageLabelProvider) == PageLabel.tailscale &&
       ref.read(coreStatusProvider) == CoreStatus.connected;
 
@@ -128,9 +129,11 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
     }
     final phase = _phaseOf(node, panel);
     // Keeps the device list's paths current while the page shows it.
-    if (tailscalePolledPhases.contains(phase) ||
-        phase == TailscalePhase.connected && (!node.managed || node.attached)) {
+    if (tailscalePolledPhases.contains(phase)) {
       unawaited(_action.readStatus(node));
+    } else if (phase == TailscalePhase.connected &&
+        (!node.managed || node.attached)) {
+      unawaited(_action.readStatus(node, silent: true));
     }
   }
 
@@ -1058,6 +1061,7 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
                   onRefresh: () => _refresh(node),
                   pingOf: (peer) => pings.of(node, peer.id),
                   onPing: (peer) => _action.ping(node, peer),
+                  pingBusy: pings.owns(node) && pings.busy,
                   onCopy: _copy,
                   onCopyName: (name) =>
                       _copy(name, message: currentAppLocalizations.copySuccess),

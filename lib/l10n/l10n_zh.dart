@@ -9378,8 +9378,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String tsLatencySpoken(Object ms) {
-    return '延迟 $ms 毫秒';
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: '延迟 $ms 毫秒',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9407,12 +9412,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String tsHealthMore(int count) {
-    return '另有 $count 项';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '另有 $count 项',
+    );
+    return '$_temp0';
   }
 
   @override
   String tsHealthMoreSpoken(int count) {
-    return '展开另外 $count 项提醒';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '展开另外 $count 项提醒',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9425,7 +9440,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tsHealthControl => '无法连接协调服务器';
 
   @override
-  String get tsHealthRelay => '无法连接中继服务器';
+  String get tsHealthRelay => '中继服务器连接异常';
 
   @override
   String get tsHealthTls => '与服务器的安全连接失败';
@@ -9434,5 +9449,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tsHealthDns => 'DNS 服务器无响应';
 
   @override
-  String get tsHealthUdp => '无法打开 UDP 端口，直连可能失败';
+  String get tsHealthUdp => 'UDP 数据接收出错，直连可能受影响';
+
+  @override
+  String get tsLatencyUnder1Spoken => '延迟不到 1 毫秒';
+
+  @override
+  String get tsHealthLess => '收起';
+
+  @override
+  String get tsHealthLessSpoken => '收起提醒';
 }

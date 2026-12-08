@@ -447,9 +447,10 @@ sealed class TailscaleAutoExitView {
 }
 
 class TailscaleAutoExitUsing extends TailscaleAutoExitView {
-  const TailscaleAutoExitUsing(this.name);
+  const TailscaleAutoExitUsing(this.name, {this.online = true});
 
   final String name;
+  final bool online;
 }
 
 class TailscaleAutoExitNone extends TailscaleAutoExitView {
@@ -474,7 +475,7 @@ TailscaleAutoExitView tailscaleAutoExitViewOf(TailscaleStatus? status) {
         (auto.hostName.isEmpty ? null : auto.hostName);
     return name == null
         ? const TailscaleAutoExitUnconfirmed()
-        : TailscaleAutoExitUsing(name);
+        : TailscaleAutoExitUsing(name, online: auto.online);
   }
   final candidates = status.peers.any(
     (peer) => peer.exitNodeOption && peer.online,
@@ -484,11 +485,24 @@ TailscaleAutoExitView tailscaleAutoExitViewOf(TailscaleStatus? status) {
       : const TailscaleAutoExitNone();
 }
 
+/// How long the path a test found stands in for the one the device reports.
+const tailscalePingPathFor = Duration(minutes: 5);
+
 /// A home relay region alone is no evidence of the path.
-TailscalePath? tailscalePathOf(TailscalePeer peer, TailscalePeerPing? ping) {
+TailscalePath? tailscalePathOf(
+  TailscalePeer peer,
+  TailscalePeerPing? ping, {
+  DateTime? now,
+}) {
   final result = ping?.result;
+  final at = result?.at;
+  final fresh =
+      at == null ||
+      (now ?? DateTime.now()).difference(at) < tailscalePingPathFor;
   return peer.path ??
-      (result?.outcome == TailscalePingOutcome.ok ? result?.path : null);
+      (result?.outcome == TailscalePingOutcome.ok && fresh
+          ? result?.path
+          : null);
 }
 
 bool tailscaleAcceptsRoutes(TailscaleNode node, TailscaleStatus? status) =>

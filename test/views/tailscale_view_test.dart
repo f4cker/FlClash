@@ -11,6 +11,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/app_glyphs.dart';
 import 'package:fl_clash/views/tailscale/tailscale.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
+import 'package:fl_clash/views/tailscale/device_list.dart';
 import 'package:fl_clash/views/tailscale/device_card.dart';
 import 'package:fl_clash/views/tailscale/rules_view.dart';
 import 'package:fl_clash/views/tailscale/settings_cards.dart';
@@ -1770,6 +1771,37 @@ void main() {
     });
   });
 
+  group('polling', () {
+    testWidgets('a connected page reads quietly, and only while shown', (
+      tester,
+    ) async {
+      serve([tsConnectedNode], tsConnectedStatus());
+      await pumpPanel(tester);
+      clearInteractions(core);
+      final key = tsConnectedNode.key;
+      final reading = <bool>[];
+      container.listen(
+        tailscalePanelNodesProvider.select((panels) => panels[key]?.reading),
+        (_, next) => reading.add(next ?? false),
+      );
+
+      await tester.pump(tailscalePollInterval);
+      await tester.pump(const Duration(milliseconds: 100));
+      verify(() => core.getTailscaleStatus(any())).called(1);
+      expect(reading, isNot(contains(true)), reason: 'no reading flash');
+
+      container.read(appVisibleProvider.notifier).value = false;
+      await tester.pump(tailscalePollInterval * 3);
+      verifyNever(() => core.getTailscaleStatus(any()));
+
+      container.read(appVisibleProvider.notifier).value = true;
+      await tester.pump(tailscalePollInterval);
+      await tester.pump(const Duration(milliseconds: 100));
+      verify(() => core.getTailscaleStatus(any())).called(1);
+      await teardownView(tester);
+    });
+  });
+
   group('login and logout', () {
     testWidgets('a login URL opens once and the card waits for the browser', (
       tester,
@@ -2557,7 +2589,7 @@ void main() {
       final table = tester.getRect(
         find
             .ancestor(
-              of: find.text('Tailscale 地址'),
+              of: find.text('studio-mac'),
               matching: find.byType(TailscaleCard),
             )
             .first,
@@ -2596,8 +2628,8 @@ void main() {
       final menu = tester.getRect(find.byType(PopupMenuCard));
       final content = tester.getRect(
         find
-            .ancestor(
-              of: find.text('Tailscale 地址'),
+            .descendant(
+              of: find.byType(TailscaleDeviceSection),
               matching: find.byType(TailscaleCard),
             )
             .first,

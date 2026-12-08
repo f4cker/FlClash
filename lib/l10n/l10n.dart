@@ -16651,8 +16651,8 @@ abstract class AppLocalizations {
   /// No description provided for @tsLatencySpoken.
   ///
   /// In en, this message translates to:
-  /// **'latency {ms} milliseconds'**
-  String tsLatencySpoken(Object ms);
+  /// **'{ms, plural, =1{latency 1 millisecond} other{latency {ms} milliseconds}}'**
+  String tsLatencySpoken(int ms);
 
   /// No description provided for @tsNoConnectionData.
   ///
@@ -16699,13 +16699,13 @@ abstract class AppLocalizations {
   /// No description provided for @tsHealthMore.
   ///
   /// In en, this message translates to:
-  /// **'{count} more'**
+  /// **'{count, plural, other{{count} more}}'**
   String tsHealthMore(int count);
 
   /// No description provided for @tsHealthMoreSpoken.
   ///
   /// In en, this message translates to:
-  /// **'Show {count} more warnings'**
+  /// **'{count, plural, =1{Show 1 more warning} other{Show {count} more warnings}}'**
   String tsHealthMoreSpoken(int count);
 
   /// No description provided for @tsHealthUnknown.
@@ -16729,7 +16729,7 @@ abstract class AppLocalizations {
   /// No description provided for @tsHealthRelay.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t reach the relay servers'**
+  /// **'Relay server connection problem'**
   String get tsHealthRelay;
 
   /// No description provided for @tsHealthTls.
@@ -16747,8 +16747,26 @@ abstract class AppLocalizations {
   /// No description provided for @tsHealthUdp.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t open a UDP port; direct connections may fail'**
+  /// **'An error occurred receiving UDP packets; direct connections may be affected'**
   String get tsHealthUdp;
+
+  /// Read out only when a test measured under one millisecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency under 1 millisecond'**
+  String get tsLatencyUnder1Spoken;
+
+  /// No description provided for @tsHealthLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get tsHealthLess;
+
+  /// No description provided for @tsHealthLessSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide warnings'**
+  String get tsHealthLessSpoken;
 }
 
 class _AppLocalizationsDelegate

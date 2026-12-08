@@ -191,6 +191,7 @@ func handleTailscaleMigrateLegacy(params TailscaleMigrateParams) (*TailscaleMigr
 		closeTailscaleConnections(t.Name())
 		_ = t.Close()
 		finishTailscaleReapply(t)
+		forgetTailscaleHealth(t)
 		result.ReapplyRequired = true
 	}
 	target := filepath.Join(option.StateDir, tailscaleStateFile)

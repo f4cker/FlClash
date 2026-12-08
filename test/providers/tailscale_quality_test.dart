@@ -123,22 +123,119 @@ void main() {
     expect(pingOf(container, _node), isNull);
   });
 
-  test('a suggestion the Core cannot give is null', () async {
+  TailscaleStatus statusOf(String user, {TailscaleNode node = _node}) =>
+      TailscaleStatus(
+        node: node.copyWith(backendState: TailscaleBackendState.running),
+        loginUser: TailscaleUser(id: user),
+      );
+
+  void showStatus(ProviderContainer container, TailscaleStatus status) {
+    container
+        .read(tailscalePanelNodesProvider.notifier)
+        .change(_node.key, (state) => state.copyWith(status: status));
+  }
+
+  const other = TailscalePeer(id: 'p2', hostName: 'nas', online: true);
+  const good = TailscalePingResult(
+    peerId: 'p1',
+    outcome: TailscalePingOutcome.ok,
+    latencyMs: 18,
+  );
+
+  test('no test of another device starts while one runs', () async {
     final container = build();
-    when(() => core.suggestTailscaleExitNode(any())).thenThrow(
-      const CoreMethodException(
-        code: 'tailscale_not_running',
-        message: 'stopped',
+    final reply = Completer<TailscalePingResult>();
+    when(
+      () => core.pingTailscale(any(), any()),
+    ).thenAnswer((_) => reply.future);
+
+    final first = action(container).ping(_node, _peer);
+    await action(container).ping(_node, other);
+    verifyNever(() => core.pingTailscale(any(), 'p2'));
+    expect(container.read(tailscalePingsProvider).busy, isTrue);
+
+    reply.complete(good);
+    await first;
+    expect(container.read(tailscalePingsProvider).busy, isFalse);
+  });
+
+  for (final code in ['tailscale_ping_busy', 'tailscale_stale_generation']) {
+    test('a test refused as $code keeps the result before', () async {
+      final container = build();
+      when(
+        () => core.pingTailscale(any(), any()),
+      ).thenAnswer((_) async => good);
+      await action(container).ping(_node, _peer);
+      when(
+        () => core.pingTailscale(any(), any()),
+      ).thenThrow(CoreMethodException(code: code, message: 'refused'));
+
+      await action(container).ping(_node, _peer);
+
+      final ping = pingOf(container, _node)!;
+      expect(ping.measuring, isFalse);
+      expect(ping.result, good);
+    });
+  }
+
+  test('a network change through the route tracker clears', () async {
+    final container = build();
+    when(() => core.pingTailscale(any(), any())).thenAnswer((_) async => good);
+    await action(container).ping(_node, _peer);
+    expect(pingOf(container, _node), isNotNull);
+
+    container.read(routeTrackerProvider.notifier).bumpHostEpoch();
+
+    expect(pingOf(container, _node), isNull);
+  });
+
+  test('another account or a node no longer running clears', () async {
+    final container = build();
+    when(() => core.pingTailscale(any(), any())).thenAnswer((_) async => good);
+    showStatus(container, statusOf('u1'));
+    await action(container).ping(_node, _peer);
+
+    showStatus(container, statusOf('u1').copyWith(peers: const [_peer]));
+    expect(pingOf(container, _node), isNotNull, reason: 'same account');
+    showStatus(container, statusOf('u2'));
+    expect(pingOf(container, _node), isNull);
+
+    showStatus(container, statusOf('u2'));
+    await action(container).ping(_node, _peer);
+    showStatus(
+      container,
+      statusOf('u2').copyWith(
+        node: _node.copyWith(backendState: TailscaleBackendState.needsLogin),
       ),
     );
+    expect(pingOf(container, _node), isNull);
+  });
 
-    expect(await action(container).suggestExitNode(_node), isNull);
+  test('polling shows no reading and one failure is not stale', () async {
+    final container = build();
+    final reply = Completer<TailscaleStatus>();
+    when(() => core.getTailscaleStatus(any())).thenAnswer((_) => reply.future);
+    TailscalePanelNode panel() =>
+        container.read(tailscalePanelNodesProvider.notifier).of(_node.key);
 
-    when(() => core.suggestTailscaleExitNode(any())).thenAnswer(
-      (_) async =>
-          TailscaleExitSuggestion.fromJson(const {'outcome': 'not-ready'}),
+    final read = action(container).readStatus(_node, silent: true);
+    expect(panel().reading, isFalse);
+    reply.completeError(
+      const CoreMethodException(code: 'timeout', message: 'slow'),
     );
-    final suggestion = await action(container).suggestExitNode(_node);
-    expect(suggestion?.outcome, TailscaleSuggestionOutcome.notReady);
+    await read;
+    expect(panel().readFailed, isFalse);
+
+    when(
+      () => core.getTailscaleStatus(any()),
+    ).thenThrow(const CoreMethodException(code: 'timeout', message: 'slow'));
+    await action(container).readStatus(_node, silent: true);
+    expect(panel().readFailed, isTrue, reason: 'two in a row');
+
+    when(
+      () => core.getTailscaleStatus(any()),
+    ).thenAnswer((_) async => statusOf('u1'));
+    await action(container).readStatus(_node, silent: true);
+    expect(panel().readFailed, isFalse);
   });
 }

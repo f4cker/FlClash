@@ -10199,90 +10199,115 @@ class AppLocalizationsRu extends AppLocalizations {
   String get filterByNode => 'Filter by node';
 
   @override
-  String get tsExitAuto => 'Auto';
+  String get tsExitAuto => 'Автоматически';
 
   @override
-  String get tsExitAutoTip => 'Tailscale picks the exit node';
+  String get tsExitAutoTip => 'Tailscale выбирает выходной узел';
 
   @override
   String tsExitAutoUsing(Object device) {
-    return 'Now using: $device';
+    return 'Сейчас используется: $device';
   }
 
   @override
-  String get tsExitAutoNone => 'No exit node available';
+  String get tsExitAutoNone => 'Нет доступных выходных узлов';
 
   @override
-  String get tsExitAutoUnconfirmed => 'Current exit node not confirmed';
+  String get tsExitAutoUnconfirmed => 'Текущий выходной узел не подтверждён';
 
   @override
-  String get tsPathDirect => 'Direct';
+  String get tsPathDirect => 'Напрямую';
 
   @override
-  String get tsPathRelay => 'Relayed';
+  String get tsPathRelay => 'Через ретранслятор';
 
   @override
   String tsLatency(Object ms) {
-    return 'Latency $ms';
+    return 'Задержка: $ms';
   }
 
   @override
-  String tsLatencySpoken(Object ms) {
-    return 'latency $ms milliseconds';
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: 'Задержка в миллисекундах: $ms',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get tsNoConnectionData => 'No connection data yet';
+  String get tsNoConnectionData => 'Данных о соединении пока нет';
 
   @override
-  String get tsPingTimeout => 'Timed out';
+  String get tsPingTimeout => 'Время ожидания истекло';
 
   @override
-  String get tsPingFailed => 'Not measured';
+  String get tsPingFailed => 'Не измерено';
 
   @override
-  String get tsPing => 'Test latency';
+  String get tsPing => 'Измерить задержку';
 
   @override
-  String get tsPinging => 'Measuring';
+  String get tsPinging => 'Измерение';
 
   @override
-  String get tsPingAgain => 'Test again';
+  String get tsPingAgain => 'Измерить снова';
 
   @override
   String tsPingOf(Object device) {
-    return 'Test the latency of $device';
+    return 'Измерить задержку для $device';
   }
 
   @override
   String tsHealthMore(int count) {
-    return '$count more';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ещё: $count',
+    );
+    return '$_temp0';
   }
 
   @override
   String tsHealthMoreSpoken(int count) {
-    return 'Show $count more warnings';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Показать остальные предупреждения: $count',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get tsHealthUnknown => 'Tailscale reported a problem';
+  String get tsHealthUnknown => 'Tailscale сообщил о проблеме';
 
   @override
-  String get tsHealthNetwork => 'Network unavailable';
+  String get tsHealthNetwork => 'Сеть недоступна';
 
   @override
-  String get tsHealthControl => 'Can\'t reach the coordination server';
+  String get tsHealthControl => 'Не удаётся подключиться к серверу координации';
 
   @override
-  String get tsHealthRelay => 'Can\'t reach the relay servers';
+  String get tsHealthRelay => 'Проблема с подключением к серверу ретрансляции';
 
   @override
-  String get tsHealthTls => 'Secure connection to the server failed';
+  String get tsHealthTls =>
+      'Не удалось установить защищённое соединение с сервером';
 
   @override
-  String get tsHealthDns => 'DNS servers are not responding';
+  String get tsHealthDns => 'DNS-серверы не отвечают';
 
   @override
   String get tsHealthUdp =>
-      'Can\'t open a UDP port; direct connections may fail';
+      'Произошла ошибка при получении UDP-пакетов; прямые соединения могут работать некорректно';
+
+  @override
+  String get tsLatencyUnder1Spoken => 'Задержка менее 1 миллисекунды';
+
+  @override
+  String get tsHealthLess => 'Свернуть';
+
+  @override
+  String get tsHealthLessSpoken => 'Свернуть предупреждения';
 }

@@ -180,6 +180,26 @@ func TestTailscaleHealthOfANode(t *testing.T) {
 	}
 }
 
+func TestTailscaleHealthSweepsClosedNodes(t *testing.T) {
+	resetTailscaleSetup(t)
+	closed := newGatedTailscale(t, "health-closed")
+	live := newGatedTailscale(t, "health-live")
+	warning := &health.State{Warnings: map[health.WarnableCode]health.UnhealthyState{
+		"no-derp-home": {Severity: health.SeverityMedium, Title: "No home relay server"},
+	}}
+	onTailscaleHealth(closed, warning)
+	_ = closed.Close()
+	onTailscaleHealth(live, warning)
+	tailscaleHealthMu.Lock()
+	_, leaked := tailscaleHealthLogged[closed]
+	_, kept := tailscaleHealthLogged[live]
+	tailscaleHealthMu.Unlock()
+	if leaked || !kept {
+		t.Fatalf("closed kept = %v, live kept = %v", leaked, kept)
+	}
+	forgetTailscaleHealth(live)
+}
+
 func TestTailscaleAutoExit(t *testing.T) {
 	st := &ipnstate.Status{Peer: map[key.NodePublic]*ipnstate.PeerStatus{
 		key.NewNode().Public(): {ID: "exit-sg", HostName: "nas-sg", DNSName: "nas-sg.example.ts.net.", Online: true, ExitNodeOption: true},
@@ -261,6 +281,14 @@ func TestTailscalePingResult(t *testing.T) {
 	failed := tailscalePingResultOf("n1", ip, nil, errors.New("connection refused"), nil)
 	if failed.Outcome != tailscalePingFailed || failed.Path != "" {
 		t.Fatalf("failed = %+v", failed)
+	}
+	late := tailscalePingResultOf("n1", ip, &ipnstate.PingResult{LatencySeconds: 0.02, Endpoint: "203.0.113.7:41641"}, nil, context.DeadlineExceeded)
+	if late.Outcome != tailscalePingOK || late.Path != tailscalePathDirect {
+		t.Fatalf("a reply as the deadline passed = %+v", late)
+	}
+	lateFailure := tailscalePingResultOf("n1", ip, &ipnstate.PingResult{Err: "no reply"}, nil, context.DeadlineExceeded)
+	if lateFailure.Outcome != tailscalePingTimeout {
+		t.Fatalf("no reply by the deadline = %+v", lateFailure)
 	}
 	refused := tailscalePingResultOf("n1", ip, &ipnstate.PingResult{Err: "no matching peer"}, nil, nil)
 	if refused.Outcome != tailscalePingFailed {

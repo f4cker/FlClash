@@ -249,14 +249,6 @@ enum TailscalePath {
 
 enum TailscalePingOutcome { ok, timeout, failed }
 
-enum TailscaleSuggestionOutcome {
-  ok,
-  none,
-  @JsonValue('not-ready')
-  notReady,
-  unsupported,
-}
-
 enum TailscaleLogoutOutcome { confirmed, unknown }
 
 enum TailscalePrefsOutcome {

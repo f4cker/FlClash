@@ -169,9 +169,14 @@ func onTailscaleHealth(t *outbound.Tailscale, state *health.State) {
 	}
 	tailscaleHealthMu.Lock()
 	previous := tailscaleHealthLogged[t]
-	if t.Closed() {
-		delete(tailscaleHealthLogged, t)
-	} else {
+	// Some closes never pass forgetTailscaleHealth, the GC of a reloaded
+	// instance among them; every report sweeps those out.
+	for logged := range tailscaleHealthLogged {
+		if logged.Closed() {
+			delete(tailscaleHealthLogged, logged)
+		}
+	}
+	if !t.Closed() {
 		tailscaleHealthLogged[t] = current
 	}
 	tailscaleHealthMu.Unlock()
@@ -317,9 +322,11 @@ func tailscalePingAddr(addrs []netip.Addr) netip.Addr {
 	return addrs[0]
 }
 
+// A reply that came is taken even when the deadline passed right after.
 func tailscalePingResultOf(peerID string, ip netip.Addr, result *ipnstate.PingResult, err, ctxErr error) *TailscalePingResult {
 	out := &TailscalePingResult{PeerID: peerID, IP: ip.String(), Outcome: tailscalePingFailed, At: time.Now()}
 	switch {
+	case err == nil && result != nil && result.Err == "":
 	case errors.Is(ctxErr, context.DeadlineExceeded), errors.Is(err, context.DeadlineExceeded):
 		out.Outcome = tailscalePingTimeout
 		return out

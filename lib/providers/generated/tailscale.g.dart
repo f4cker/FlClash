@@ -434,18 +434,18 @@ abstract class _$TailscalePanelNodes
   }
 }
 
-/// The latency tests of the node on the page. A network change drops them:
-/// a time measured on the old network says nothing about the new one.
+/// A network change, another account or tailnet, or the node no longer
+/// running drops the tests measured before.
 
 @ProviderFor(TailscalePings)
 final tailscalePingsProvider = TailscalePingsProvider._();
 
-/// The latency tests of the node on the page. A network change drops them:
-/// a time measured on the old network says nothing about the new one.
+/// A network change, another account or tailnet, or the node no longer
+/// running drops the tests measured before.
 final class TailscalePingsProvider
     extends $NotifierProvider<TailscalePings, TailscalePingBoard> {
-  /// The latency tests of the node on the page. A network change drops them:
-  /// a time measured on the old network says nothing about the new one.
+  /// A network change, another account or tailnet, or the node no longer
+  /// running drops the tests measured before.
   TailscalePingsProvider._()
     : super(
         from: null,
@@ -473,10 +473,10 @@ final class TailscalePingsProvider
   }
 }
 
-String _$tailscalePingsHash() => r'9b330c67eeae8e560823a8939b139100238e0446';
+String _$tailscalePingsHash() => r'89f42919d81aa8f9e8d9ed146f4f1dc9d46bb058';
 
-/// The latency tests of the node on the page. A network change drops them:
-/// a time measured on the old network says nothing about the new one.
+/// A network change, another account or tailnet, or the node no longer
+/// running drops the tests measured before.
 
 abstract class _$TailscalePings extends $Notifier<TailscalePingBoard> {
   TailscalePingBoard build();

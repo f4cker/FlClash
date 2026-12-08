@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:flutter/widgets.dart';
 
 import 'widgets.dart';
@@ -77,18 +78,26 @@ class _TailscaleHealthBannerState extends State<TailscaleHealthBanner> {
         tailscaleHealthReason(context, warning),
     }.toList();
     final more = reasons.length - 1;
-    final shown = _expanded ? reasons : reasons.take(1);
-    return Semantics(
-      expanded: more > 0 ? _expanded : null,
-      child: TailscaleBanner(
-        level: TailscaleBannerLevel.warn,
-        text: shown.join('\n'),
-        actionLabel: more > 0 && !_expanded
-            ? appLocalizations.tsHealthMore(more)
-            : null,
-        actionSemanticLabel: appLocalizations.tsHealthMoreSpoken(more),
-        onAction: () => setState(() => _expanded = true),
+    final expanded = more > 0 && _expanded;
+    return TailscaleBanner(
+      level: TailscaleBannerLevel.warn,
+      text: reasons.first,
+      lines: expanded ? reasons : null,
+      actionLabel: more == 0
+          ? null
+          : expanded
+          ? appLocalizations.tsHealthLess
+          : appLocalizations.tsHealthMore(more),
+      actionSemanticLabel: expanded
+          ? appLocalizations.tsHealthLessSpoken
+          : appLocalizations.tsHealthMoreSpoken(more),
+      actionExpanded: more > 0 ? expanded : null,
+      actionTrailing: AnimatedRotation(
+        turns: expanded ? 0.5 : 0,
+        duration: const Duration(milliseconds: 200),
+        child: const GlyphIcon(AppGlyphs.chevronDown, size: 14),
       ),
+      onAction: () => setState(() => _expanded = !_expanded),
     );
   }
 }

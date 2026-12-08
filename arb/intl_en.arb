@@ -4404,11 +4404,11 @@
       }
     }
   },
-  "tsLatencySpoken": "latency {ms} milliseconds",
+  "tsLatencySpoken": "{ms, plural, =1{latency 1 millisecond} other{latency {ms} milliseconds}}",
   "@tsLatencySpoken": {
     "placeholders": {
       "ms": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -4426,7 +4426,7 @@
       }
     }
   },
-  "tsHealthMore": "{count} more",
+  "tsHealthMore": "{count, plural, other{{count} more}}",
   "@tsHealthMore": {
     "placeholders": {
       "count": {
@@ -4434,7 +4434,7 @@
       }
     }
   },
-  "tsHealthMoreSpoken": "Show {count} more warnings",
+  "tsHealthMoreSpoken": "{count, plural, =1{Show 1 more warning} other{Show {count} more warnings}}",
   "@tsHealthMoreSpoken": {
     "placeholders": {
       "count": {
@@ -4445,8 +4445,14 @@
   "tsHealthUnknown": "Tailscale reported a problem",
   "tsHealthNetwork": "Network unavailable",
   "tsHealthControl": "Can't reach the coordination server",
-  "tsHealthRelay": "Can't reach the relay servers",
+  "tsHealthRelay": "Relay server connection problem",
   "tsHealthTls": "Secure connection to the server failed",
   "tsHealthDns": "DNS servers are not responding",
-  "tsHealthUdp": "Can't open a UDP port; direct connections may fail"
+  "tsHealthUdp": "An error occurred receiving UDP packets; direct connections may be affected",
+  "tsLatencyUnder1Spoken": "Latency under 1 millisecond",
+  "tsHealthLess": "Show less",
+  "tsHealthLessSpoken": "Hide warnings",
+  "@tsLatencyUnder1Spoken": {
+    "description": "Read out only when a test measured under one millisecond."
+  }
 }
