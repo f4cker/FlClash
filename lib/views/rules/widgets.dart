@@ -107,6 +107,43 @@ String shortSourceName(String name) {
     return named(appLocalizations.ruleSet, ruleSet.name, RuleTone.purple);
   }
   if (source == null) return null;
+  return _sourceKindBadge(context, source, profile);
+}
+
+/// The badge of a row under a title that names the profile: none for the
+/// profile's own rules, nor for a rule set its row already names.
+({String label, RuleTone tone, String? full})? ruleRowBadge(
+  BuildContext context,
+  CoreRule rule,
+  RuleSource? source, {
+  String profile = '',
+}) {
+  if (rule.managed) return ruleSourceBadge(context, rule, source);
+  if (source == null) return null;
+  return switch (source.kind) {
+    RuleSourceKind.subscription || RuleSourceKind.custom => null,
+    RuleSourceKind.addedProfile || RuleSourceKind.addedGlobal =>
+      ruleSourceBadge(context, rule, source, profile: profile),
+    RuleSourceKind.script ||
+    RuleSourceKind.mitm => _sourceKindBadge(context, source, profile),
+  };
+}
+
+({String label, RuleTone tone, String? full}) _sourceKindBadge(
+  BuildContext context,
+  RuleSource source,
+  String profile,
+) {
+  final appLocalizations = context.appLocalizations;
+  ({String label, RuleTone tone, String? full}) named(
+    String label,
+    String name,
+    RuleTone tone,
+  ) {
+    final named = namedSourceLabel(label, name);
+    return (label: named.label, tone: tone, full: named.full);
+  }
+
   return switch (source.kind) {
     RuleSourceKind.subscription => named(
       appLocalizations.ruleSourceSubscription,

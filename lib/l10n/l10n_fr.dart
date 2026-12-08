@@ -6787,13 +6787,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get forceRestartCore => 'Forcer le redémarrage';
 
   @override
-  String rulesSubtitle(Object profile, Object count) {
-    return 'Profile “$profile” · $count rules, in the order they apply';
+  String rulesTitle(Object profile) {
+    return 'Règles · $profile';
   }
 
   @override
-  String rulesSubtitleQuery(Object profile) {
-    return 'Profile “$profile”';
+  String rulesSubtitle(Object count) {
+    return '$count rules, in the order they apply';
   }
 
   @override

@@ -6184,13 +6184,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get forceRestartCore => '强制重启';
 
   @override
-  String rulesSubtitle(Object profile, Object count) {
-    return '当前配置「$profile」· $count 条，按生效顺序';
+  String rulesTitle(Object profile) {
+    return '规则 · $profile';
   }
 
   @override
-  String rulesSubtitleQuery(Object profile) {
-    return '当前配置「$profile」';
+  String rulesSubtitle(Object count) {
+    return '$count 条，按生效顺序';
   }
 
   @override

@@ -2279,14 +2279,8 @@
   "coreRunning": "Core running",
   "coreRunningDesc": "The app is connected to the core",
   "forceRestartCore": "Force restart",
-  "rulesSubtitle": "Profile “{profile}” · {count} rules, in the order they apply",
-  "@rulesSubtitle": {
-    "placeholders": {
-      "profile": {},
-      "count": {}
-    }
-  },
-  "rulesSubtitleQuery": "Profile “{profile}”",
+  "rulesTitle": "Rules · {profile}",
+  "rulesSubtitle": "{count} rules, in the order they apply",
   "rulesSearchHint": "Search rules, or enter a URL to look it up",
   "rulesQuerying": "Looking up",
   "rulesQueryingHost": "Looking up {host}…",

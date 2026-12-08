@@ -265,7 +265,7 @@ class RuleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final badge = ruleSourceBadge(context, rule, source, profile: profile);
+    final badge = ruleRowBadge(context, rule, source, profile: profile);
     final hit = this.hit;
     final tag = hit == null ? null : hitTagOf(context, hit, winnerIndex);
     final target = _RuleTarget(target: rule.target, showNode: showNode);

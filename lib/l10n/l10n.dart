@@ -11280,17 +11280,17 @@ abstract class AppLocalizations {
   /// **'Force restart'**
   String get forceRestartCore;
 
+  /// No description provided for @rulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules · {profile}'**
+  String rulesTitle(Object profile);
+
   /// No description provided for @rulesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Profile “{profile}” · {count} rules, in the order they apply'**
-  String rulesSubtitle(Object profile, Object count);
-
-  /// No description provided for @rulesSubtitleQuery.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile “{profile}”'**
-  String rulesSubtitleQuery(Object profile);
+  /// **'{count} rules, in the order they apply'**
+  String rulesSubtitle(Object count);
 
   /// No description provided for @rulesSearchHint.
   ///

@@ -1345,16 +1345,14 @@ class _RulesViewState extends ConsumerState<RulesView> {
     );
     ref.watch(appliedRuleSourcesStateProvider);
     final list = _list;
-    final profileLabel = profile?.realLabel ?? '';
     final subtitle = _inLookup || list == null
-        ? appLocalizations.rulesSubtitleQuery(profileLabel)
-        : appLocalizations.rulesSubtitle(
-            profileLabel,
-            groupedCount(list.total),
-          );
+        ? null
+        : appLocalizations.rulesSubtitle(groupedCount(list.total));
     return Scaffold(
       key: _scaffoldKey,
-      title: appLocalizations.rules,
+      title: profile == null
+          ? appLocalizations.rules
+          : appLocalizations.rulesTitle(profile.realLabel),
       actions: [if (profile != null) _buildAddButton(context)],
       searchState: AppBarSearchState(
         onSearch: _onChanged,
@@ -1390,7 +1388,7 @@ class _RulesViewState extends ConsumerState<RulesView> {
 
   Widget _buildBody(
     BuildContext context, {
-    required String subtitle,
+    required String? subtitle,
     required bool coreRunning,
     required bool narrow,
     required double bottomInset,
@@ -1418,15 +1416,17 @@ class _RulesViewState extends ConsumerState<RulesView> {
         SliverPadding(
           padding: padding.copyWith(top: context.contentTopPadding),
           sliver: SliverToBoxAdapter(
-            child: Text(
-              subtitle,
-              key: RulesView.subtitleKey,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: colorScheme.onSurfaceVariant),
-            ),
+            child: subtitle == null
+                ? null
+                : Text(
+                    subtitle,
+                    key: RulesView.subtitleKey,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
           ),
         ),
         if (!coreRunning)
