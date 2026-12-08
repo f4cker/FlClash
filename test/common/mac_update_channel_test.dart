@@ -375,6 +375,137 @@ void main() {
       );
       expect(await check(), isA<UpdateCheckFailed>());
     });
+    test('tags older than the installed version are never fetched', () async {
+      use(
+        (o) => o.uri.path.contains('/latest/')
+            ? jsonBody(stable)
+            : o.uri.host == 'api.github.com'
+            ? jsonBody([
+                locator('v0.9.14', beta: false),
+                locator('v0.9.15-mitm.11', beta: true),
+                locator('v1.1.0-beta.1', beta: true),
+              ])
+            : jsonBody(beta),
+      );
+      expect(
+        (await check() as UpdateAvailable).manifest!.channel,
+        ReleaseChannel.beta,
+      );
+      final fetched = routes.calls
+          .where((c) => c.uri.path.endsWith('/manifest.json'))
+          .map((c) => c.uri.pathSegments[c.uri.pathSegments.length - 2]);
+      expect(fetched, ['download', 'v1.1.0-beta.1']);
+    });
+    test('manifests are fetched five at a time', () async {
+      var inFlight = 0;
+      var most = 0;
+      final tags = [for (var i = 1; i <= 12; i++) 'v1.1.0-beta.$i'];
+      use((o) async {
+        if (o.uri.path.contains('/latest/')) return jsonBody(stable);
+        if (o.uri.host == 'api.github.com') {
+          return jsonBody([for (final tag in tags) locator(tag, beta: true)]);
+        }
+        inFlight++;
+        most = most < inFlight ? inFlight : most;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        inFlight--;
+        final tag = o.uri.pathSegments[o.uri.pathSegments.length - 2];
+        final n = int.parse(tag.split('.').last);
+        return jsonBody(
+          releasePayload(
+            channel: 'beta',
+            build: 2026111910 + n,
+            version: tag.substring(1),
+          ),
+        );
+      });
+      final result = await check() as UpdateAvailable;
+      expect(most, 5);
+      expect(result.manifest!.build, 2026111922);
+      expect(result.discoveryIncomplete, isFalse);
+    });
+    test(
+      'manifests kept on disk are revalidated by ETag after a relaunch',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('manifest-cache-');
+        addTearDown(() => dir.delete(recursive: true));
+        final conditional = <String?>[];
+        ResponseBody answer(RequestOptions o) {
+          if (o.uri.host == 'api.github.com') {
+            return jsonBody([locator('v1.1.0-beta.1', beta: true)]);
+          }
+          final etag = o.headers[HttpHeaders.ifNoneMatchHeader] as String?;
+          conditional.add(etag);
+          if (etag != null) return ResponseBody.fromString('', 304);
+          return jsonBody(
+            o.uri.path.contains('/latest/') ? stable : beta,
+            headers: {
+              'etag': ['"${o.uri.path.hashCode}"'],
+            },
+          );
+        }
+
+        for (var launch = 0; launch < 2; launch++) {
+          use(answer);
+          request.manifestCacheDir = () async => dir.path;
+          expect(
+            (await check() as UpdateAvailable).manifest!.channel,
+            ReleaseChannel.beta,
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        expect(conditional.take(2), [null, null]);
+        expect(conditional.skip(2), everyElement(isNotNull));
+        expect(conditional, hasLength(4));
+        final names = dir.listSync().map((e) => e.uri.pathSegments.last);
+        expect(names, containsAll(['latest.json', 'tag-v1.1.0-beta.1.json']));
+      },
+    );
+    test('a damaged cache entry is dropped and fetched again', () async {
+      final dir = await Directory.systemTemp.createTemp('manifest-cache-');
+      addTearDown(() => dir.delete(recursive: true));
+      File('${dir.path}/latest.json').writeAsStringSync('{"etag":"x"');
+      final conditional = <String?>[];
+      use((o) {
+        conditional.add(o.headers[HttpHeaders.ifNoneMatchHeader] as String?);
+        return jsonBody(stable);
+      });
+      request.manifestCacheDir = () async => dir.path;
+      expect(await check(allowBeta: false), isA<UpdateAvailable>());
+      expect(conditional, [null]);
+    });
+    test(
+      'a complete listing prunes manifests of tags no longer wanted',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('manifest-cache-');
+        addTearDown(() => dir.delete(recursive: true));
+        File('${dir.path}/tag-v0.1.0.json').writeAsStringSync('{}');
+        use(
+          (o) => o.uri.path.contains('/latest/')
+              ? jsonBody(
+                  stable,
+                  headers: {
+                    'etag': ['"s"'],
+                  },
+                )
+              : o.uri.host == 'api.github.com'
+              ? jsonBody([locator('v1.1.0-beta.1', beta: true)])
+              : jsonBody(
+                  beta,
+                  headers: {
+                    'etag': ['"b"'],
+                  },
+                ),
+        );
+        request.manifestCacheDir = () async => dir.path;
+        await check();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(dir.listSync().map((e) => e.uri.pathSegments.last).toSet(), {
+          'latest.json',
+          'tag-v1.1.0-beta.1.json',
+        });
+      },
+    );
     test('response bytes are capped before parsing', () async {
       use(
         (_) => ResponseBody.fromBytes(

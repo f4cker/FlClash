@@ -8,6 +8,7 @@ import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/tray.dart';
+import 'package:fl_clash/common/update_flow.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
@@ -239,6 +240,100 @@ void main() {
       expect(_labels(showCall()), isNot(contains('Update now')));
     },
   );
+
+  test('update flow shows its step, then cancel until committed', () async {
+    container.listen(availableUpdateStateProvider, (_, _) {});
+    container.listen(updateFlowStateProvider, (_, _) {});
+    container.listen(updateInstallCommittedProvider, (_, _) {});
+    container.read(availableUpdateStateProvider.notifier).value =
+        const UpdateAvailable({'tag_name': 'v1.0.0+2026111902'});
+    final flow = container.read(updateFlowStateProvider.notifier);
+    List<Map<String, Object?>> updateRows() => _items(showCall())
+        .where(
+          (item) =>
+              item['transientStatusKey'] == 'update' ||
+              item['transientStatusKey'] == 'update-notice' ||
+              item['label'] == 'Cancel update' ||
+              item['label'] == 'Retry' ||
+              item['label'] == 'Open download page' ||
+              item['label'] == 'Update now',
+        )
+        .toList();
+    const version = '1.0.0+2026111902';
+    final expected = {
+      UpdateStep.checking: 'Checking for the latest version…',
+      UpdateStep.downloading: 'Downloading 37% · 23.1/62.4 MB · 2.1 MB/s',
+      UpdateStep.verifying: 'Verifying the download…',
+      UpdateStep.preparing: 'Preparing to install…',
+      UpdateStep.stoppingCore: 'Stopping the core…',
+      UpdateStep.installing: 'Installing…',
+      UpdateStep.relaunching: 'Restarting shortly',
+    };
+    for (final MapEntry(key: step, value: label) in expected.entries) {
+      final committed = step.index >= UpdateStep.installing.index;
+      container.read(updateInstallCommittedProvider.notifier).value = committed;
+      flow.value = UpdateFlowRunning(
+        version,
+        step,
+        received: (23.1 * 1024 * 1024).round(),
+        total: (62.4 * 1024 * 1024).round(),
+        bytesPerSecond: (2.1 * 1024 * 1024).round(),
+      );
+      await update(_trayState());
+      final rows = updateRows();
+      expect(rows.first['label'], label, reason: step.name);
+      expect(rows.first['enabled'], isFalse);
+      expect(rows.map((row) => row['label']), isNot(contains('Update now')));
+      if (committed) {
+        expect(rows, hasLength(1), reason: step.name);
+      } else {
+        expect(rows.last['label'], 'Cancel update', reason: step.name);
+        expect(rows.last['detail'], '1.0.0');
+        expect(rows.last['enabled'], isTrue);
+      }
+    }
+    container.read(updateInstallCommittedProvider.notifier).value = false;
+    flow.value = const UpdateFlowRunning(
+      version,
+      UpdateStep.downloading,
+      notice: 'Switched to newer 1.0.1 (2026111903)',
+    );
+    await update(_trayState());
+    expect(updateRows().map((row) => row['label']), [
+      'Downloading',
+      'Switched to newer 1.0.1 (2026111903)',
+      'Cancel update',
+    ]);
+    flow.value = const UpdateFlowFailed(
+      version,
+      UpdateFailureReason.network,
+      message: 'The update could not be downloaded.',
+    );
+    await update(_trayState());
+    final failed = updateRows();
+    expect(failed.map((row) => row['label']), [
+      'Update failed: connection failed',
+      'Retry',
+      'Open download page',
+    ]);
+    expect(
+      failed.first['accessibilityLabel'],
+      'The update could not be downloaded.',
+    );
+    expect(failed[1]['detail'], '1.0.0');
+    flow.value = const UpdateFlowFailed(
+      version,
+      UpdateFailureReason.manualInstall,
+    );
+    await update(_trayState());
+    expect(updateRows().map((row) => row['label']), [
+      'Update failed: install it manually',
+      'Open download page',
+    ]);
+    flow.value = null;
+    await update(_trayState());
+    expect(updateRows().map((row) => row['label']), ['Update now']);
+  });
 
   test(
     'failed or incomplete update checks add no status row to the menu',

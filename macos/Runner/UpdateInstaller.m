@@ -2,10 +2,12 @@
 
 #import <errno.h>
 #import <fcntl.h>
+#import <os/log.h>
 #import <spawn.h>
 #import <stdio.h>
 #import <sys/stat.h>
 #import <sys/wait.h>
+#import <time.h>
 #import <unistd.h>
 
 #import "../Shared/HelperTrust.h"
@@ -25,6 +27,23 @@ static NSString * const FCUpdateRescueRecord = @"last-failed-update.json";
 
 static NSDictionary *FCUpdateAnswer(NSString *code, NSString *detail) {
     return @{@"code": code, @"detail": detail ?: @""};
+}
+
+static os_log_t FCUpdaterLog(void) {
+    static os_log_t log;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ log = os_log_create("com.layoute.flash", "updater"); });
+    return log;
+}
+
+static uint64_t FCUpdateNow(void) {
+    return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+}
+
+// One line per step with its milliseconds, read with `log show --predicate 'subsystem == "com.layoute.flash"'`.
+static void FCUpdateLogStep(const char *step, uint64_t start, NSDictionary *answer) {
+    os_log(FCUpdaterLog(), "step=%{public}s ms=%llu code=%{public}@ detail=%{public}@", step,
+        (unsigned long long)((FCUpdateNow() - start) / 1000000), answer[@"code"] ?: @"ok", answer[@"detail"] ?: @"");
 }
 
 static NSString *FCUpdateCoreTrust(NSString *bundle, NSString *appTrust) {
@@ -266,7 +285,10 @@ static NSDictionary *FCUpdatePrepareChecked(NSString *archive, NSDictionary *exp
     struct stat state;
     if (lstat(archive.fileSystemRepresentation, &state) || !S_ISREG(state.st_mode) || (uint64_t)state.st_size != size)
         return FCUpdateAnswer(@"rejected", @"archive size");
-    if (![FCSHA256(archive) isEqualToString:sha256]) return FCUpdateAnswer(@"rejected", @"archive sha256");
+    uint64_t hashing = FCUpdateNow();
+    BOOL hashed = [FCSHA256(archive) isEqualToString:sha256];
+    FCUpdateLogStep("prepare.sha256", hashing, hashed ? nil : FCUpdateAnswer(@"rejected", @"archive sha256"));
+    if (!hashed) return FCUpdateAnswer(@"rejected", @"archive sha256");
     if (!FCUpdateCanonicalDirectory(target)) return FCUpdateAnswer(@"notInApplications", @"target not canonical");
     if (!FCUpdateAppBuild(target, &installedBuild)) return FCUpdateAnswer(@"failed", @"installed build unreadable");
     if (build <= installedBuild)
@@ -287,12 +309,17 @@ static NSDictionary *FCUpdatePrepareChecked(NSString *archive, NSDictionary *exp
         return FCUpdateAnswer(@"failed", [@"staging marker: " stringByAppendingString:@(strerror(error))]);
     }
     NSString *candidate = [directory stringByAppendingPathComponent:FCUpdateBundleName];
-    if (!FCUpdateUnpack(archive, directory)) {
+    uint64_t unpacking = FCUpdateNow();
+    BOOL unpacked = FCUpdateUnpack(archive, directory);
+    FCUpdateLogStep("prepare.unpack", unpacking, unpacked ? nil : FCUpdateAnswer(@"unpackFailed", @"ditto"));
+    if (!unpacked) {
         [NSFileManager.defaultManager removeItemAtPath:directory error:nil];
         return FCUpdateAnswer(@"unpackFailed", @"ditto");
     }
     BOOL recordUnreadable = NO;
+    uint64_t checking = FCUpdateNow();
     NSDictionary *refused = FCUpdateCheckCandidate(candidate, target, expected, policy, &recordUnreadable);
+    FCUpdateLogStep("prepare.check", checking, refused);
     if (refused) {
         [NSFileManager.defaultManager removeItemAtPath:directory error:nil];
         return refused;
@@ -385,8 +412,11 @@ static NSDictionary *FCUpdateInstallChecked(NSString *staged, NSString *target, 
     NSString *staging = staged.stringByDeletingLastPathComponent;
     if (!FCUpdateHoldForRollback(staging, staged, build))
         return FCUpdateAnswer(@"failed", [@"rollback marker: " stringByAppendingString:@(strerror(errno))]);
-    if (policy.swap(staged.fileSystemRepresentation, target.fileSystemRepresentation)) {
-        int error = errno;
+    uint64_t swapping = FCUpdateNow();
+    int swapped = policy.swap(staged.fileSystemRepresentation, target.fileSystemRepresentation);
+    int error = swapped ? errno : 0;
+    FCUpdateLogStep("install.swap", swapping, swapped ? FCUpdateAnswer(@"swapFailed", @(strerror(error))) : nil);
+    if (swapped) {
         FCUpdateReleaseRollback(staging);
         return FCUpdateAnswer(FCUpdatePermissionError(error) ? @"notWritable" : @"swapFailed", @(strerror(error)));
     }
@@ -440,13 +470,19 @@ static NSDictionary *FCUpdateNoteUnchanged(NSDictionary *answer, NSString *targe
 }
 
 NSDictionary *FCUpdatePrepare(NSString *archive, NSDictionary *expected, NSString *target, FCUpdatePolicy policy) {
+    uint64_t start = FCUpdateNow();
     FCUpdateSnapshot before = FCUpdateSnapshotOf(target);
-    return FCUpdateNoteUnchanged(FCUpdatePrepareChecked(archive, expected, target, policy), target, before);
+    NSDictionary *answer = FCUpdateNoteUnchanged(FCUpdatePrepareChecked(archive, expected, target, policy), target, before);
+    FCUpdateLogStep("prepare", start, answer);
+    return answer;
 }
 
 NSDictionary *FCUpdateInstall(NSString *staged, NSString *target, FCUpdatePolicy policy) {
+    uint64_t start = FCUpdateNow();
     FCUpdateSnapshot before = FCUpdateSnapshotOf(target);
-    return FCUpdateNoteUnchanged(FCUpdateInstallChecked(staged, target, @{}, policy), target, before);
+    NSDictionary *answer = FCUpdateNoteUnchanged(FCUpdateInstallChecked(staged, target, @{}, policy), target, before);
+    FCUpdateLogStep("install", start, answer);
+    return answer;
 }
 
 // An install stopped mid-way. Only the recorded candidate itself (never installed, or swapped back) is deleted; any
@@ -511,6 +547,7 @@ BOOL FCUpdateScheduleRelaunch(pid_t pid, NSString *target) {
     int spawned = posix_spawn(&child, "/bin/sh", &actions, &attributes, argv, environ);
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
+    os_log(FCUpdaterLog(), "step=relaunch.scheduled spawned=%d", spawned);
     return spawned == 0;
 }
 
@@ -547,6 +584,9 @@ NSData *FCUpdateCandidateSeal(NSString *bundle) {
 }
 
 NSDictionary *FCUpdateInstallExpected(NSString *staged, NSString *target, NSDictionary *expected, FCUpdatePolicy policy) {
+    uint64_t start = FCUpdateNow();
     FCUpdateSnapshot before = FCUpdateSnapshotOf(target);
-    return FCUpdateNoteUnchanged(FCUpdateInstallChecked(staged, target, expected, policy), target, before);
+    NSDictionary *answer = FCUpdateNoteUnchanged(FCUpdateInstallChecked(staged, target, expected, policy), target, before);
+    FCUpdateLogStep("install", start, answer);
+    return answer;
 }

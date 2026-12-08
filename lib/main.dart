@@ -44,7 +44,10 @@ void main(List<String> args) {
         final container = await bootstrap.init(version);
         await FlClashHttpOverrides.trustCoreRoots();
         HttpOverrides.global = FlClashHttpOverrides(container);
-        request.attach(container.read);
+        request
+          ..attach(container.read)
+          ..manifestCacheDir = updateManifestCacheDir;
+        updateLog = UpdateLog(path: UpdateLog.defaultPath);
         runApp(
           UncontrolledProviderScope(
             container: container,

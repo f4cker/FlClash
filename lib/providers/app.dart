@@ -83,6 +83,12 @@ class UpdateInstallCommitted extends _$UpdateInstallCommitted
 }
 
 @Riverpod(keepAlive: true)
+class UpdateFlowState extends _$UpdateFlowState with AutoDisposeNotifierMixin {
+  @override
+  UpdateFlow? build() => null;
+}
+
+@Riverpod(keepAlive: true)
 class CoreCapabilitiesState extends _$CoreCapabilitiesState
     with AutoDisposeNotifierMixin {
   @override

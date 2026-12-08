@@ -3913,6 +3913,57 @@
   "trayStartCore": "Start core",
   "trayStopCore": "Stop core",
   "trayCoreProcessing": "Processing",
+  "updateStepChecking": "Checking for the latest version…",
+  "updateStepDownloading": "Downloading {progress}",
+  "@updateStepDownloading": {
+    "description": "Tray status while the update downloads; progress reads like \"37% · 23.1/62.4 MB · 2.1 MB/s\".",
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "updateStepVerifying": "Verifying the download…",
+  "updateStepPreparing": "Preparing to install…",
+  "updateStepStoppingCore": "Stopping the core…",
+  "updateStepInstalling": "Installing…",
+  "updateStepRelaunching": "Restarting shortly",
+  "updateCancel": "Cancel update",
+  "updateFailedStatus": "Update failed: {reason}",
+  "@updateFailedStatus": {
+    "description": "Tray status row; reason is one of the updateFailure* phrases.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFailureNetwork": "connection failed",
+  "updateFailureVerification": "the file didn't verify",
+  "updateFailureInstall": "installation didn't finish",
+  "updateFailureCoreStop": "couldn't stop the core",
+  "updateFailureWithdrawn": "release withdrawn",
+  "updateFailureUnavailable": "nothing to install",
+  "updateFailureManualInstall": "install it manually",
+  "updateFailureOther": "something went wrong",
+  "openDownloadPage": "Open download page",
+  "updateSwitchedToNewer": "Switched to newer {version}",
+  "@updateSwitchedToNewer": {
+    "description": "Tray note when a newer release turned up while the update ran.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateWithdrawnMessage": "{version} is no longer offered, so Flash stays on the current version.",
+  "@updateWithdrawnMessage": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "trayUpdateAvailable": "Update available: {version}",
   "releaseHistory": "Release history",
   "releaseNotesEmpty": "No release notes were provided for this version",

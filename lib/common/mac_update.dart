@@ -33,6 +33,14 @@ final class MacUpdateManifestException implements Exception {
   String toString() => 'MacUpdateManifestException(${reason.name}): $detail';
 }
 
+/// A tag or build that this run already saw signed with other bytes.
+final class MacReleaseConflictException implements Exception {
+  const MacReleaseConflictException();
+
+  @override
+  String toString() => 'MacReleaseConflictException';
+}
+
 final class MacUpdateAsset {
   final String arch;
   final String name;

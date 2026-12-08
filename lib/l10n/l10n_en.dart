@@ -9308,6 +9308,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trayCoreProcessing => 'Processing';
 
   @override
+  String get updateStepChecking => 'Checking for the latest version…';
+
+  @override
+  String updateStepDownloading(String progress) {
+    return 'Downloading $progress';
+  }
+
+  @override
+  String get updateStepVerifying => 'Verifying the download…';
+
+  @override
+  String get updateStepPreparing => 'Preparing to install…';
+
+  @override
+  String get updateStepStoppingCore => 'Stopping the core…';
+
+  @override
+  String get updateStepInstalling => 'Installing…';
+
+  @override
+  String get updateStepRelaunching => 'Restarting shortly';
+
+  @override
+  String get updateCancel => 'Cancel update';
+
+  @override
+  String updateFailedStatus(String reason) {
+    return 'Update failed: $reason';
+  }
+
+  @override
+  String get updateFailureNetwork => 'connection failed';
+
+  @override
+  String get updateFailureVerification => 'the file didn\'t verify';
+
+  @override
+  String get updateFailureInstall => 'installation didn\'t finish';
+
+  @override
+  String get updateFailureCoreStop => 'couldn\'t stop the core';
+
+  @override
+  String get updateFailureWithdrawn => 'release withdrawn';
+
+  @override
+  String get updateFailureUnavailable => 'nothing to install';
+
+  @override
+  String get updateFailureManualInstall => 'install it manually';
+
+  @override
+  String get updateFailureOther => 'something went wrong';
+
+  @override
+  String get openDownloadPage => 'Open download page';
+
+  @override
+  String updateSwitchedToNewer(String version) {
+    return 'Switched to newer $version';
+  }
+
+  @override
+  String updateWithdrawnMessage(String version) {
+    return '$version is no longer offered, so Flash stays on the current version.';
+  }
+
+  @override
   String trayUpdateAvailable(Object version) {
     return 'Update available: $version';
   }

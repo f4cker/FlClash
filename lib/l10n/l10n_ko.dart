@@ -9124,6 +9124,74 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trayCoreProcessing => '처리 중';
 
   @override
+  String get updateStepChecking => '최신 버전 확인 중…';
+
+  @override
+  String updateStepDownloading(String progress) {
+    return '다운로드 중 $progress';
+  }
+
+  @override
+  String get updateStepVerifying => '파일 확인 중…';
+
+  @override
+  String get updateStepPreparing => '설치 준비 중…';
+
+  @override
+  String get updateStepStoppingCore => '코어 중지 중…';
+
+  @override
+  String get updateStepInstalling => '설치 중…';
+
+  @override
+  String get updateStepRelaunching => '곧 다시 시작';
+
+  @override
+  String get updateCancel => '업데이트 취소';
+
+  @override
+  String updateFailedStatus(String reason) {
+    return '업데이트 실패: $reason';
+  }
+
+  @override
+  String get updateFailureNetwork => '연결 실패';
+
+  @override
+  String get updateFailureVerification => '파일 확인 실패';
+
+  @override
+  String get updateFailureInstall => '설치 미완료';
+
+  @override
+  String get updateFailureCoreStop => '코어를 중지할 수 없음';
+
+  @override
+  String get updateFailureWithdrawn => '릴리스 철회됨';
+
+  @override
+  String get updateFailureUnavailable => '설치할 버전 없음';
+
+  @override
+  String get updateFailureManualInstall => '수동 설치 필요';
+
+  @override
+  String get updateFailureOther => '오류 발생';
+
+  @override
+  String get openDownloadPage => '다운로드 페이지 열기';
+
+  @override
+  String updateSwitchedToNewer(String version) {
+    return '더 새로운 $version(으)로 전환함';
+  }
+
+  @override
+  String updateWithdrawnMessage(String version) {
+    return '$version은(는) 더 이상 제공되지 않아 Flash가 현재 버전을 유지합니다.';
+  }
+
+  @override
   String trayUpdateAvailable(Object version) {
     return '업데이트 사용 가능: $version';
   }

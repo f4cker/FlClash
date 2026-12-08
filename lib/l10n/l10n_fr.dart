@@ -9385,6 +9385,74 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trayCoreProcessing => 'En cours';
 
   @override
+  String get updateStepChecking => 'Recherche de la dernière version…';
+
+  @override
+  String updateStepDownloading(String progress) {
+    return 'Téléchargement $progress';
+  }
+
+  @override
+  String get updateStepVerifying => 'Vérification du fichier…';
+
+  @override
+  String get updateStepPreparing => 'Préparation de l\'installation…';
+
+  @override
+  String get updateStepStoppingCore => 'Arrêt du noyau…';
+
+  @override
+  String get updateStepInstalling => 'Installation…';
+
+  @override
+  String get updateStepRelaunching => 'Redémarrage imminent';
+
+  @override
+  String get updateCancel => 'Annuler la mise à jour';
+
+  @override
+  String updateFailedStatus(String reason) {
+    return 'Échec de la mise à jour : $reason';
+  }
+
+  @override
+  String get updateFailureNetwork => 'connexion impossible';
+
+  @override
+  String get updateFailureVerification => 'fichier non vérifié';
+
+  @override
+  String get updateFailureInstall => 'installation inachevée';
+
+  @override
+  String get updateFailureCoreStop => 'impossible d\'arrêter le noyau';
+
+  @override
+  String get updateFailureWithdrawn => 'version retirée';
+
+  @override
+  String get updateFailureUnavailable => 'rien à installer';
+
+  @override
+  String get updateFailureManualInstall => 'installation manuelle requise';
+
+  @override
+  String get updateFailureOther => 'une erreur est survenue';
+
+  @override
+  String get openDownloadPage => 'Ouvrir la page de téléchargement';
+
+  @override
+  String updateSwitchedToNewer(String version) {
+    return 'Passage à la version plus récente $version';
+  }
+
+  @override
+  String updateWithdrawnMessage(String version) {
+    return '$version n\'est plus proposée ; Flash reste à la version actuelle.';
+  }
+
+  @override
   String trayUpdateAvailable(Object version) {
     return 'Mise à jour disponible : $version';
   }

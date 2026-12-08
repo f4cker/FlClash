@@ -498,6 +498,58 @@ abstract class _$UpdateInstallCommitted extends $Notifier<bool> {
   }
 }
 
+@ProviderFor(UpdateFlowState)
+final updateFlowStateProvider = UpdateFlowStateProvider._();
+
+final class UpdateFlowStateProvider
+    extends $NotifierProvider<UpdateFlowState, UpdateFlow?> {
+  UpdateFlowStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'updateFlowStateProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$updateFlowStateHash();
+
+  @$internal
+  @override
+  UpdateFlowState create() => UpdateFlowState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(UpdateFlow? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<UpdateFlow?>(value),
+    );
+  }
+}
+
+String _$updateFlowStateHash() => r'eb9b5b030d54f5f1cab790db0d2aeadc5836deed';
+
+abstract class _$UpdateFlowState extends $Notifier<UpdateFlow?> {
+  UpdateFlow? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<UpdateFlow?, UpdateFlow?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<UpdateFlow?, UpdateFlow?>,
+              UpdateFlow?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(CoreCapabilitiesState)
 final coreCapabilitiesStateProvider = CoreCapabilitiesStateProvider._();
 

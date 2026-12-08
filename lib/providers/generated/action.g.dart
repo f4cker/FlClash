@@ -40,7 +40,7 @@ final class CommonActionProvider extends $NotifierProvider<CommonAction, void> {
   }
 }
 
-String _$commonActionHash() => r'03b9a61ca93392003950fd3b504d1f7d319a648c';
+String _$commonActionHash() => r'e91af072e75160b8168342830a1ac5aaff433c92';
 
 abstract class _$CommonAction extends $Notifier<void> {
   void build();

@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import os
 
 /// In-app update: the app downloads (lib/common/request.dart) and the steps that
 /// touch the installed app run here, each verifying the signed manifest again.
@@ -16,6 +17,7 @@ final class UpdaterChannel {
     private let tickets = UpdatePreparedTickets()
     private let channel: FlutterMethodChannel
     private let queue = DispatchQueue(label: "flash.updater", qos: .userInitiated)
+    private let log = Logger(subsystem: "com.layoute.flash", category: "updater")
 
     static func register(messenger: FlutterBinaryMessenger) {
         instance = UpdaterChannel(messenger: messenger)
@@ -30,10 +32,21 @@ final class UpdaterChannel {
             }
             let arguments = call.arguments as? [String: Any] ?? [:]
             self.queue.async {
+                let start = DispatchTime.now().uptimeNanoseconds
                 let answer = self.handle(call.method, arguments)
+                self.logStep(call.method, since: start, answer: answer)
                 DispatchQueue.main.async { result(answer ?? FlutterMethodNotImplemented) }
             }
         }
+    }
+
+    /// Each call with its milliseconds and answer code; the ticket and manifest never reach the log.
+    private func logStep(_ method: String, since start: UInt64, answer: Any?) {
+        let ms = (DispatchTime.now().uptimeNanoseconds - start) / 1_000_000
+        let reply = answer as? [AnyHashable: Any]
+        let code = reply?["code"] as? String ?? (answer == nil ? "unimplemented" : "ok")
+        let detail = reply?["detail"] as? String ?? ""
+        log.log("step=\(method, privacy: .public) ms=\(ms) code=\(code, privacy: .public) detail=\(detail, privacy: .public)")
     }
 
     private var target: String? {

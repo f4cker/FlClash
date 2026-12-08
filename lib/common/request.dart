@@ -39,6 +39,16 @@ class Request {
   final _macManifestCache =
       <Uri, ({String? etag, MacUpdateManifest manifest})>{};
 
+  /// Where fetched manifests are kept by tag, so a relaunch revalidates them
+  /// by ETag instead of downloading each again; none until the app sets it.
+  Future<String> Function()? manifestCacheDir;
+
+  /// The time between retries of an asset download, after attempt n.
+  Duration Function(int attempt) downloadBackoff = _downloadBackoff;
+
+  static Duration _downloadBackoff(int attempt) =>
+      Duration(seconds: 2 << (attempt - 1));
+
   Request({this.openMacManifest = openMacUpdateManifest}) {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     _clashDio = Dio();
@@ -253,17 +263,27 @@ class Request {
     required CancelToken token,
     required String systemVersion,
   }) async {
+    final span = UpdateLogSpan(
+      'discover',
+      fields: {
+        'beta': allowBeta,
+        'installed': '$installedVersion+$installedBuild',
+      },
+    );
     final candidates = <MacUpdateManifest>[];
     Object? failure;
     var applicable = false;
     var identityConflict = false;
+    var downloaded = 0;
+    var revalidated = 0;
+    var skipped = 0;
     void consider(MacUpdateManifest manifest) {
       final digest = sha256.convert(manifest.envelope).toString();
       for (final key in ['tag:${manifest.tag}', 'build:${manifest.build}']) {
         final prior = _verifiedMacIdentities[key];
         if (prior != null && prior != digest) {
           identityConflict = true;
-          throw const FormatException('Conflicting release identity');
+          throw const MacReleaseConflictException();
         }
       }
       for (final key in ['tag:${manifest.tag}', 'build:${manifest.build}']) {
@@ -295,8 +315,11 @@ class Request {
       }
     }
 
-    Future<MacUpdateManifest> fetch(Uri uri) async {
-      final cached = _macManifestCache[uri];
+    Future<MacUpdateManifest> fetch(Uri uri, String cacheKey) async {
+      final watch = Stopwatch()..start();
+      final cached =
+          _macManifestCache[uri] ??
+          await _readCachedManifest(cacheKey, publicKeys);
       final response = await _getHttps<ResponseBody>(
         uri,
         ResponseType.stream,
@@ -306,6 +329,14 @@ class Request {
       if (response.statusCode == HttpStatus.notModified) {
         await response.data?.stream.drain<void>();
         if (cached == null) throw const FormatException('Uncached manifest');
+        revalidated++;
+        unawaited(
+          updateLog.write(
+            'manifest',
+            elapsed: watch.elapsed,
+            fields: {'key': cacheKey, 'status': 304},
+          ),
+        );
         return openMacManifest(
           cached.manifest.envelope,
           publicKeys: publicKeys,
@@ -316,15 +347,36 @@ class Request {
         macUpdateManifestMaxBytes,
       );
       final manifest = openMacManifest(bytes, publicKeys: publicKeys);
-      _macManifestCache[uri] = (
-        etag: response.headers.value('etag'),
-        manifest: manifest,
+      final etag = response.headers.value('etag');
+      _macManifestCache[uri] = (etag: etag, manifest: manifest);
+      if (etag != null) unawaited(_writeCachedManifest(cacheKey, etag, bytes));
+      downloaded++;
+      unawaited(
+        updateLog.write(
+          'manifest',
+          elapsed: watch.elapsed,
+          fields: {'key': cacheKey, 'status': 200, 'bytes': bytes.length},
+        ),
       );
       return manifest;
     }
 
+    final installed = installedVersion == null
+        ? null
+        : ReleaseSemVer.tryParse(installedVersion);
+    // An older tag can never be offered; an equal one still can, with a
+    // newer build.
+    bool olderThanInstalled(String tag) {
+      final version = ReleaseSemVer.tryParse(
+        tag.startsWith('v') ? tag.substring(1) : tag,
+      );
+      return installed != null &&
+          version != null &&
+          version.compareTo(installed) < 0;
+    }
+
     try {
-      final stable = await fetch(Uri.parse(url));
+      final stable = await fetch(Uri.parse(url), 'latest');
       if (stable.channel == ReleaseChannel.beta) {
         throw const FormatException('Beta at the stable endpoint');
       }
@@ -336,6 +388,7 @@ class Request {
       try {
         var complete = false;
         final seen = <String>{};
+        final wanted = <String>{};
         for (var page = 1; page <= pageLimit; page++) {
           final uri = Uri.https(
             'api.github.com',
@@ -347,28 +400,39 @@ class Request {
           if (rows is! List || rows.length > 100) {
             throw const FormatException('Release page');
           }
+          final locators = <(String, bool)>[];
           for (final row in rows) {
             if (row is! Map<String, dynamic>) {
               throw const FormatException('Release entry');
             }
             if (row['draft'] == true) continue;
             final tag = row['tag_name'];
+            final prerelease = row['prerelease'];
             if (row['draft'] != false ||
                 tag is! String ||
                 !RegExp(r'^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$').hasMatch(tag) ||
-                row['prerelease'] is! bool) {
+                prerelease is! bool) {
               failure = const FormatException('Release locator');
               continue;
             }
             if (!seen.add(tag)) continue;
+            if (olderThanInstalled(tag)) {
+              skipped++;
+              continue;
+            }
+            wanted.add(tag);
+            locators.add((tag, prerelease));
+          }
+          await _inParallel(locators, _manifestFetchWidth, (locator) async {
+            final (tag, prerelease) = locator;
             try {
               final manifest = await fetch(
                 macReleaseAssetUri(tag, 'manifest.json'),
+                'tag-$tag',
               );
-              if (manifest.channel == null) continue;
+              if (manifest.channel == null) return;
               if (manifest.releaseTag != tag ||
-                  (manifest.channel == ReleaseChannel.beta) !=
-                      row['prerelease']) {
+                  (manifest.channel == ReleaseChannel.beta) != prerelease) {
                 throw const FormatException(
                   'Signed release identity disagrees with locator',
                 );
@@ -377,7 +441,7 @@ class Request {
             } catch (error) {
               failure = error;
             }
-          }
+          });
           if (rows.length < 100) {
             complete = true;
             break;
@@ -385,25 +449,141 @@ class Request {
         }
         if (!complete) {
           failure = const FormatException('Release discovery budget exhausted');
+        } else {
+          unawaited(_pruneCachedManifests(wanted));
         }
       } catch (error) {
         failure = error;
       }
     }
+    final counts = {
+      'downloaded': downloaded,
+      'revalidated': revalidated,
+      'skipped': skipped,
+      'candidates': candidates.length,
+    };
+    final error = failure;
     if (identityConflict) {
-      return UpdateCheckFailed(failure ?? StateError('Release conflict'));
+      span.fail(const MacReleaseConflictException(), counts);
+      return const UpdateCheckFailed(MacReleaseConflictException());
     }
     candidates.sort((a, b) => b.build.compareTo(a.build));
     if (candidates.isNotEmpty) {
       final manifest = candidates.first;
+      span.end({
+        ...counts,
+        'found': manifest.fullVersion,
+        if (error != null) 'partial': compactError(error),
+      });
       return UpdateAvailable(
         {'tag_name': manifest.tag, 'body': manifest.notes},
         manifest: manifest,
-        discoveryIncomplete: failure != null,
+        discoveryIncomplete: error != null,
       );
     }
-    if (failure != null) return UpdateCheckFailed(failure);
+    if (error != null) {
+      span.fail(error, counts);
+      return UpdateCheckFailed(error);
+    }
+    span.end({...counts, 'found': applicable ? 'none' : 'no-release'});
     return applicable ? const UpdateUpToDate() : const UpdateNoRelease();
+  }
+
+  static const _manifestFetchWidth = 5;
+
+  static Future<void> _inParallel<T>(
+    List<T> items,
+    int width,
+    Future<void> Function(T) work,
+  ) async {
+    var next = 0;
+    Future<void> worker() async {
+      while (next < items.length) {
+        await work(items[next++]);
+      }
+    }
+
+    await Future.wait([
+      for (var i = 0; i < width && i < items.length; i++) worker(),
+    ]);
+  }
+
+  Future<File?> _cachedManifestFile(String key) async {
+    final dir = manifestCacheDir;
+    if (dir == null) return null;
+    return File(join(await dir(), '$key.json'));
+  }
+
+  /// A stored manifest is opened, and so its signature checked, again.
+  Future<({String? etag, MacUpdateManifest manifest})?> _readCachedManifest(
+    String key,
+    Iterable<String> publicKeys,
+  ) async {
+    try {
+      final file = await _cachedManifestFile(key);
+      if (file == null || !await file.exists()) return null;
+      if (await file.length() > 2 * macUpdateManifestMaxBytes) return null;
+      final entry = jsonDecode(await file.readAsString());
+      if (entry case {
+        'etag': final String etag,
+        'envelope': final String envelope,
+      }) {
+        return (
+          etag: etag,
+          manifest: openMacManifest(
+            base64.decode(envelope),
+            publicKeys: publicKeys,
+          ),
+        );
+      }
+    } catch (error) {
+      unawaited(
+        updateLog.write(
+          'manifest.cache',
+          fields: {'key': key, 'dropped': compactError(error)},
+        ),
+      );
+    }
+    return null;
+  }
+
+  Future<void> _writeCachedManifest(
+    String key,
+    String etag,
+    List<int> envelope,
+  ) async {
+    try {
+      final file = await _cachedManifestFile(key);
+      if (file == null) return;
+      await file.parent.create(recursive: true);
+      final temp = File('${file.path}.tmp');
+      await temp.writeAsString(
+        jsonEncode({'etag': etag, 'envelope': base64.encode(envelope)}),
+        flush: true,
+      );
+      await temp.rename(file.path);
+    } on FileSystemException {
+      // Only a later launch is slower without it.
+    }
+  }
+
+  /// Keeps only the manifests of [wanted]: a tag withdrawn or now older than
+  /// the installed version is not fetched again.
+  Future<void> _pruneCachedManifests(Set<String> wanted) async {
+    try {
+      final dir = manifestCacheDir;
+      if (dir == null) return;
+      final directory = Directory(await dir());
+      if (!await directory.exists()) return;
+      await for (final entry in directory.list()) {
+        final name = entry.uri.pathSegments.last;
+        if (!name.startsWith('tag-') || !name.endsWith('.json')) continue;
+        final tag = name.substring(4, name.length - 5);
+        if (!wanted.contains(tag)) await entry.delete();
+      }
+    } on FileSystemException {
+      // Left for the next complete discovery.
+    }
   }
 
   Future<Uint8List> _boundedReleaseBytes(
@@ -434,48 +614,166 @@ class Request {
 
   /// Downloads [asset] into [directory] and keeps it only when its size and
   /// SHA-256 are the ones the signed manifest names.
+  ///
+  /// A stall of [idleTimeout] or a dropped connection is retried up to
+  /// [retries] times, resuming by `Range` from the bytes already written.
   Future<String> downloadMacUpdate({
     required MacUpdateAsset asset,
     required String directory,
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
+    int retries = 3,
+    Duration idleTimeout = const Duration(seconds: 30),
   }) async {
     final path = join(directory, asset.name);
-    final response = await _getHttps<ResponseBody>(
-      asset.url,
-      ResponseType.stream,
-      cancelToken: cancelToken,
+    final partial = File('$path.part');
+    final span = UpdateLogSpan(
+      'download',
+      fields: {'asset': asset.name, 'size': asset.size},
     );
-    final file = File(path).openWrite();
-    var received = 0;
     try {
-      try {
-        await for (final chunk in response.data!.stream) {
-          received += chunk.length;
-          if (received > asset.size) {
-            throw ReleaseNotVerifiedException(asset.name);
+      for (var attempt = 0; ; attempt++) {
+        try {
+          await _downloadAttempt(
+            asset,
+            partial,
+            idleTimeout: idleTimeout,
+            cancelToken: cancelToken,
+            onReceiveProgress: onReceiveProgress,
+          );
+          break;
+        } catch (error) {
+          if (attempt >= retries ||
+              cancelToken?.isCancelled == true ||
+              !_retryableDownloadError(error)) {
+            rethrow;
           }
-          file.add(chunk);
-          onReceiveProgress?.call(received, asset.size);
+          final wait = downloadBackoff(attempt + 1);
+          unawaited(
+            updateLog.write(
+              'download.retry',
+              elapsed: span.elapsed,
+              fields: {
+                'attempt': attempt + 1,
+                'wait': wait.inMilliseconds,
+                'error': compactError(error),
+              },
+            ),
+          );
+          await Future.any([
+            Future<void>.delayed(wait),
+            if (cancelToken != null) cancelToken.whenCancel,
+          ]);
+          if (cancelToken?.cancelError case final cancelled?) throw cancelled;
         }
-      } finally {
-        await file.close();
       }
-      if (received != asset.size || await fileSha256(path) != asset.sha256) {
+      final verify = UpdateLogSpan('verify');
+      if (await partial.length() != asset.size ||
+          await fileSha256(partial.path) != asset.sha256) {
+        verify.fail(ReleaseNotVerifiedException(asset.name));
         throw ReleaseNotVerifiedException(asset.name);
       }
-    } catch (_) {
+      verify.end();
+      await partial.rename(path);
+      span.end({'bytes': asset.size});
+    } catch (error) {
+      span.fail(error);
+      await safeDeletePath(partial.path);
       await safeDeletePath(path);
       rethrow;
     }
     return path;
   }
 
+  Future<void> _downloadAttempt(
+    MacUpdateAsset asset,
+    File partial, {
+    required Duration idleTimeout,
+    CancelToken? cancelToken,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    var offset = await partial.exists() ? await partial.length() : 0;
+    if (offset > asset.size) {
+      await partial.delete();
+      offset = 0;
+    }
+    if (offset == asset.size && offset > 0) return;
+    final response = await _getHttps<ResponseBody>(
+      asset.url,
+      ResponseType.stream,
+      cancelToken: cancelToken,
+      range: offset > 0 ? offset : null,
+      receiveTimeout: idleTimeout,
+    );
+    final resumed =
+        offset > 0 &&
+        response.statusCode == HttpStatus.partialContent &&
+        _rangeStart(response.headers.value(HttpHeaders.contentRangeHeader)) ==
+            offset;
+    if (response.statusCode == HttpStatus.partialContent && !resumed) {
+      await response.data?.stream.drain<void>().catchError((_) {});
+      await partial.delete();
+      throw const HttpException('Unexpected partial content');
+    }
+    if (offset > 0) {
+      unawaited(
+        updateLog.write(
+          'download.resume',
+          fields: {'offset': offset, 'accepted': resumed},
+        ),
+      );
+    }
+    var received = resumed ? offset : 0;
+    final file = partial.openWrite(
+      mode: resumed ? FileMode.append : FileMode.write,
+    );
+    try {
+      onReceiveProgress?.call(received, asset.size);
+      await for (final chunk in response.data!.stream.timeout(idleTimeout)) {
+        if (cancelToken?.cancelError case final cancelled?) throw cancelled;
+        received += chunk.length;
+        if (received > asset.size) {
+          throw ReleaseNotVerifiedException(asset.name);
+        }
+        file.add(chunk);
+        onReceiveProgress?.call(received, asset.size);
+      }
+    } finally {
+      await file.close();
+    }
+    if (cancelToken?.cancelError case final cancelled?) throw cancelled;
+    if (received != asset.size) {
+      throw const HttpException('Connection closed before the full asset');
+    }
+  }
+
+  static int? _rangeStart(String? contentRange) {
+    final match = RegExp(
+      r'^bytes (\d+)-\d+/(\d+|\*)$',
+    ).firstMatch(contentRange?.trim() ?? '');
+    return match == null ? null : int.tryParse(match[1]!);
+  }
+
+  static bool _retryableDownloadError(Object error) => switch (error) {
+    DioException(type: DioExceptionType.cancel) => false,
+    DioException(type: DioExceptionType.badResponse, :final response) =>
+      switch (response?.statusCode) {
+        final status? => status >= 500 || status == 408 || status == 429,
+        null => false,
+      },
+    DioException(type: DioExceptionType.badCertificate) => false,
+    DioException() => true,
+    TimeoutException() || SocketException() || HttpException() => true,
+    _ => false,
+  };
+
   Future<Response<T>> _getHttps<T>(
     Uri uri,
     ResponseType responseType, {
     CancelToken? cancelToken,
     String? etag,
+    int? range,
+    Duration? receiveTimeout,
   }) async {
     var target = uri;
     for (var hop = 0; hop <= _maxRedirects; hop++) {
@@ -486,11 +784,16 @@ class Request {
         target,
         options: Options(
           responseType: responseType,
-          headers: etag == null ? null : {HttpHeaders.ifNoneMatchHeader: etag},
+          headers: {
+            HttpHeaders.ifNoneMatchHeader: ?etag,
+            if (range != null) HttpHeaders.rangeHeader: 'bytes=$range-',
+          },
+          receiveTimeout: receiveTimeout,
           followRedirects: false,
           validateStatus: (status) =>
               status == HttpStatus.ok ||
               (etag != null && status == HttpStatus.notModified) ||
+              (range != null && status == HttpStatus.partialContent) ||
               _redirect(status),
         ),
         cancelToken: cancelToken,

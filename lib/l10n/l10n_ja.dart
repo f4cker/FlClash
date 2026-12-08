@@ -9049,6 +9049,74 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trayCoreProcessing => '処理中';
 
   @override
+  String get updateStepChecking => '最新バージョンを確認中…';
+
+  @override
+  String updateStepDownloading(String progress) {
+    return 'ダウンロード中 $progress';
+  }
+
+  @override
+  String get updateStepVerifying => 'ファイルを検証中…';
+
+  @override
+  String get updateStepPreparing => 'インストールの準備中…';
+
+  @override
+  String get updateStepStoppingCore => 'コアを停止中…';
+
+  @override
+  String get updateStepInstalling => 'インストール中…';
+
+  @override
+  String get updateStepRelaunching => 'まもなく再起動';
+
+  @override
+  String get updateCancel => 'アップデートをキャンセル';
+
+  @override
+  String updateFailedStatus(String reason) {
+    return '更新に失敗：$reason';
+  }
+
+  @override
+  String get updateFailureNetwork => '接続できません';
+
+  @override
+  String get updateFailureVerification => 'ファイルを検証できません';
+
+  @override
+  String get updateFailureInstall => 'インストールが完了しません';
+
+  @override
+  String get updateFailureCoreStop => 'コアを停止できません';
+
+  @override
+  String get updateFailureWithdrawn => 'リリースが取り下げられました';
+
+  @override
+  String get updateFailureUnavailable => 'インストールできる版がありません';
+
+  @override
+  String get updateFailureManualInstall => '手動でインストールしてください';
+
+  @override
+  String get updateFailureOther => 'エラーが発生しました';
+
+  @override
+  String get openDownloadPage => 'ダウンロードページを開く';
+
+  @override
+  String updateSwitchedToNewer(String version) {
+    return 'より新しい $version に切り替えました';
+  }
+
+  @override
+  String updateWithdrawnMessage(String version) {
+    return '$version は提供されなくなったため、Flash は現在のバージョンのままです。';
+  }
+
+  @override
   String trayUpdateAvailable(Object version) {
     return '利用可能なアップデート：$version';
   }

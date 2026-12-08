@@ -70,6 +70,10 @@ class _TrayManagerState extends ConsumerState<TrayManager> {
         _onMenuDataChanged(prev, next);
       });
       ref.listenManual(updateInstallBusyProvider, _onMenuDataChanged);
+      ref.listenManual(updateInstallCommittedProvider, _onMenuDataChanged);
+      ref.listenManual(updateFlowStateProvider, (prev, next) {
+        _onMenuDataChanged(prev, next);
+      });
       ref.listenManual(updateDownloadStateProvider, (prev, next) {
         _onMenuDataChanged(prev, next);
       });

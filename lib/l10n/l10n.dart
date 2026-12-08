@@ -15263,6 +15263,126 @@ abstract class AppLocalizations {
   /// **'Processing'**
   String get trayCoreProcessing;
 
+  /// No description provided for @updateStepChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for the latest version…'**
+  String get updateStepChecking;
+
+  /// Tray status while the update downloads; progress reads like "37% · 23.1/62.4 MB · 2.1 MB/s".
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {progress}'**
+  String updateStepDownloading(String progress);
+
+  /// No description provided for @updateStepVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the download…'**
+  String get updateStepVerifying;
+
+  /// No description provided for @updateStepPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing to install…'**
+  String get updateStepPreparing;
+
+  /// No description provided for @updateStepStoppingCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping the core…'**
+  String get updateStepStoppingCore;
+
+  /// No description provided for @updateStepInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing…'**
+  String get updateStepInstalling;
+
+  /// No description provided for @updateStepRelaunching.
+  ///
+  /// In en, this message translates to:
+  /// **'Restarting shortly'**
+  String get updateStepRelaunching;
+
+  /// No description provided for @updateCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel update'**
+  String get updateCancel;
+
+  /// Tray status row; reason is one of the updateFailure* phrases.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed: {reason}'**
+  String updateFailedStatus(String reason);
+
+  /// No description provided for @updateFailureNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'connection failed'**
+  String get updateFailureNetwork;
+
+  /// No description provided for @updateFailureVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'the file didn\'t verify'**
+  String get updateFailureVerification;
+
+  /// No description provided for @updateFailureInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'installation didn\'t finish'**
+  String get updateFailureInstall;
+
+  /// No description provided for @updateFailureCoreStop.
+  ///
+  /// In en, this message translates to:
+  /// **'couldn\'t stop the core'**
+  String get updateFailureCoreStop;
+
+  /// No description provided for @updateFailureWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'release withdrawn'**
+  String get updateFailureWithdrawn;
+
+  /// No description provided for @updateFailureUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing to install'**
+  String get updateFailureUnavailable;
+
+  /// No description provided for @updateFailureManualInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'install it manually'**
+  String get updateFailureManualInstall;
+
+  /// No description provided for @updateFailureOther.
+  ///
+  /// In en, this message translates to:
+  /// **'something went wrong'**
+  String get updateFailureOther;
+
+  /// No description provided for @openDownloadPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open download page'**
+  String get openDownloadPage;
+
+  /// Tray note when a newer release turned up while the update ran.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to newer {version}'**
+  String updateSwitchedToNewer(String version);
+
+  /// No description provided for @updateWithdrawnMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} is no longer offered, so Flash stays on the current version.'**
+  String updateWithdrawnMessage(String version);
+
   /// No description provided for @trayUpdateAvailable.
   ///
   /// In en, this message translates to:

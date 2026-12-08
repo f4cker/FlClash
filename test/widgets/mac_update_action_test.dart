@@ -161,6 +161,7 @@ void main() {
         buildNumber: '2026111901',
       );
       previousAdapter = request.releaseDio.httpClientAdapter;
+      request.downloadBackoff = (_) => Duration.zero;
       adapter = _Adapter(utf8.encode('test archive'));
       request.releaseDio.httpClientAdapter = adapter;
       calls = [];
@@ -892,38 +893,122 @@ void main() {
       expect(calls, isEmpty);
     });
 
-    testWidgets('successful no-update recheck never starts download or exits', (
+    testWidgets('a withdrawn build is reported, never installed', (
       tester,
     ) async {
       await pump(tester);
       final expected = action.answer as UpdateAvailable;
       action.answer = const UpdateUpToDate();
-      await action.updateFromTray(expected);
+      final operation = action.updateFromTray(expected);
+      await settleUntil(
+        tester,
+        () => container.read(updateFlowStateProvider) is UpdateFlowFailed,
+      );
+      await operation;
       await tester.pumpAndSettle();
       expect(container.read(availableUpdateStateProvider), isNull);
-      expect(calls, isEmpty);
+      expect(calls, ['cleanup']);
       expect(exit.exits, 0);
       expect(container.read(updateInstallBusyProvider), isFalse);
+      final failed = container.read(updateFlowStateProvider);
+      expect(failed, isA<UpdateFlowFailed>());
+      expect(
+        (failed as UpdateFlowFailed).reason,
+        UpdateFailureReason.withdrawn,
+      );
+      expect(find.textContaining('已不再提供'), findsOneWidget);
       await tester.tap(find.byType(TextButton).first);
       await tester.pumpAndSettle();
+      expect(container.read(updateFlowStateProvider), isNull);
     });
 
-    testWidgets('stale row and changed signed candidate do not install', (
+    testWidgets(
+      'a stale row does nothing; a newer build is installed instead',
+      (tester) async {
+        await pump(tester);
+        await action.updateFromTray(candidate());
+        expect(action.checks, 0);
+        final expected = action.answer as UpdateAvailable;
+        action.answer = candidate(build: 2026111903);
+        final flows = <UpdateFlow?>[];
+        container.listen(updateFlowStateProvider, (_, next) => flows.add(next));
+        final operation = action.updateFromTray(expected);
+        await settleUntil(tester, () => exit.exits == 1);
+        await operation;
+        expect(action.checks, 1);
+        expect(calls, ['prepare', 'stop', 'install', 'relaunch']);
+        expect(
+          flows.whereType<UpdateFlowRunning>().map((flow) => flow.notice),
+          contains('已改为更新的 1.0.0 (2026111903)'),
+        );
+        expect(
+          flows.whereType<UpdateFlowRunning>().last.version,
+          '1.0.0+2026111903',
+        );
+        await tester.pump(const Duration(seconds: 10));
+      },
+    );
+
+    testWidgets('a failure releases busy while its dialog is still open', (
       tester,
     ) async {
       await pump(tester);
-      await action.updateFromTray(candidate());
-      expect(action.checks, 0);
-      final expected = action.answer as UpdateAvailable;
-      action.answer = candidate(build: 2026111903);
-      await action.updateFromTray(expected);
-      expect(action.checks, 1);
-      expect(calls, isEmpty);
-      expect(exit.exits, 0);
-      expect(
-        container.read(availableUpdateStateProvider)!.versionLabel,
-        '1.0.0+2026111903',
+      prepareCode = 'rejected';
+      final operation = action.updateFromTray(action.answer as UpdateAvailable);
+      await settleUntil(
+        tester,
+        () => container.read(updateFlowStateProvider) is UpdateFlowFailed,
       );
+      await operation;
+      await tester.pumpAndSettle();
+      expect(find.text('更新失败'), findsOneWidget);
+      expect(container.read(updateInstallBusyProvider), isFalse);
+      final failed = container.read(updateFlowStateProvider);
+      expect(
+        (failed as UpdateFlowFailed).reason,
+        UpdateFailureReason.verification,
+      );
+      prepareCode = 'ok';
+      final retry = action.retryUpdate();
+      await settleUntil(tester, () => exit.exits == 1);
+      await retry;
+      expect(calls, [
+        'prepare',
+        'cleanup',
+        'prepare',
+        'stop',
+        'install',
+        'relaunch',
+      ]);
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('cancel from the tray stops the download and clears the row', (
+      tester,
+    ) async {
+      await pump(tester);
+      final hold = Completer<void>();
+      request.releaseDio.httpClientAdapter = _HeldAdapter(
+        utf8.encode('test archive'),
+        hold,
+      );
+      final operation = action.updateFromTray(action.answer as UpdateAvailable);
+      await settleUntil(
+        tester,
+        () => container.read(updateFlowStateProvider) is UpdateFlowRunning,
+      );
+      await tester.runAsync(action.cancelUpdate);
+      hold.complete();
+      await settleUntil(
+        tester,
+        () => !container.read(updateInstallBusyProvider),
+      );
+      await operation;
+      expect(container.read(updateFlowStateProvider), isNull);
+      expect(container.read(updateDownloadStateProvider), isNull);
+      expect(calls, ['cleanup']);
+      expect(find.text('更新失败'), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
     });
   }, skip: !Platform.isMacOS);
 }

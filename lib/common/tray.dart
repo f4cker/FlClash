@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/tray_menu.dart';
@@ -24,6 +25,7 @@ import 'provider_reader.dart';
 import 'string.dart';
 import 'system.dart';
 import 'tray_icon.dart';
+import 'update_flow.dart';
 import 'window.dart';
 
 class AppTray implements TrayPort {
@@ -290,26 +292,80 @@ class AppTray implements TrayPort {
         detail: shortcut(HotAction.copyEnv),
         onSelected: systemAction.copyProxyEnv,
       ),
-      if (isMacOS)
-        if (read(availableUpdateStateProvider) case final available?)
-          TrayMenuAction(
-            label: switch (read(updateDownloadStateProvider)) {
-              UpdateDownloading() => appLocalizations.downloadingUpdate,
-              UpdateReady() when read(updateInstallBusyProvider) =>
-                appLocalizations.macUpdateInstalling,
-              _ when read(updateInstallBusyProvider) =>
-                appLocalizations.trayCoreProcessing,
-              _ => appLocalizations.updateImmediately,
-            },
-            detail: versionLabelParts(available.versionLabel).version,
-            enabled:
-                !read(updateInstallBusyProvider) &&
-                read(updateDownloadStateProvider) is! UpdateDownloading,
-            onSelected: () => _observe(commonAction.updateFromTray(available)),
-          ),
+      if (isMacOS) ..._buildUpdateItems(read: read, commonAction: commonAction),
       const TrayMenuSeparator(),
       exitItem,
     ];
+  }
+
+  /// While an update runs, its step leads and 取消更新 follows until the
+  /// install is committed; a failure offers 重试 and the download page.
+  List<TrayMenuItem> _buildUpdateItems({
+    required ProviderReader read,
+    required CommonAction commonAction,
+  }) {
+    final appLocalizations = currentAppLocalizations;
+    switch (read(updateFlowStateProvider)) {
+      case final UpdateFlowRunning running:
+        return [
+          TrayMenuAction.status(
+            statusKey: 'update',
+            label: updateStepLabel(running, appLocalizations),
+          ),
+          if (running.notice case final notice?)
+            TrayMenuAction.status(statusKey: 'update-notice', label: notice),
+          if (running.cancellable && !read(updateInstallCommittedProvider))
+            TrayMenuAction(
+              label: appLocalizations.updateCancel,
+              detail: versionLabelParts(running.version).version,
+              keepsMenuOpen: true,
+              onSelected: () => _observe(commonAction.cancelUpdate()),
+            ),
+        ];
+      case final UpdateFlowFailed failed:
+        return [
+          TrayMenuAction.status(
+            statusKey: 'update',
+            label: appLocalizations.updateFailedStatus(
+              updateFailureLabel(failed.reason, appLocalizations),
+            ),
+            accessibilityLabel: failed.message.isEmpty ? null : failed.message,
+          ),
+          if (failed.reason != UpdateFailureReason.manualInstall)
+            TrayMenuAction(
+              label: appLocalizations.retry,
+              detail: failed.version.isEmpty
+                  ? null
+                  : versionLabelParts(failed.version).version,
+              enabled: !read(updateInstallBusyProvider),
+              keepsMenuOpen: true,
+              onSelected: () => _observe(commonAction.retryUpdate()),
+            ),
+          TrayMenuAction(
+            label: appLocalizations.openDownloadPage,
+            onSelected: commonAction.openUpdateDownloadPage,
+          ),
+        ];
+      case null:
+        final available = read(availableUpdateStateProvider);
+        if (available == null) return const [];
+        final busy = read(updateInstallBusyProvider);
+        final download = read(updateDownloadStateProvider);
+        return [
+          TrayMenuAction(
+            label: switch (download) {
+              UpdateDownloading() => appLocalizations.downloadingUpdate,
+              UpdateReady() when busy => appLocalizations.macUpdateInstalling,
+              _ when busy => appLocalizations.trayCoreProcessing,
+              _ => appLocalizations.updateImmediately,
+            },
+            detail: versionLabelParts(available.versionLabel).version,
+            enabled: !busy && download is! UpdateDownloading,
+            keepsMenuOpen: true,
+            onSelected: () => _observe(commonAction.updateFromTray(available)),
+          ),
+        ];
+    }
   }
 
   String? _shortcut(TrayState trayState, HotAction action) {
@@ -827,3 +883,37 @@ TrayDot? mitmTrayDot(MitmIndicator? indicator) => switch (indicator?.kind) {
     breathing: false,
   ),
 };
+
+/// The update's step as the tray's status row reads it.
+String updateStepLabel(UpdateFlowRunning flow, AppLocalizations l10n) =>
+    switch (flow.step) {
+      UpdateStep.checking => l10n.updateStepChecking,
+      UpdateStep.downloading =>
+        l10n
+            .updateStepDownloading(
+              [
+                if (flow.percent case final percent?) '$percent%',
+                if (flow.received > 0 || flow.total > 0)
+                  updateProgressSizes(flow.received, flow.total),
+                if (flow.bytesPerSecond > 0) updateRate(flow.bytesPerSecond),
+              ].join(' · '),
+            )
+            .trim(),
+      UpdateStep.verifying => l10n.updateStepVerifying,
+      UpdateStep.preparing => l10n.updateStepPreparing,
+      UpdateStep.stoppingCore => l10n.updateStepStoppingCore,
+      UpdateStep.installing => l10n.updateStepInstalling,
+      UpdateStep.relaunching => l10n.updateStepRelaunching,
+    };
+
+String updateFailureLabel(UpdateFailureReason reason, AppLocalizations l10n) =>
+    switch (reason) {
+      UpdateFailureReason.network => l10n.updateFailureNetwork,
+      UpdateFailureReason.verification => l10n.updateFailureVerification,
+      UpdateFailureReason.install => l10n.updateFailureInstall,
+      UpdateFailureReason.coreStop => l10n.updateFailureCoreStop,
+      UpdateFailureReason.withdrawn => l10n.updateFailureWithdrawn,
+      UpdateFailureReason.unavailable => l10n.updateFailureUnavailable,
+      UpdateFailureReason.manualInstall => l10n.updateFailureManualInstall,
+      UpdateFailureReason.other => l10n.updateFailureOther,
+    };

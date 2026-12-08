@@ -9355,6 +9355,74 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trayCoreProcessing => 'Обработка';
 
   @override
+  String get updateStepChecking => 'Проверка последней версии…';
+
+  @override
+  String updateStepDownloading(String progress) {
+    return 'Загрузка $progress';
+  }
+
+  @override
+  String get updateStepVerifying => 'Проверка файла…';
+
+  @override
+  String get updateStepPreparing => 'Подготовка к установке…';
+
+  @override
+  String get updateStepStoppingCore => 'Остановка ядра…';
+
+  @override
+  String get updateStepInstalling => 'Установка…';
+
+  @override
+  String get updateStepRelaunching => 'Скоро перезапуск';
+
+  @override
+  String get updateCancel => 'Отменить обновление';
+
+  @override
+  String updateFailedStatus(String reason) {
+    return 'Не удалось обновить: $reason';
+  }
+
+  @override
+  String get updateFailureNetwork => 'нет соединения';
+
+  @override
+  String get updateFailureVerification => 'файл не прошёл проверку';
+
+  @override
+  String get updateFailureInstall => 'установка не завершена';
+
+  @override
+  String get updateFailureCoreStop => 'не удалось остановить ядро';
+
+  @override
+  String get updateFailureWithdrawn => 'выпуск отозван';
+
+  @override
+  String get updateFailureUnavailable => 'нечего устанавливать';
+
+  @override
+  String get updateFailureManualInstall => 'нужна ручная установка';
+
+  @override
+  String get updateFailureOther => 'произошла ошибка';
+
+  @override
+  String get openDownloadPage => 'Открыть страницу загрузки';
+
+  @override
+  String updateSwitchedToNewer(String version) {
+    return 'Выбрана более новая $version';
+  }
+
+  @override
+  String updateWithdrawnMessage(String version) {
+    return '$version больше не предлагается, Flash остаётся на текущей версии.';
+  }
+
+  @override
   String trayUpdateAvailable(Object version) {
     return 'Доступно обновление: $version';
   }
