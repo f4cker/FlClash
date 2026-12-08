@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/log"
 )
 
@@ -79,6 +80,10 @@ var lastNetwork struct {
 
 var networkChangeMu sync.Mutex
 
+// Failures seen on another network, or before a long sleep, say nothing
+// about the nodes now.
+var resetNodeHealth = outboundgroup.ResetHealth
+
 func observeNetwork() (moved bool) {
 	lastNetwork.Lock()
 	defer lastNetwork.Unlock()
@@ -102,9 +107,11 @@ func handleNetworkChanged(params NetworkChangedParams) {
 	case observeNetwork():
 		log.Infoln("[Network] primary network moved, resetting connections and outbounds")
 		handleResetNetwork()
+		resetNodeHealth()
 	case params.transportsStale():
 		log.Infoln("[Network] woke after %dms on the same network, resetting outbounds", params.SleptMs)
 		resetOutbounds()
+		resetNodeHealth()
 		forgetNetwork()
 	default:
 		forgetNetwork()

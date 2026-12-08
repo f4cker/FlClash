@@ -144,6 +144,39 @@ func TestWakeOnTheSameNetworkResetsTransportsOnlyAfterALongSleep(t *testing.T) {
 	}
 }
 
+func TestNodeHealthIsForgottenOnlyWhenTheNetworkMovesOrAfterALongSleep(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		next   networkIdentity
+		params NetworkChangedParams
+		resets int
+	}{
+		{"same network", homeWifi, NetworkChangedParams{}, 0},
+		{"offline", networkIdentity{}, NetworkChangedParams{}, 0},
+		{"short nap", homeWifi, NetworkChangedParams{Wake: true, SleptMs: 5_000}, 0},
+		{"new network", ipv4Network("en5", "172.20.10.2", "172.20.10.1"), NetworkChangedParams{}, 1},
+		{"long sleep", homeWifi, NetworkChangedParams{Wake: true, SleptMs: 30_000}, 1},
+		{"unknown sleep", homeWifi, NetworkChangedParams{Wake: true}, 1},
+		{"long sleep onto a new network", ipv4Network("en0", "10.0.0.7", "10.0.0.1"), NetworkChangedParams{Wake: true, SleptMs: 30 * 60_000}, 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			newNetworkFixture(t)
+			current := stubNetwork(t, homeWifi)
+			*current = test.next
+			resets := 0
+			previous := resetNodeHealth
+			resetNodeHealth = func() { resets++ }
+			t.Cleanup(func() { resetNodeHealth = previous })
+
+			handleNetworkChanged(test.params)
+
+			if resets != test.resets {
+				t.Errorf("node health resets = %d, want %d", resets, test.resets)
+			}
+		})
+	}
+}
+
 func TestNetworkChangedMethodTakesAWakeOrNothing(t *testing.T) {
 	for arguments, wantResets := range map[string]int{``: 0, `null`: 0, `{}`: 0, `{"wake":true,"slept-ms":1800000}`: 1} {
 		t.Run(arguments, func(t *testing.T) {
