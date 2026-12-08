@@ -294,22 +294,73 @@ void main() {
   ) async {
     await pumpRules(tester);
 
-    expect(
-      find.text('Profile “Airport A” · 4 rules, in the order they apply'),
-      findsOneWidget,
-    );
+    expect(find.text('Rules · Airport A'), findsOneWidget);
+    expect(find.text('4 rules, in the order they apply'), findsOneWidget);
     expect(find.text('DOMAIN-SUFFIX,github.com'), findsOneWidget);
     expect(find.text('RULE-SET,YouTube'), findsOneWidget);
     expect(find.text('MATCH'), findsOneWidget);
-    // Badges and chips both name the sources, and which one each is.
-    expect(find.text('Added rule · Airport A'), findsNWidgets(2));
+    // Badges and chips both name the sources the rule text cannot show.
+    expect(find.text('Added rule'), findsNWidgets(2));
     expect(find.text('Extension script · Enhance'), findsNWidgets(2));
-    expect(find.text('Subscription · Airport A'), findsNWidgets(2));
-    expect(find.text('Rule set · YouTube'), findsOneWidget);
+    // The title names the profile, and the row text the rule set.
+    expect(find.text('Subscription'), findsOneWidget);
+    expect(find.textContaining('Airport A'), findsOneWidget);
+    expect(find.text('Rule set · YouTube'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(RuleRow),
+        matching: find.textContaining('Subscription'),
+      ),
+      findsNothing,
+    );
     expect(find.textContaining('86 · updated'), findsOneWidget);
     expect(find.text('→ Japan 03'), findsOneWidget);
     // The Core's list was matched to the build, so the sources bind to it.
     expect(container.read(appliedRuleSourcesStateProvider).epoch, 3);
+
+    await teardown(tester);
+  });
+
+  testWidgets('a module rule keeps its badge, a rule set its count', (
+    tester,
+  ) async {
+    container
+        .read(appliedRuleSourcesStateProvider.notifier)
+        .applied(profile.id, [
+          ..._sources.take(2),
+          const RuleSource(
+            kind: RuleSourceKind.mitm,
+            name: 'Zhihu Clean',
+            moduleId: 1,
+            text: 'DOMAIN-KEYWORD,youtube,Proxy',
+          ),
+          const RuleSource(kind: RuleSourceKind.custom, text: 'MATCH,Proxy'),
+        ]);
+    await pumpRules(tester);
+
+    Finder inRow(String text) =>
+        find.descendant(of: find.byType(RuleRow), matching: find.text(text));
+    expect(inRow('Module · Zhihu Clean'), findsOneWidget);
+    expect(inRow('Added rule'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(RuleRow),
+        matching: find.textContaining('Profile rule'),
+      ),
+      findsNothing,
+    );
+    expect(inRow('Rule set · YouTube'), findsNothing);
+    expect(find.textContaining('86 · updated'), findsOneWidget);
+
+    await teardown(tester);
+  });
+
+  testWidgets('with no profile the title names none', (tester) async {
+    container.read(currentProfileIdProvider.notifier).value = null;
+    await pumpRules(tester);
+
+    expect(find.text('Rules'), findsOneWidget);
+    expect(find.textContaining('Rules ·'), findsNothing);
 
     await teardown(tester);
   });
@@ -349,7 +400,7 @@ void main() {
   testWidgets('a source chip keeps only that source', (tester) async {
     await pumpRules(tester);
 
-    await tester.tap(find.text('Added rule · Airport A').first);
+    await tester.tap(find.text('Added rule').first);
     await tester.pump();
 
     expect(find.text('DOMAIN-SUFFIX,github.com'), findsOneWidget);
@@ -387,7 +438,8 @@ void main() {
     expect(find.text('Japan 03'), findsOneWidget);
     expect(find.text('Rule #2 matches first'), findsOneWidget);
     expect(find.text('DOMAIN-SUFFIX,youtube.com'), findsWidgets);
-    expect(find.text('Profile “Airport A”'), findsOneWidget);
+    expect(find.text('Rules · Airport A'), findsOneWidget);
+    expect(find.byKey(RulesView.subtitleKey), findsNothing);
     // What was asked, and that it may resolve, sits above the card.
     final info = tester.getRect(find.byKey(RulesView.infoKey));
     expect(

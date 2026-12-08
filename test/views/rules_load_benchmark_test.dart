@@ -125,7 +125,7 @@ void main() {
       expect(find.textContaining('host3.example.com'), findsOneWidget);
 
       final rebuilds = <int>[];
-      for (final chip in ['Subscription · Big', 'All']) {
+      for (final chip in ['Subscription', 'All']) {
         await tester.tap(find.text(chip).first);
         final watch = Stopwatch()..start();
         await tester.pump();
