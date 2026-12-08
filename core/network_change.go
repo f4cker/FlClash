@@ -24,8 +24,7 @@ func (p NetworkChangedParams) transportsStale() bool {
 	return p.Wake && (p.SleptMs <= 0 || time.Duration(p.SleptMs)*time.Millisecond >= wakeResetAfter)
 }
 
-// The host reports DHCP renewals and Wi-Fi flaps too; only a new primary
-// interface or address strands the connections made on the old one.
+// DHCP renewals and Wi-Fi flaps keep this; only a real move strands connections.
 type familyIdentity struct {
 	iface      string
 	addrs      string
@@ -43,8 +42,7 @@ func (seen familyIdentity) movedTo(now familyIdentity) bool {
 	return !arpPending && seen.gatewayMAC != now.gatewayMAC
 }
 
-// A dual-stack network often brings one family back before the other, so
-// only a family seen in both readings can tell that the network moved.
+// Dual-stack families return at different times; compare only those in both.
 type networkIdentity struct {
 	v4 familyIdentity
 	v6 familyIdentity
@@ -80,8 +78,6 @@ var lastNetwork struct {
 
 var networkChangeMu sync.Mutex
 
-// Failures seen on another network, or before a long sleep, say nothing
-// about the nodes now.
 var resetNodeHealth = outboundgroup.ResetHealth
 
 func observeNetwork() (moved bool) {
