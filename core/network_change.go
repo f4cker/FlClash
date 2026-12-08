@@ -26,8 +26,18 @@ func (p NetworkChangedParams) transportsStale() bool {
 // The host reports DHCP renewals and Wi-Fi flaps too; only a new primary
 // interface or address strands the connections made on the old one.
 type networkIdentity struct {
-	iface string
-	addrs string
+	iface      string
+	addrs      string
+	gateway    string
+	gatewayMAC string
+}
+
+func (seen networkIdentity) movedTo(now networkIdentity) bool {
+	if seen.iface != now.iface || seen.addrs != now.addrs || seen.gateway != now.gateway {
+		return true
+	}
+	arpPending := seen.gatewayMAC == "" || now.gatewayMAC == ""
+	return !arpPending && seen.gatewayMAC != now.gatewayMAC
 }
 
 var readNetworkIdentity = currentNetworkIdentity
@@ -38,20 +48,27 @@ var lastNetwork struct {
 	seen  networkIdentity
 }
 
+var networkChangeMu sync.Mutex
+
 func observeNetwork() (moved bool) {
+	lastNetwork.Lock()
+	defer lastNetwork.Unlock()
 	now, ok := readNetworkIdentity()
 	// Offline is no network: a Wi-Fi that drops and returns keeps everything.
 	if !ok || now.addrs == "" {
 		return false
 	}
-	lastNetwork.Lock()
-	defer lastNetwork.Unlock()
-	moved = lastNetwork.known && now != lastNetwork.seen
+	moved = lastNetwork.known && lastNetwork.seen.movedTo(now)
+	if !moved && now.gatewayMAC == "" {
+		now.gatewayMAC = lastNetwork.seen.gatewayMAC
+	}
 	lastNetwork.seen, lastNetwork.known = now, true
 	return moved
 }
 
 func handleNetworkChanged(params NetworkChangedParams) {
+	networkChangeMu.Lock()
+	defer networkChangeMu.Unlock()
 	switch {
 	case observeNetwork():
 		log.Infoln("[Network] primary network moved, resetting connections and outbounds")
@@ -75,41 +92,14 @@ func identityOf(name string, addrs []net.Addr) networkIdentity {
 		if ip := prefix.IP.To4(); ip != nil {
 			v4 = append(v4, ip.String())
 		} else if prefix.IP.IsGlobalUnicast() {
-			v6 = append(v6, prefix.IP.String())
+			// The prefix, as macOS rotates its temporary addresses within it.
+			v6 = append(v6, (&net.IPNet{IP: prefix.IP.Mask(prefix.Mask), Mask: prefix.Mask}).String())
 		}
 	}
 	picked := v4
 	if len(picked) == 0 {
-		picked = v6
+		picked = slices.Compact(slices.Sorted(slices.Values(v6)))
 	}
 	slices.Sort(picked)
 	return networkIdentity{iface: name, addrs: strings.Join(picked, ",")}
-}
-
-func isTunnelInterface(name string) bool {
-	for _, prefix := range []string{"utun", "tun", "ipsec", "wg", "tailscale"} {
-		if strings.HasPrefix(name, prefix) {
-			return true
-		}
-	}
-	return false
-}
-
-func addressSetIdentity() (networkIdentity, bool) {
-	ifaces, err := net.Interfaces()
-	if err != nil {
-		return networkIdentity{}, false
-	}
-	var all []net.Addr
-	for _, ifc := range ifaces {
-		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&(net.FlagLoopback|net.FlagPointToPoint) != 0 || isTunnelInterface(ifc.Name) {
-			continue
-		}
-		addrs, err := ifc.Addrs()
-		if err != nil {
-			continue
-		}
-		all = append(all, addrs...)
-	}
-	return identityOf("", all), true
 }

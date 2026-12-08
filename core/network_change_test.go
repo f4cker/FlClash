@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/outbound"
@@ -56,7 +58,7 @@ func (f networkFixture) open() bool {
 	return statistic.DefaultManager.Get(f.track.ID()) != nil
 }
 
-var homeWifi = networkIdentity{iface: "en0", addrs: "192.168.1.20"}
+var homeWifi = networkIdentity{iface: "en0", addrs: "192.168.1.20", gateway: "192.168.1.1", gatewayMAC: "58:d8:12:04:ec:60"}
 
 func TestNetworkChangeOnTheSameNetworkKeepsConnectionsAndTransports(t *testing.T) {
 	fixture := newNetworkFixture(t)
@@ -169,7 +171,90 @@ func TestIdentityKeepsIPv4AndIgnoresLinkLocal(t *testing.T) {
 	if want := (networkIdentity{iface: "en0", addrs: "10.0.0.2,192.168.1.20"}); got != want {
 		t.Errorf("identity = %+v, want %+v", got, want)
 	}
-	if got := identityOf("en0", []net.Addr{addr("fe80::1/64"), addr("2001:db8::5/64")}); got.addrs != "2001:db8::5" {
-		t.Errorf("IPv6-only identity = %+v, want its global address", got)
+	v6 := identityOf("en0", []net.Addr{addr("fe80::1/64"), addr("2001:db8::5/64"), addr("2001:db8::77/64")})
+	if v6.addrs != "2001:db8::/64" {
+		t.Errorf("IPv6-only identity = %+v, want its prefix, which temporary addresses keep", v6)
+	}
+}
+
+func TestTheSameAddressBehindAnotherRouterIsANewNetwork(t *testing.T) {
+	otherHotspot := homeWifi
+	otherHotspot.gatewayMAC = "aa:bb:cc:dd:ee:ff"
+	otherRouter := homeWifi
+	otherRouter.gateway = "192.168.1.254"
+	arpPending := homeWifi
+	arpPending.gatewayMAC = ""
+
+	for _, test := range []struct {
+		name  string
+		steps []networkIdentity
+		want  []bool
+	}{
+		{"another router address", []networkIdentity{otherRouter}, []bool{true}},
+		{"another router MAC", []networkIdentity{otherHotspot}, []bool{true}},
+		{"ARP entry not back yet", []networkIdentity{arpPending, homeWifi}, []bool{false, false}},
+		{"ARP entry back on another router", []networkIdentity{arpPending, otherHotspot}, []bool{false, true}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			current := stubNetwork(t, homeWifi)
+			for i, step := range test.steps {
+				*current = step
+				if got := observeNetwork(); got != test.want[i] {
+					t.Errorf("step %d: moved = %v, want %v", i, got, test.want[i])
+				}
+			}
+		})
+	}
+}
+
+func TestNetworkReadsAreSerialized(t *testing.T) {
+	stubNetwork(t, homeWifi)
+	var mu sync.Mutex
+	reads := 0
+	release := make(chan struct{})
+	readNetworkIdentity = func() (networkIdentity, bool) {
+		mu.Lock()
+		reads++
+		first := reads == 1
+		mu.Unlock()
+		if first {
+			<-release
+			return homeWifi, true
+		}
+		return networkIdentity{iface: "en5", addrs: "172.20.10.2", gateway: "172.20.10.1"}, true
+	}
+
+	var wg sync.WaitGroup
+	results := make([]bool, 2)
+	wg.Add(1)
+	go func() { defer wg.Done(); results[0] = observeNetwork() }()
+	for {
+		mu.Lock()
+		started := reads == 1
+		mu.Unlock()
+		if started {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	wg.Add(1)
+	go func() { defer wg.Done(); results[1] = observeNetwork() }()
+	time.Sleep(50 * time.Millisecond)
+	mu.Lock()
+	overlapped := reads > 1
+	mu.Unlock()
+	close(release)
+	wg.Wait()
+
+	if overlapped {
+		t.Fatal("a second read ran while the first was still in flight")
+	}
+	if results[0] || !results[1] {
+		t.Errorf("moved = %v, want the older read first and the newer one as the move", results)
+	}
+	lastNetwork.Lock()
+	defer lastNetwork.Unlock()
+	if lastNetwork.seen.iface != "en5" {
+		t.Errorf("baseline = %+v, want the newest network", lastNetwork.seen)
 	}
 }
