@@ -297,6 +297,8 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	tailscaleManagedStateMethod:  withFallible(handleTailscaleManagedState),
 	tailscaleRuntimeRulesMethod:  withFallible(handleTailscaleRuntimeRules),
 	tailscaleExitMethod:          withFallible(handleTailscaleExit),
+	tailscalePingMethod:          withFallible(handleTailscalePing),
+	tailscaleSuggestExitMethod:   withFallible(handleTailscaleSuggestExitNode),
 }
 
 func watchRouteHandler(call *MethodCall) (any, error) {

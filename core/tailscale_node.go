@@ -233,6 +233,7 @@ func closeTailscaleUpTo(mark uint64) {
 			_ = t.Close()
 			finishTailscaleReapply(t)
 			forgetTailscaleManaged(t)
+			forgetTailscaleHealth(t)
 		}
 	}
 }
@@ -310,26 +311,28 @@ func lockTailscaleNode(t *outbound.Tailscale) func() {
 }
 
 type TailscaleNode struct {
-	ProfileID    int64                    `json:"profile-id"`
-	Name         string                   `json:"name"`
-	ManagedID    string                   `json:"managed-id,omitempty"`
-	Attached     bool                     `json:"attached"`
-	Account      *TailscaleAccount        `json:"account,omitempty"`
-	Generation   uint64                   `json:"generation"`
-	ControlURL   string                   `json:"control-url"`
-	Hostname     string                   `json:"hostname"`
-	StateDirMode string                   `json:"state-dir-mode"`
-	Started      bool                     `json:"started"`
-	BackendState string                   `json:"backend-state"`
-	LoggedOut    bool                     `json:"logged-out"`
-	HasIdentity  bool                     `json:"has-identity"`
-	AuthKey      bool                     `json:"auth-key"`
-	Ephemeral    bool                     `json:"ephemeral"`
-	Overridable  bool                     `json:"overridable"`
-	StartError   *MethodError             `json:"start-error,omitempty"`
-	Settings     TailscaleSettings        `json:"settings"`
-	Warnings     []string                 `json:"warnings"`
-	Legacy       *TailscaleLegacyIdentity `json:"legacy,omitempty"`
+	ProfileID      int64                    `json:"profile-id"`
+	Name           string                   `json:"name"`
+	ManagedID      string                   `json:"managed-id,omitempty"`
+	Attached       bool                     `json:"attached"`
+	Account        *TailscaleAccount        `json:"account,omitempty"`
+	Generation     uint64                   `json:"generation"`
+	ControlURL     string                   `json:"control-url"`
+	Hostname       string                   `json:"hostname"`
+	StateDirMode   string                   `json:"state-dir-mode"`
+	Started        bool                     `json:"started"`
+	BackendState   string                   `json:"backend-state"`
+	LoggedOut      bool                     `json:"logged-out"`
+	HasIdentity    bool                     `json:"has-identity"`
+	AuthKey        bool                     `json:"auth-key"`
+	Ephemeral      bool                     `json:"ephemeral"`
+	Overridable    bool                     `json:"overridable"`
+	StartError     *MethodError             `json:"start-error,omitempty"`
+	Settings       TailscaleSettings        `json:"settings"`
+	Warnings       []string                 `json:"warnings"`
+	Legacy         *TailscaleLegacyIdentity `json:"legacy,omitempty"`
+	HealthKnown    bool                     `json:"health-known"`
+	HealthWarnings []TailscaleHealthWarning `json:"health-warnings"`
 }
 
 func describeTailscale(t *outbound.Tailscale, nodes []*outbound.Tailscale) TailscaleNode {
@@ -362,6 +365,12 @@ func describeTailscale(t *outbound.Tailscale, nodes []*outbound.Tailscale) Tails
 		StartError:   tailscaleStartError(t.LastStartError()),
 		Settings:     tailscaleNodeSettings(t, overridable),
 		Warnings:     []string{},
+	}
+	state := t.Health()
+	node.HealthKnown = state != nil && node.Started
+	node.HealthWarnings = []TailscaleHealthWarning{}
+	if node.HealthKnown {
+		node.HealthWarnings = tailscaleHealthWarnings(state)
 	}
 	if ref.managed() {
 		if managed, ok := tailscaleManagedSetupOf(ref.managedKey); ok {
@@ -416,6 +425,16 @@ type TailscalePeer struct {
 	ShareeNode     bool       `json:"sharee-node"`
 	Expired        bool       `json:"expired"`
 	KeyExpiry      *time.Time `json:"key-expiry,omitempty"`
+	Path           string     `json:"path,omitempty"`
+	CurAddr        string     `json:"cur-addr,omitempty"`
+	// The peer's home relay region, not evidence that it is relayed.
+	Relay         string     `json:"relay,omitempty"`
+	PeerRelay     string     `json:"peer-relay,omitempty"`
+	Active        bool       `json:"active"`
+	RxBytes       int64      `json:"rx-bytes"`
+	TxBytes       int64      `json:"tx-bytes"`
+	LastHandshake *time.Time `json:"last-handshake,omitempty"`
+	LastSeen      *time.Time `json:"last-seen,omitempty"`
 }
 
 type TailscaleTailnet struct {
@@ -442,6 +461,7 @@ type TailscaleStatus struct {
 	Peers        []TailscalePeer          `json:"peers"`
 	Prefs        *TailscalePrefs          `json:"prefs,omitempty"`
 	Health       []string                 `json:"health"`
+	AutoExit     *TailscaleAutoExit       `json:"auto-exit,omitempty"`
 }
 
 // Reads only: a node that has not started stays that way.
@@ -475,6 +495,7 @@ func handleTailscaleStatus(params TailscaleNodeParams) (*TailscaleStatus, error)
 	status.Health = append(status.Health, st.Health...)
 	if st.Self != nil {
 		self := tailscalePeer(st.Self)
+		self.Path = ""
 		status.Self = &self
 	}
 	if st.CurrentTailnet != nil {
@@ -498,6 +519,7 @@ func handleTailscaleStatus(params TailscaleNodeParams) (*TailscaleStatus, error)
 	sort.Slice(status.Peers, func(i, j int) bool { return status.Peers[i].ID < status.Peers[j].ID })
 	if prefs, err := lc.GetPrefs(ctx); err == nil {
 		status.Prefs = tailscalePrefsOf(prefs, st)
+		status.AutoExit = tailscaleAutoExitOf(prefs, st)
 	}
 	return status, nil
 }
@@ -526,6 +548,17 @@ func tailscalePeer(peer *ipnstate.PeerStatus) TailscalePeer {
 		ShareeNode:     peer.ShareeNode,
 		Expired:        peer.Expired,
 		KeyExpiry:      peer.KeyExpiry,
+		Path:           tailscalePathOf(peer),
+		CurAddr:        peer.CurAddr,
+		Relay:          peer.Relay,
+		PeerRelay:      peer.PeerRelay,
+		Active:         peer.Active,
+		RxBytes:        peer.RxBytes,
+		TxBytes:        peer.TxBytes,
+		LastHandshake:  optionalTime(peer.LastHandshake),
+	}
+	if !peer.Online {
+		result.LastSeen = optionalTime(peer.LastSeen)
 	}
 	if peer.AltSharerUserID != 0 {
 		result.AltSharerUser = strconv.FormatInt(int64(peer.AltSharerUserID), 10)

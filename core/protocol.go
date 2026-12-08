@@ -115,6 +115,8 @@ const (
 	tailscaleManagedStateMethod  CoreMethod = "tailscale.managedState"
 	tailscaleRuntimeRulesMethod  CoreMethod = "tailscale.runtimeRules"
 	tailscaleExitMethod          CoreMethod = "tailscale.exit"
+	tailscalePingMethod          CoreMethod = "tailscale.ping"
+	tailscaleSuggestExitMethod   CoreMethod = "tailscale.suggestExitNode"
 
 	// The envelope of a batch of events, which the Core sends and never receives.
 	messageMethod CoreMethod = "message"
@@ -240,6 +242,13 @@ type TailscalePrefsParams struct {
 	ExitNode     *string `json:"exit-node,omitempty"`
 	ExitLabel    *string `json:"exit-label,omitempty"`
 	AcceptRoutes *bool   `json:"accept-routes,omitempty"`
+}
+
+type TailscalePingParams struct {
+	Name       string `json:"name"`
+	ManagedID  string `json:"managed-id,omitempty"`
+	Generation uint64 `json:"generation"`
+	PeerID     string `json:"peer-id"`
 }
 
 type TailscaleRoutesParams struct {
