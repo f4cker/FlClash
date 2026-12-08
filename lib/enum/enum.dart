@@ -625,7 +625,6 @@ enum FunctionTag {
   coreErrorNotifier,
   dialerLoopNotifier,
   reloadPackages,
-  networkChange,
 }
 
 enum DashboardWidget {

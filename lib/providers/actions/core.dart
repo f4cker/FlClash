@@ -99,12 +99,12 @@ class CoreAction extends _$CoreAction {
     await _core.closeConnections();
   }
 
-  Future<void> reportNetworkChange() async {
+  Future<void> reportNetworkChange({bool wake = false, Duration? slept}) async {
     if (ref.read(coreStatusProvider) != CoreStatus.connected) {
       return;
     }
     try {
-      await _core.reportNetworkChange();
+      await _core.reportNetworkChange(wake: wake, slept: slept);
     } catch (error) {
       commonPrint.log(
         'reportNetworkChange error: $error',
