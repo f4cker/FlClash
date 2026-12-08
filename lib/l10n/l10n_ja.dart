@@ -9943,6 +9943,44 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String tsPingingOf(Object device) {
+    return '$device の遅延を測定中';
+  }
+
+  @override
+  String get tsPingQueued => '待機中。クリックで取り消し';
+
+  @override
+  String tsPingCancelOf(Object device) {
+    return '$device の待機中の遅延測定を取り消す';
+  }
+
+  @override
+  String tsPathRelayRegion(Object region) {
+    return 'リレー経由 $region';
+  }
+
+  @override
+  String tsPingAge(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsPingAgeSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分前に測定',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String tsHealthMore(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

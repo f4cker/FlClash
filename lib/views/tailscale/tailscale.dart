@@ -1061,7 +1061,6 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
                   onRefresh: () => _refresh(node),
                   pingOf: (peer) => pings.of(node, peer.id),
                   onPing: (peer) => _action.ping(node, peer),
-                  pingBusy: pings.owns(node) && pings.busy,
                   onCopy: _copy,
                   onCopyName: (name) =>
                       _copy(name, message: currentAppLocalizations.copySuccess),

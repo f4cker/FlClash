@@ -4432,6 +4432,52 @@
       }
     }
   },
+  "tsPingingOf": "Measuring the latency of {device}",
+  "@tsPingingOf": {
+    "placeholders": {
+      "device": {
+        "type": "Object"
+      }
+    }
+  },
+  "tsPingQueued": "Waiting. Click to cancel.",
+  "@tsPingQueued": {
+    "description": "Tooltip of a device waiting for its latency test; clicking cancels the wait."
+  },
+  "tsPingCancelOf": "Cancel the waiting latency test of {device}",
+  "@tsPingCancelOf": {
+    "placeholders": {
+      "device": {
+        "type": "Object"
+      }
+    }
+  },
+  "tsPathRelayRegion": "Relayed via {region}",
+  "@tsPathRelayRegion": {
+    "description": "The path through a relay server, with the region code the test went through, such as sin.",
+    "placeholders": {
+      "region": {
+        "type": "Object"
+      }
+    }
+  },
+  "tsPingAge": "{minutes, plural, =1{1 min ago} other{{minutes} min ago}}",
+  "@tsPingAge": {
+    "description": "Shown after a latency measured more than five minutes ago.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "tsPingAgeSpoken": "{minutes, plural, =1{measured 1 minute ago} other{measured {minutes} minutes ago}}",
+  "@tsPingAgeSpoken": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "tsHealthMore": "{count, plural, other{{count} more}}",
   "@tsHealthMore": {
     "placeholders": {

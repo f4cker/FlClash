@@ -505,6 +505,17 @@ TailscalePath? tailscalePathOf(
           : null);
 }
 
+/// Whole minutes since a result older than [tailscalePingPathFor], which
+/// the row then shows beside it; null while it is recent.
+int? tailscalePingAgeOf(TailscalePingResult? result, {DateTime? now}) {
+  final at = result?.at;
+  if (at == null) {
+    return null;
+  }
+  final age = (now ?? DateTime.now()).difference(at);
+  return age < tailscalePingPathFor ? null : age.inMinutes;
+}
+
 bool tailscaleAcceptsRoutes(TailscaleNode node, TailscaleStatus? status) =>
     status?.prefs?.acceptRoutes ?? node.settings.acceptRoutes.value;
 

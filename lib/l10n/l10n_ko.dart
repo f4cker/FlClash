@@ -10019,6 +10019,44 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String tsPingingOf(Object device) {
+    return '$device의 지연 시간 측정 중';
+  }
+
+  @override
+  String get tsPingQueued => '대기 중. 클릭하면 취소';
+
+  @override
+  String tsPingCancelOf(Object device) {
+    return '$device의 대기 중인 지연 시간 측정 취소';
+  }
+
+  @override
+  String tsPathRelayRegion(Object region) {
+    return '$region 릴레이 경유';
+  }
+
+  @override
+  String tsPingAge(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes분 전',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsPingAgeSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes분 전에 측정',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String tsHealthMore(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -10270,6 +10270,44 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String tsPingingOf(Object device) {
+    return 'Измеряется задержка для $device';
+  }
+
+  @override
+  String get tsPingQueued => 'В очереди. Нажмите, чтобы отменить.';
+
+  @override
+  String tsPingCancelOf(Object device) {
+    return 'Отменить ожидающее измерение задержки для $device';
+  }
+
+  @override
+  String tsPathRelayRegion(Object region) {
+    return 'Через ретранслятор $region';
+  }
+
+  @override
+  String tsPingAge(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes мин назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsPingAgeSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'измерено $minutes мин назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String tsHealthMore(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

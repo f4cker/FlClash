@@ -10288,6 +10288,44 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String tsPingingOf(Object device) {
+    return 'Midiendo la latencia de $device';
+  }
+
+  @override
+  String get tsPingQueued => 'En espera. Haz clic para cancelar.';
+
+  @override
+  String tsPingCancelOf(Object device) {
+    return 'Cancelar la prueba de latencia en espera de $device';
+  }
+
+  @override
+  String tsPathRelayRegion(Object region) {
+    return 'Retransmitido por $region';
+  }
+
+  @override
+  String tsPingAge(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'hace $minutes min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsPingAgeSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'medido hace $minutes minutos',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String tsHealthMore(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

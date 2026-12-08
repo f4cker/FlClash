@@ -4578,7 +4578,7 @@ as DateTime?,
 /// @nodoc
 mixin _$TailscalePeerPing {
 
- bool get measuring; TailscalePingResult? get result;
+ bool get measuring; bool get queued; TailscalePingResult? get result;
 /// Create a copy of TailscalePeerPing
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4590,20 +4590,20 @@ $TailscalePeerPingCopyWith<TailscalePeerPing> get copyWith => _$TailscalePeerPin
 @override
 bool operator ==(Object other) {
   final _this = this as TailscalePeerPing;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePeerPing&&(identical(other.measuring, _this.measuring) || other.measuring == _this.measuring)&&(identical(other.result, _this.result) || other.result == _this.result));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePeerPing&&(identical(other.measuring, _this.measuring) || other.measuring == _this.measuring)&&(identical(other.queued, _this.queued) || other.queued == _this.queued)&&(identical(other.result, _this.result) || other.result == _this.result));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TailscalePeerPing;
-  return Object.hash(runtimeType,_this.measuring,_this.result);
+  return Object.hash(runtimeType,_this.measuring,_this.queued,_this.result);
 }
 
 @override
 String toString() {
   final _this = this as TailscalePeerPing;
-  return 'TailscalePeerPing(measuring: ${_this.measuring}, result: ${_this.result})';
+  return 'TailscalePeerPing(measuring: ${_this.measuring}, queued: ${_this.queued}, result: ${_this.result})';
 }
 
 
@@ -4614,7 +4614,7 @@ abstract mixin class $TailscalePeerPingCopyWith<$Res>  {
   factory $TailscalePeerPingCopyWith(TailscalePeerPing value, $Res Function(TailscalePeerPing) _then) = _$TailscalePeerPingCopyWithImpl;
 @useResult
 $Res call({
- bool measuring, TailscalePingResult? result
+ bool measuring, bool queued, TailscalePingResult? result
 });
 
 
@@ -4631,9 +4631,10 @@ class _$TailscalePeerPingCopyWithImpl<$Res>
 
 /// Create a copy of TailscalePeerPing
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? measuring = null,Object? result = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? measuring = null,Object? queued = null,Object? result = freezed,}) {
   return _then(TailscalePeerPing(
 measuring: null == measuring ? _self.measuring : measuring // ignore: cast_nullable_to_non_nullable
+as bool,queued: null == queued ? _self.queued : queued // ignore: cast_nullable_to_non_nullable
 as bool,result: freezed == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as TailscalePingResult?,
   ));
@@ -4732,10 +4733,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool measuring,  TailscalePingResult? result)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool measuring,  bool queued,  TailscalePingResult? result)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TailscalePeerPing() when $default != null:
-return $default(_that.measuring,_that.result);case _:
+return $default(_that.measuring,_that.queued,_that.result);case _:
   return orElse();
 
 }
@@ -4753,10 +4754,10 @@ return $default(_that.measuring,_that.result);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool measuring,  TailscalePingResult? result)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool measuring,  bool queued,  TailscalePingResult? result)  $default,) {final _that = this;
 switch (_that) {
 case _TailscalePeerPing():
-return $default(_that.measuring,_that.result);case _:
+return $default(_that.measuring,_that.queued,_that.result);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4773,10 +4774,10 @@ return $default(_that.measuring,_that.result);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool measuring,  TailscalePingResult? result)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool measuring,  bool queued,  TailscalePingResult? result)?  $default,) {final _that = this;
 switch (_that) {
 case _TailscalePeerPing() when $default != null:
-return $default(_that.measuring,_that.result);case _:
+return $default(_that.measuring,_that.queued,_that.result);case _:
   return null;
 
 }
@@ -4788,10 +4789,11 @@ return $default(_that.measuring,_that.result);case _:
 
 
 class _TailscalePeerPing implements TailscalePeerPing {
-  const _TailscalePeerPing({this.measuring = false, this.result});
+  const _TailscalePeerPing({this.measuring = false, this.queued = false, this.result});
   
 
 @override@JsonKey() final  bool measuring;
+@override@JsonKey() final  bool queued;
 @override final  TailscalePingResult? result;
 
 /// Create a copy of TailscalePeerPing
@@ -4804,18 +4806,18 @@ _$TailscalePeerPingCopyWith<_TailscalePeerPing> get copyWith => __$TailscalePeer
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePeerPing&&(identical(other.measuring, measuring) || other.measuring == measuring)&&(identical(other.result, result) || other.result == result));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePeerPing&&(identical(other.measuring, measuring) || other.measuring == measuring)&&(identical(other.queued, queued) || other.queued == queued)&&(identical(other.result, result) || other.result == result));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,measuring,result);
+    return Object.hash(runtimeType,measuring,queued,result);
 }
 
 @override
 String toString() {
-    return 'TailscalePeerPing(measuring: $measuring, result: $result)';
+    return 'TailscalePeerPing(measuring: $measuring, queued: $queued, result: $result)';
 }
 
 
@@ -4826,7 +4828,7 @@ abstract mixin class _$TailscalePeerPingCopyWith<$Res> implements $TailscalePeer
   factory _$TailscalePeerPingCopyWith(_TailscalePeerPing value, $Res Function(_TailscalePeerPing) _then) = __$TailscalePeerPingCopyWithImpl;
 @override @useResult
 $Res call({
- bool measuring, TailscalePingResult? result
+ bool measuring, bool queued, TailscalePingResult? result
 });
 
 
@@ -4843,9 +4845,10 @@ class __$TailscalePeerPingCopyWithImpl<$Res>
 
 /// Create a copy of TailscalePeerPing
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? measuring = null,Object? result = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? measuring = null,Object? queued = null,Object? result = freezed,}) {
   return _then(_TailscalePeerPing(
 measuring: null == measuring ? _self.measuring : measuring // ignore: cast_nullable_to_non_nullable
+as bool,queued: null == queued ? _self.queued : queued // ignore: cast_nullable_to_non_nullable
 as bool,result: freezed == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as TailscalePingResult?,
   ));
@@ -4869,7 +4872,7 @@ $TailscalePingResultCopyWith<$Res>? get result {
 /// @nodoc
 mixin _$TailscalePingBoard {
 
- TailscaleNodeKey? get key; int get generation; Map<String, TailscalePeerPing> get peers;
+ TailscaleNodeKey? get key; Map<String, TailscalePeerPing> get peers; List<String> get queue;
 /// Create a copy of TailscalePingBoard
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4881,20 +4884,20 @@ $TailscalePingBoardCopyWith<TailscalePingBoard> get copyWith => _$TailscalePingB
 @override
 bool operator ==(Object other) {
   final _this = this as TailscalePingBoard;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePingBoard&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.generation, _this.generation) || other.generation == _this.generation)&&const DeepCollectionEquality().equals(other.peers, _this.peers));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePingBoard&&(identical(other.key, _this.key) || other.key == _this.key)&&const DeepCollectionEquality().equals(other.peers, _this.peers)&&const DeepCollectionEquality().equals(other.queue, _this.queue));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TailscalePingBoard;
-  return Object.hash(runtimeType,_this.key,_this.generation,const DeepCollectionEquality().hash(_this.peers));
+  return Object.hash(runtimeType,_this.key,const DeepCollectionEquality().hash(_this.peers),const DeepCollectionEquality().hash(_this.queue));
 }
 
 @override
 String toString() {
   final _this = this as TailscalePingBoard;
-  return 'TailscalePingBoard(key: ${_this.key}, generation: ${_this.generation}, peers: ${_this.peers})';
+  return 'TailscalePingBoard(key: ${_this.key}, peers: ${_this.peers}, queue: ${_this.queue})';
 }
 
 
@@ -4905,7 +4908,7 @@ abstract mixin class $TailscalePingBoardCopyWith<$Res>  {
   factory $TailscalePingBoardCopyWith(TailscalePingBoard value, $Res Function(TailscalePingBoard) _then) = _$TailscalePingBoardCopyWithImpl;
 @useResult
 $Res call({
- TailscaleNodeKey? key, int generation, Map<String, TailscalePeerPing> peers
+ TailscaleNodeKey? key, Map<String, TailscalePeerPing> peers, List<String> queue
 });
 
 
@@ -4922,12 +4925,12 @@ class _$TailscalePingBoardCopyWithImpl<$Res>
 
 /// Create a copy of TailscalePingBoard
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = freezed,Object? generation = null,Object? peers = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? key = freezed,Object? peers = null,Object? queue = null,}) {
   return _then(TailscalePingBoard(
 key: freezed == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
-as TailscaleNodeKey?,generation: null == generation ? _self.generation : generation // ignore: cast_nullable_to_non_nullable
-as int,peers: null == peers ? _self.peers : peers // ignore: cast_nullable_to_non_nullable
-as Map<String, TailscalePeerPing>,
+as TailscaleNodeKey?,peers: null == peers ? _self.peers : peers // ignore: cast_nullable_to_non_nullable
+as Map<String, TailscalePeerPing>,queue: null == queue ? _self.queue : queue // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 
@@ -5012,10 +5015,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TailscaleNodeKey? key,  int generation,  Map<String, TailscalePeerPing> peers)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TailscaleNodeKey? key,  Map<String, TailscalePeerPing> peers,  List<String> queue)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TailscalePingBoard() when $default != null:
-return $default(_that.key,_that.generation,_that.peers);case _:
+return $default(_that.key,_that.peers,_that.queue);case _:
   return orElse();
 
 }
@@ -5033,10 +5036,10 @@ return $default(_that.key,_that.generation,_that.peers);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TailscaleNodeKey? key,  int generation,  Map<String, TailscalePeerPing> peers)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TailscaleNodeKey? key,  Map<String, TailscalePeerPing> peers,  List<String> queue)  $default,) {final _that = this;
 switch (_that) {
 case _TailscalePingBoard():
-return $default(_that.key,_that.generation,_that.peers);case _:
+return $default(_that.key,_that.peers,_that.queue);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -5053,10 +5056,10 @@ return $default(_that.key,_that.generation,_that.peers);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TailscaleNodeKey? key,  int generation,  Map<String, TailscalePeerPing> peers)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TailscaleNodeKey? key,  Map<String, TailscalePeerPing> peers,  List<String> queue)?  $default,) {final _that = this;
 switch (_that) {
 case _TailscalePingBoard() when $default != null:
-return $default(_that.key,_that.generation,_that.peers);case _:
+return $default(_that.key,_that.peers,_that.queue);case _:
   return null;
 
 }
@@ -5068,16 +5071,22 @@ return $default(_that.key,_that.generation,_that.peers);case _:
 
 
 class _TailscalePingBoard extends TailscalePingBoard {
-  const _TailscalePingBoard({this.key, this.generation = 0,  Map<String, TailscalePeerPing> peers = const {}}): _peers = peers,super._();
+  const _TailscalePingBoard({this.key,  Map<String, TailscalePeerPing> peers = const {},  List<String> queue = const []}): _peers = peers,_queue = queue,super._();
   
 
 @override final  TailscaleNodeKey? key;
-@override@JsonKey() final  int generation;
  final  Map<String, TailscalePeerPing> _peers;
 @override@JsonKey() Map<String, TailscalePeerPing> get peers {
   if (_peers is EqualUnmodifiableMapView) return _peers;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_peers);
+}
+
+ final  List<String> _queue;
+@override@JsonKey() List<String> get queue {
+  if (_queue is EqualUnmodifiableListView) return _queue;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_queue);
 }
 
 
@@ -5091,18 +5100,18 @@ _$TailscalePingBoardCopyWith<_TailscalePingBoard> get copyWith => __$TailscalePi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePingBoard&&(identical(other.key, key) || other.key == key)&&(identical(other.generation, generation) || other.generation == generation)&&const DeepCollectionEquality().equals(other.peers, _peers));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePingBoard&&(identical(other.key, key) || other.key == key)&&const DeepCollectionEquality().equals(other.peers, _peers)&&const DeepCollectionEquality().equals(other.queue, _queue));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,key,generation,const DeepCollectionEquality().hash(_peers));
+    return Object.hash(runtimeType,key,const DeepCollectionEquality().hash(_peers),const DeepCollectionEquality().hash(_queue));
 }
 
 @override
 String toString() {
-    return 'TailscalePingBoard(key: $key, generation: $generation, peers: $peers)';
+    return 'TailscalePingBoard(key: $key, peers: $peers, queue: $queue)';
 }
 
 
@@ -5113,7 +5122,7 @@ abstract mixin class _$TailscalePingBoardCopyWith<$Res> implements $TailscalePin
   factory _$TailscalePingBoardCopyWith(_TailscalePingBoard value, $Res Function(_TailscalePingBoard) _then) = __$TailscalePingBoardCopyWithImpl;
 @override @useResult
 $Res call({
- TailscaleNodeKey? key, int generation, Map<String, TailscalePeerPing> peers
+ TailscaleNodeKey? key, Map<String, TailscalePeerPing> peers, List<String> queue
 });
 
 
@@ -5130,12 +5139,12 @@ class __$TailscalePingBoardCopyWithImpl<$Res>
 
 /// Create a copy of TailscalePingBoard
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = freezed,Object? generation = null,Object? peers = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? key = freezed,Object? peers = null,Object? queue = null,}) {
   return _then(_TailscalePingBoard(
 key: freezed == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
-as TailscaleNodeKey?,generation: null == generation ? _self.generation : generation // ignore: cast_nullable_to_non_nullable
-as int,peers: null == peers ? _self._peers : peers // ignore: cast_nullable_to_non_nullable
-as Map<String, TailscalePeerPing>,
+as TailscaleNodeKey?,peers: null == peers ? _self._peers : peers // ignore: cast_nullable_to_non_nullable
+as Map<String, TailscalePeerPing>,queue: null == queue ? _self._queue : queue // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

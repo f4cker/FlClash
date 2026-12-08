@@ -9421,6 +9421,44 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String tsPingingOf(Object device) {
+    return '正在测量 $device 的延迟';
+  }
+
+  @override
+  String get tsPingQueued => '排队中，点按取消';
+
+  @override
+  String tsPingCancelOf(Object device) {
+    return '取消排队测量 $device 的延迟';
+  }
+
+  @override
+  String tsPathRelayRegion(Object region) {
+    return '中继 $region';
+  }
+
+  @override
+  String tsPingAge(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分钟前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsPingAgeSpoken(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分钟前测得',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String tsHealthMore(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

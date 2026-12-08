@@ -16708,6 +16708,42 @@ abstract class AppLocalizations {
   /// **'Test the latency of {device}'**
   String tsPingOf(Object device);
 
+  /// No description provided for @tsPingingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring the latency of {device}'**
+  String tsPingingOf(Object device);
+
+  /// Tooltip of a device waiting for its latency test; clicking cancels the wait.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting. Click to cancel.'**
+  String get tsPingQueued;
+
+  /// No description provided for @tsPingCancelOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the waiting latency test of {device}'**
+  String tsPingCancelOf(Object device);
+
+  /// The path through a relay server, with the region code the test went through, such as sin.
+  ///
+  /// In en, this message translates to:
+  /// **'Relayed via {region}'**
+  String tsPathRelayRegion(Object region);
+
+  /// Shown after a latency measured more than five minutes ago.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 min ago} other{{minutes} min ago}}'**
+  String tsPingAge(int minutes);
+
+  /// No description provided for @tsPingAgeSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{measured 1 minute ago} other{measured {minutes} minutes ago}}'**
+  String tsPingAgeSpoken(int minutes);
+
   /// No description provided for @tsHealthMore.
   ///
   /// In en, this message translates to:

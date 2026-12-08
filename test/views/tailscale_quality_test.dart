@@ -8,7 +8,7 @@ import 'package:fl_clash/views/tailscale/settings_cards.dart';
 import 'package:fl_clash/views/tailscale/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:prism_ui/prism_ui.dart' show TextButton;
+import 'package:prism_ui/prism_ui.dart' show IconButton, TextButton;
 
 import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
@@ -174,7 +174,6 @@ void main() {
                   onCopy: (_) {},
                   pingOf: (peer) => pings[peer.id],
                   onPing: (peer) => pinged.add(peer.id),
-                  pingBusy: pings.values.any((ping) => ping.measuring),
                 ),
               ),
             ),
@@ -218,8 +217,8 @@ void main() {
       expect(find.text('暂无连接数据'), findsOneWidget);
       expect(find.text('超时'), findsOneWidget);
       expect(find.text('未测得'), findsOneWidget);
-      expect(find.text('再测'), findsNWidgets(3));
-      expect(find.text('测延迟'), findsNWidgets(2));
+      expect(find.byTooltip('再测'), findsNWidgets(3));
+      expect(find.byTooltip('测延迟'), findsNWidgets(2));
       final semantics = tester.ensureSemantics();
       expect(
         tester.semantics.find(find.text('host-a')).label,
@@ -236,30 +235,80 @@ void main() {
     testWidgets('a test runs for the one device tapped', (tester) async {
       final pinged = await pump(tester, [peer('a'), peer('bb')], const {});
 
-      await tester.tap(find.text('测延迟').first);
+      await tester.tap(find.byTooltip('测延迟').first);
       expect(pinged, ['a']);
       final button = find.ancestor(
-        of: find.text('测延迟').first,
-        matching: find.byType(TextButton),
+        of: find.byTooltip('测延迟').first,
+        matching: find.byType(IconButton),
       );
+      expect(tester.getSize(button).width, greaterThanOrEqualTo(44));
       expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
       final name = tester.getRect(find.text('host-a'));
       final line = tester.getRect(find.text('暂无连接数据').first);
       expect(line.top - name.bottom, lessThan(8), reason: 'no tall gap');
     });
 
-    testWidgets('while one test runs no other starts', (tester) async {
+    testWidgets('a test running disables no button; waiting ones show it', (
+      tester,
+    ) async {
       final pinged = await pump(
         tester,
-        [peer('a'), peer('bb')],
-        {'bb': const TailscalePeerPing(measuring: true)},
+        [peer('a'), peer('bb'), peer('ccc')],
+        {
+          'a': _done(TailscalePingOutcome.ok, ms: 23),
+          'bb': const TailscalePeerPing(measuring: true),
+          'ccc': const TailscalePeerPing(queued: true),
+        },
       );
 
-      await tester.tap(find.text('测延迟'));
-      await tester.tap(find.text('测量中'));
-      expect(pinged, isEmpty);
-      final buttons = tester.widgetList<TextButton>(find.byType(TextButton));
-      expect(buttons.every((button) => button.onPressed == null), isTrue);
+      final buttons = tester.widgetList<IconButton>(find.byType(IconButton));
+      expect(buttons, isNotEmpty);
+      expect(buttons.every((button) => button.onPressed != null), isTrue);
+      expect(find.byTooltip('测量中'), findsOneWidget);
+      expect(find.byTooltip('排队中，点按取消'), findsOneWidget);
+      expect(find.bySemanticsLabel('正在测量 host-bb 的延迟'), findsOneWidget);
+      expect(find.bySemanticsLabel('取消排队测量 host-ccc 的延迟'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('测量中'));
+      expect(pinged, isEmpty, reason: 'the device measured ignores a tap');
+      await tester.tap(find.byTooltip('再测'));
+      await tester.tap(find.byTooltip('排队中，点按取消'));
+      expect(pinged, ['a', 'ccc']);
+    });
+
+    testWidgets('a relay names its region; an old result its age', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        [
+          peer('a', path: TailscalePath.relay),
+          peer('bb', path: TailscalePath.direct),
+        ],
+        {
+          'a': TailscalePeerPing(
+            result: TailscalePingResult(
+              outcome: TailscalePingOutcome.ok,
+              latencyMs: 180,
+              path: TailscalePath.relay,
+              derpRegion: 'sin',
+              at: DateTime.now(),
+            ),
+          ),
+          'bb': _done(
+            TailscalePingOutcome.ok,
+            ms: 23,
+            path: TailscalePath.direct,
+            at: DateTime.now().subtract(const Duration(minutes: 7)),
+          ),
+        },
+      );
+
+      expect(find.text('中继 sin'), findsOneWidget);
+      expect(find.text('· 延迟 180\u00A0ms'), findsOneWidget);
+      expect(find.text('· 延迟 23\u00A0ms'), findsOneWidget);
+      expect(find.text('· 7 分钟前'), findsOneWidget);
+      expect(find.text('暂无连接数据'), findsNothing);
     });
 
     testWidgets('a narrow table stacks each device, at twice the text too', (
@@ -280,10 +329,10 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('再测'), findsOneWidget);
-      expect(find.text('测延迟'), findsOneWidget);
+      expect(find.byTooltip('再测'), findsOneWidget);
+      expect(find.byTooltip('测延迟'), findsOneWidget);
       expect(find.text('设备名称'), findsNothing, reason: 'no header when stacked');
-      await tester.tap(find.text('测延迟'));
+      await tester.tap(find.byTooltip('测延迟'));
       expect(pinged, ['bb']);
     });
   });

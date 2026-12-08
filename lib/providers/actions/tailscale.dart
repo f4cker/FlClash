@@ -509,25 +509,63 @@ class TailscaleAction extends _$TailscaleAction {
   }
 
   /// A test the Core could not run is a failure, never a timeout.
+  /// Devices are tested one after another; a tap on a queued one takes it out.
   Future<void> ping(TailscaleNode node, TailscalePeer peer) async {
     final pings = ref.read(tailscalePingsProvider.notifier);
-    if (!pings.begin(node, peer.id)) {
-      return;
+    String? next = pings.request(node, peer.id) ? peer.id : null;
+    while (next != null) {
+      final result = await _pingOnce(node, next);
+      next = pings.finish(node, next, result);
     }
-    TailscalePingResult? result;
+  }
+
+  /// Null keeps the result before; a node on a new instance is tested there.
+  Future<TailscalePingResult?> _pingOnce(
+    TailscaleNode node,
+    String peerId, {
+    bool retried = false,
+  }) async {
+    final current = _latestOf(node) ?? node;
     try {
-      result = await _core.pingTailscale(node.ref, peer.id);
+      return await _core.pingTailscale(current.ref, peerId);
     } catch (error) {
       final code = _codeOf(error);
       commonPrint.log(
         'tailscale ${node.name} ping error ${code ?? error.runtimeType}',
         logLevel: LogLevel.warning,
       );
-      result = code == 'tailscale_ping_busy' || _isUnboundTailscaleError(error)
+      if (_isUnboundTailscaleError(error)) {
+        if (retried || !ref.exists(tailscaleNodesProvider)) {
+          return null;
+        }
+        _refreshNodes();
+        try {
+          await ref.read(tailscaleNodesProvider.future);
+        } catch (_) {
+          return null;
+        }
+        final fresh = _latestOf(node);
+        if (fresh == null || fresh.generation == current.generation) {
+          return null;
+        }
+        return _pingOnce(node, peerId, retried: true);
+      }
+      return code == 'tailscale_ping_busy'
           ? null
-          : TailscalePingResult(peerId: peer.id);
+          : TailscalePingResult(peerId: peerId, at: DateTime.now());
     }
-    pings.finish(node, peer.id, result);
+  }
+
+  TailscaleNode? _latestOf(TailscaleNode node) {
+    if (!ref.exists(tailscaleNodesProvider)) {
+      return null;
+    }
+    for (final item in ref.read(tailscaleNodesProvider).value ?? const []) {
+      if (item.key == node.key) {
+        return item;
+      }
+    }
+    return null;
   }
 
   TailscaleLegacyStates get _legacy =>

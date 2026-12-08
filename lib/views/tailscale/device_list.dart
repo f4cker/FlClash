@@ -197,16 +197,11 @@ class TailscaleDeviceSection extends StatelessWidget {
     this.onAssign,
     this.pingOf,
     this.onPing,
-    this.pingBusy = false,
   });
 
-  /// The latency test of a device, when one ran on this instance.
   final TailscalePeerPing? Function(TailscalePeer peer)? pingOf;
 
-  /// A test of some device runs, so none other starts.
-  final bool pingBusy;
-
-  /// Tests one device; null where the rows offer no test.
+  /// Null where the rows offer no test.
   final ValueChanged<TailscalePeer>? onPing;
 
   /// The conflict of a device, when its routing has one.
@@ -376,7 +371,6 @@ class TailscaleDeviceSection extends StatelessWidget {
         onAssign: onAssign,
         pingOf: pingOf,
         onPing: onPing,
-        pingBusy: pingBusy,
       );
     }
     final staleBanner = status != null && readFailed
@@ -712,14 +706,12 @@ class _Table extends StatelessWidget {
     this.onAssign,
     this.pingOf,
     this.onPing,
-    this.pingBusy = false,
   });
 
   final TailscaleConflict? Function(TailscalePeer peer)? conflictOf;
   final ValueChanged<TailscaleRouteTarget>? onAssign;
   final TailscalePeerPing? Function(TailscalePeer peer)? pingOf;
   final ValueChanged<TailscalePeer>? onPing;
-  final bool pingBusy;
   final List<TailscaleDevice> devices;
   final bool magicDns;
 
@@ -773,13 +765,7 @@ class _Table extends StatelessWidget {
                   _copySpacing +
                   _copyTarget;
         final freed = address + status + _copyWidth + _columnGap * 2;
-        final ping = onPing == null
-            ? 0.0
-            : _PingButton.widthOf(context, [
-                appLocalizations.tsPing,
-                appLocalizations.tsPinging,
-                appLocalizations.tsPingAgain,
-              ]);
+        final ping = onPing == null ? 0.0 : _PingButton.size;
         final columns =
             _avatarWidth +
             _nameMinWidth +
@@ -812,6 +798,7 @@ class _Table extends StatelessWidget {
             for (final (index, device) in devices.indexed) ...[
               if (index > 0) separator,
               _DeviceRow(
+                key: ValueKey(device.peer.id),
                 device: device,
                 layout: layout,
                 dnsName: tailscaleMagicDnsName(device.peer, enabled: magicDns),
@@ -822,7 +809,6 @@ class _Table extends StatelessWidget {
                 onAssign: onAssign,
                 ping: pingOf?.call(device.peer),
                 onPing: onPing,
-                pingBusy: pingBusy,
               ),
             ],
           ],
@@ -834,6 +820,7 @@ class _Table extends StatelessWidget {
 
 class _DeviceRow extends StatefulWidget {
   const _DeviceRow({
+    super.key,
     required this.device,
     required this.layout,
     required this.dnsName,
@@ -844,10 +831,8 @@ class _DeviceRow extends StatefulWidget {
     this.onAssign,
     this.ping,
     this.onPing,
-    this.pingBusy = false,
   });
 
-  final bool pingBusy;
   final TailscaleConflict? conflict;
   final ValueChanged<TailscaleRouteTarget>? onAssign;
   final TailscalePeerPing? ping;
@@ -891,7 +876,7 @@ class _DeviceRowState extends State<_DeviceRow> {
         ? _PingButton(
             ping: ping,
             device: name ?? appLocalizations.tsNameMissing,
-            onPressed: widget.pingBusy ? null : () => onPing(peer),
+            onPressed: () => onPing(peer),
           )
         : null;
     final colors = DashboardColors.of(context);
@@ -1340,15 +1325,22 @@ List<String> tailscaleConnectionParts(
   TailscalePeer peer,
   TailscalePeerPing? ping, {
   bool spoken = false,
+  DateTime? now,
 }) {
   final appLocalizations = context.appLocalizations;
-  final path = switch (tailscalePathOf(peer, ping)) {
+  final result = ping?.result;
+  final path = tailscalePathOf(peer, ping, now: now);
+  final region = path == TailscalePath.relay && result?.path == path
+      ? result!.derpRegion
+      : '';
+  final pathText = switch (path) {
     TailscalePath.direct => appLocalizations.tsPathDirect,
+    TailscalePath.relay when region.isNotEmpty =>
+      appLocalizations.tsPathRelayRegion(region),
     TailscalePath.relay ||
     TailscalePath.peerRelay => appLocalizations.tsPathRelay,
     null => null,
   };
-  final result = ping?.result;
   final latency = switch (result?.outcome) {
     TailscalePingOutcome.ok => () {
       final ms = result!.latencyMs.round();
@@ -1363,13 +1355,21 @@ List<String> tailscaleConnectionParts(
     TailscalePingOutcome.failed => appLocalizations.tsPingFailed,
     null => null,
   };
-  if (path == null && latency == null) {
+  if (pathText == null && latency == null) {
     return [appLocalizations.tsNoConnectionData];
   }
-  return [?path, ?latency];
+  final age = tailscalePingAgeOf(result, now: now);
+  return [
+    ?pathText,
+    ?latency,
+    if (latency != null && age != null)
+      spoken
+          ? appLocalizations.tsPingAgeSpoken(age)
+          : appLocalizations.tsPingAge(age),
+  ];
 }
 
-/// 测延迟 until a test ran, 测量中 while one runs, then 再测.
+/// The proxies' delay test glyph, with their running and queued marks.
 class _PingButton extends StatelessWidget {
   const _PingButton({
     required this.ping,
@@ -1379,48 +1379,53 @@ class _PingButton extends StatelessWidget {
 
   final TailscalePeerPing? ping;
   final String device;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
-  static const _padding = 8.0;
-
-  static TextStyle _styleOf(BuildContext context) =>
-      AppTextStyle.subheadline.of(context, emphasized: true);
-
-  /// The widest of [labels], so the button keeps one width as it changes.
-  static double widthOf(BuildContext context, List<String> labels) => math.max(
-    44,
-    labels.map((label) => _textWidth(context, label, _styleOf(context))).max +
-        _padding * 2,
-  );
+  static const size = 44.0;
 
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final measuring = ping?.measuring ?? false;
-    final labels = [
-      appLocalizations.tsPing,
-      appLocalizations.tsPinging,
-      appLocalizations.tsPingAgain,
-    ];
-    final label = measuring
-        ? labels[1]
-        : ping?.result == null
-        ? labels[0]
-        : labels[2];
+    final queued = !measuring && (ping?.queued ?? false);
+    final (tooltip, label) = measuring
+        ? (appLocalizations.tsPinging, appLocalizations.tsPingingOf(device))
+        : queued
+        ? (
+            appLocalizations.tsPingQueued,
+            appLocalizations.tsPingCancelOf(device),
+          )
+        : (
+            ping?.result == null
+                ? appLocalizations.tsPing
+                : appLocalizations.tsPingAgain,
+            appLocalizations.tsPingOf(device),
+          );
     return Semantics(
       container: true,
-      label: measuring ? null : appLocalizations.tsPingOf(device),
-      excludeSemantics: !measuring,
+      label: label,
+      excludeSemantics: true,
       button: true,
-      child: TextButton(
-        onPressed: measuring ? null : onPressed,
-        style: ButtonStyle.from(
-          minimumSize: Size(widthOf(context, labels), 44),
-          textStyle: _styleOf(context),
-          padding: const EdgeInsets.symmetric(horizontal: _padding),
-          tapTargetSize: TapTargetSize.shrinkWrap,
+      child: SizedBox.square(
+        dimension: size,
+        child: IconButton(
+          tooltip: tooltip,
+          padding: EdgeInsets.zero,
+          style: ButtonStyle.from(
+            minimumSize: const Size.square(size),
+            fixedSize: const Size.square(size),
+            tapTargetSize: TapTargetSize.shrinkWrap,
+          ),
+          onPressed: measuring ? () {} : onPressed,
+          icon: measuring
+              ? const ActivityIndicator(size: 20)
+              : queued
+              ? GlyphIcon(
+                  AppGlyphs.clock,
+                  color: context.colorScheme.onSurfaceVariant,
+                )
+              : const GlyphIcon(AppGlyphs.bolt),
         ),
-        child: Text(label, maxLines: 1),
       ),
     );
   }

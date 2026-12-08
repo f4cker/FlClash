@@ -1802,6 +1802,68 @@ void main() {
     });
   });
 
+  group('latency tests', () {
+    testWidgets('a result stays through polls and a new instance', (
+      tester,
+    ) async {
+      final status = tsConnectedStatus();
+      serve([tsConnectedNode], status);
+      final reply = Completer<TailscalePingResult>();
+      when(
+        () => core.pingTailscale(any(), any()),
+      ).thenAnswer((_) => reply.future);
+      await pumpPanel(tester);
+
+      await tester.tap(find.bySemanticsLabel('测量 studio-mac 的延迟'));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('测量 nas-sg 的延迟'));
+      await tester.pump();
+      expect(find.byTooltip('排队中，点按取消'), findsOneWidget);
+      expect(find.byTooltip('测量中'), findsOneWidget);
+      final buttons = tester.widgetList<IconButton>(
+        find.ancestor(
+          of: find.byType(GlyphIcon),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(buttons.every((button) => button.onPressed != null), isTrue);
+      await tester.tap(find.byTooltip('排队中，点按取消'));
+      await tester.pump();
+      expect(find.byTooltip('排队中，点按取消'), findsNothing);
+
+      final direct = [
+        for (final peer in status.peers)
+          peer.copyWith(path: TailscalePath.direct),
+      ];
+      serve([tsConnectedNode], status.copyWith(peers: direct));
+      reply.complete(
+        TailscalePingResult(
+          peerId: 'n1',
+          outcome: TailscalePingOutcome.ok,
+          latencyMs: 23,
+          path: TailscalePath.direct,
+          at: DateTime.now(),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('· 延迟 23\u00A0ms'), findsOneWidget);
+
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(tailscalePollInterval);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final moved = tsConnectedNode.copyWith(generation: 4);
+      serve([moved], status.copyWith(node: moved, peers: direct));
+      container.invalidate(tailscaleNodesProvider);
+      await tester.pump(tailscalePollInterval);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('直连'), findsWidgets);
+      expect(find.text('· 延迟 23\u00A0ms'), findsOneWidget);
+      verifyNever(() => core.pingTailscale(any(), 'n2'));
+      await teardownView(tester);
+    });
+  });
+
   group('login and logout', () {
     testWidgets('a login URL opens once and the card waits for the browser', (
       tester,

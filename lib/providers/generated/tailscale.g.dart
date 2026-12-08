@@ -434,18 +434,21 @@ abstract class _$TailscalePanelNodes
   }
 }
 
-/// A network change, another account or tailnet, or the node no longer
-/// running drops the tests measured before.
+/// A result stands until its device goes offline or leaves, the path the
+/// Core reports for it differs from the one the test took, or the account
+/// or the node's running state changes; never on a mere refresh.
 
 @ProviderFor(TailscalePings)
 final tailscalePingsProvider = TailscalePingsProvider._();
 
-/// A network change, another account or tailnet, or the node no longer
-/// running drops the tests measured before.
+/// A result stands until its device goes offline or leaves, the path the
+/// Core reports for it differs from the one the test took, or the account
+/// or the node's running state changes; never on a mere refresh.
 final class TailscalePingsProvider
     extends $NotifierProvider<TailscalePings, TailscalePingBoard> {
-  /// A network change, another account or tailnet, or the node no longer
-  /// running drops the tests measured before.
+  /// A result stands until its device goes offline or leaves, the path the
+  /// Core reports for it differs from the one the test took, or the account
+  /// or the node's running state changes; never on a mere refresh.
   TailscalePingsProvider._()
     : super(
         from: null,
@@ -473,10 +476,11 @@ final class TailscalePingsProvider
   }
 }
 
-String _$tailscalePingsHash() => r'89f42919d81aa8f9e8d9ed146f4f1dc9d46bb058';
+String _$tailscalePingsHash() => r'5c7a7736e18c2dbaba9971c52b7ca8e77d25b07d';
 
-/// A network change, another account or tailnet, or the node no longer
-/// running drops the tests measured before.
+/// A result stands until its device goes offline or leaves, the path the
+/// Core reports for it differs from the one the test took, or the account
+/// or the node's running state changes; never on a mere refresh.
 
 abstract class _$TailscalePings extends $Notifier<TailscalePingBoard> {
   TailscalePingBoard build();

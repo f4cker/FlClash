@@ -9,7 +9,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'app.dart';
 import 'config.dart';
 import 'core.dart';
-import 'route_state.dart';
 import 'state.dart';
 
 part 'generated/tailscale.g.dart';
@@ -219,78 +218,136 @@ class TailscalePanelNodes extends _$TailscalePanelNodes
   }
 }
 
-/// A network change drops the tests measured on the old one.
+/// A result outlives refreshes and instances: it goes with its device
+/// offline, gone or on another path, or with the account or running node.
 @Riverpod(keepAlive: true)
 class TailscalePings extends _$TailscalePings with AutoDisposeNotifierMixin {
   String? _account;
 
   @override
   TailscalePingBoard build() {
-    ref.listen(
-      routeTrackerProvider.select((route) => route.hostEpoch),
-      (_, _) => clear(),
-    );
     ref.listen(tailscalePanelNodesProvider, (_, panels) {
       final key = state.key;
       final status = key == null ? null : panels[key]?.status;
-      if (state.peers.isEmpty ||
-          status == null ||
-          status.node.generation != state.generation) {
-        return;
-      }
-      if (status.node.backendState != TailscaleBackendState.running ||
-          _accountOf(status) != _account) {
-        clear();
+      if (status != null) {
+        _settle(status);
       }
     });
     return const TailscalePingBoard();
   }
 
-  static String _accountOf(TailscaleStatus? status) =>
-      '${status?.loginUser?.id}\n${status?.tailnet?.name}';
+  static String? _accountOf(TailscaleStatus status) {
+    final user = status.loginUser?.id;
+    return user == null ? null : '$user\n${status.tailnet?.name}';
+  }
+
+  void _settle(TailscaleStatus status) {
+    if (status.node.backendState != TailscaleBackendState.running) {
+      clear();
+      return;
+    }
+    final account = _accountOf(status);
+    if (account != null) {
+      final previous = _account;
+      _account = account;
+      if (previous != null && previous != account) {
+        clear();
+        return;
+      }
+    }
+    final peers = {for (final peer in status.peers) peer.id: peer};
+    final kept = <String, TailscalePeerPing>{};
+    for (final MapEntry(key: id, value: ping) in state.peers.entries) {
+      final peer = peers[id];
+      if (peer == null || !peer.online) {
+        if (ping.measuring) {
+          kept[id] = ping.copyWith(result: null);
+        }
+        continue;
+      }
+      final tested = ping.result?.path;
+      final reported = peer.path;
+      kept[id] = tested != null && reported != null && tested != reported
+          ? ping.copyWith(result: null)
+          : ping;
+      if (kept[id] case TailscalePeerPing(
+        measuring: false,
+        queued: false,
+        result: null,
+      )) {
+        kept.remove(id);
+      }
+    }
+    final queue = [
+      for (final id in state.queue)
+        if (kept[id]?.queued ?? false) id,
+    ];
+    update((board) => board.copyWith(peers: kept, queue: queue));
+  }
 
   void clear() {
-    if (state.peers.isNotEmpty) {
-      value = const TailscalePingBoard();
+    if (state.peers.isNotEmpty || state.queue.isNotEmpty) {
+      value = TailscalePingBoard(key: state.key);
     }
   }
 
-  bool begin(TailscaleNode node, String peerId) {
-    final board = state.owns(node)
-        ? state
-        : TailscalePingBoard(key: node.key, generation: node.generation);
-    if (board.busy) {
+  TailscalePingBoard _boardOf(TailscaleNode node) =>
+      state.owns(node) ? state : TailscalePingBoard(key: node.key);
+
+  /// True when the test starts now; a tap on a waiting device unqueues it.
+  bool request(TailscaleNode node, String peerId) {
+    final board = _boardOf(node);
+    if (!state.owns(node)) {
+      _account = null;
+    }
+    final current = board.peers[peerId] ?? const TailscalePeerPing();
+    if (current.measuring) {
       return false;
     }
-    final current = board.peers[peerId];
-    if (board.peers.isEmpty) {
-      _account = _accountOf(
-        ref.read(tailscalePanelNodesProvider)[node.key]?.status,
+    if (current.queued) {
+      value = board.copyWith(
+        peers: {...board.peers, peerId: current.copyWith(queued: false)},
+        queue: [...board.queue]..remove(peerId),
       );
+      return false;
     }
+    final start = !board.busy;
     value = board.copyWith(
       peers: {
         ...board.peers,
-        peerId: (current ?? const TailscalePeerPing()).copyWith(
-          measuring: true,
-        ),
+        peerId: current.copyWith(measuring: start, queued: !start),
       },
+      queue: start ? board.queue : [...board.queue, peerId],
     );
-    return true;
+    return start;
   }
 
-  /// Dropped when the board moved to another node or was cleared meanwhile.
-  void finish(TailscaleNode node, String peerId, TailscalePingResult? result) {
-    final current = state.owns(node) ? state.peers[peerId] : null;
-    if (current == null) {
-      return;
+  /// Null keeps the result before; returns the next device it starts.
+  String? finish(
+    TailscaleNode node,
+    String peerId,
+    TailscalePingResult? result,
+  ) {
+    if (!state.owns(node)) {
+      return null;
     }
-    value = state.copyWith(
-      peers: {
-        ...state.peers,
-        peerId: TailscalePeerPing(result: result ?? current.result),
-      },
-    );
+    final peers = {...state.peers};
+    final current = peers[peerId];
+    if (current != null && current.measuring) {
+      peers[peerId] = TailscalePeerPing(result: result ?? current.result);
+    }
+    final queue = [...state.queue];
+    String? next;
+    while (queue.isNotEmpty && next == null) {
+      final id = queue.removeAt(0);
+      final waiting = peers[id];
+      if (waiting != null && waiting.queued) {
+        peers[id] = waiting.copyWith(queued: false, measuring: true);
+        next = id;
+      }
+    }
+    value = state.copyWith(peers: peers, queue: queue);
+    return next;
   }
 }
 

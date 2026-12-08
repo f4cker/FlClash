@@ -341,32 +341,33 @@ abstract class TailscalePingResult with _$TailscalePingResult {
       _$TailscalePingResultFromJson(json);
 }
 
-/// [result] stays while a new test runs.
+/// [result] stays while a new test runs or waits.
 @freezed
 abstract class TailscalePeerPing with _$TailscalePeerPing {
   const factory TailscalePeerPing({
     @Default(false) bool measuring,
+    @Default(false) bool queued,
     TailscalePingResult? result,
   }) = _TailscalePeerPing;
 }
 
+/// Results by stable peer ID for one node, kept across reads and instances;
+/// the Core runs one test at a time and the rest wait in [queue].
 @freezed
 abstract class TailscalePingBoard with _$TailscalePingBoard {
   const TailscalePingBoard._();
 
   const factory TailscalePingBoard({
     TailscaleNodeKey? key,
-    @Default(0) int generation,
     @Default({}) Map<String, TailscalePeerPing> peers,
+    @Default([]) List<String> queue,
   }) = _TailscalePingBoard;
 
-  bool owns(TailscaleNode node) =>
-      key == node.key && generation == node.generation;
+  bool owns(TailscaleNode node) => key == node.key;
 
   TailscalePeerPing? of(TailscaleNode node, String peerId) =>
       owns(node) ? peers[peerId] : null;
 
-  /// The Core runs one test per node at a time.
   bool get busy => peers.values.any((peer) => peer.measuring);
 }
 

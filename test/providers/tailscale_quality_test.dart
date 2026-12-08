@@ -96,17 +96,21 @@ void main() {
     );
   });
 
-  test('another generation or a cleared board starts from none', () async {
-    final container = build();
-    when(() => core.pingTailscale(any(), any())).thenAnswer(
-      (_) async => const TailscalePingResult(outcome: TailscalePingOutcome.ok),
-    );
-    await action(container).ping(_node, _peer);
+  test(
+    'a new instance of the node keeps the results; clear drops them',
+    () async {
+      final container = build();
+      when(() => core.pingTailscale(any(), any())).thenAnswer(
+        (_) async =>
+            const TailscalePingResult(outcome: TailscalePingOutcome.ok),
+      );
+      await action(container).ping(_node, _peer);
 
-    expect(pingOf(container, _node.copyWith(generation: 4)), isNull);
-    container.read(tailscalePingsProvider.notifier).clear();
-    expect(pingOf(container, _node), isNull);
-  });
+      expect(pingOf(container, _node.copyWith(generation: 4)), isNotNull);
+      container.read(tailscalePingsProvider.notifier).clear();
+      expect(pingOf(container, _node), isNull);
+    },
+  );
 
   test('a result that lands after the board was cleared is dropped', () async {
     final container = build();
@@ -142,22 +146,43 @@ void main() {
     latencyMs: 18,
   );
 
-  test('no test of another device starts while one runs', () async {
-    final container = build();
-    final reply = Completer<TailscalePingResult>();
-    when(
-      () => core.pingTailscale(any(), any()),
-    ).thenAnswer((_) => reply.future);
+  test(
+    'another device waits its turn, then runs; a tap takes it out',
+    () async {
+      final container = build();
+      final replies = <String, Completer<TailscalePingResult>>{};
+      when(() => core.pingTailscale(any(), any())).thenAnswer(
+        (invocation) =>
+            (replies[invocation.positionalArguments[1] as String] =
+                    Completer<TailscalePingResult>())
+                .future,
+      );
+      const third = TailscalePeer(id: 'p3', hostName: 'tv', online: true);
+      TailscalePeerPing? of(String id) =>
+          container.read(tailscalePingsProvider).of(_node, id);
 
-    final first = action(container).ping(_node, _peer);
-    await action(container).ping(_node, other);
-    verifyNever(() => core.pingTailscale(any(), 'p2'));
-    expect(container.read(tailscalePingsProvider).busy, isTrue);
+      final first = action(container).ping(_node, _peer);
+      await action(container).ping(_node, other);
+      await action(container).ping(_node, third);
+      verifyNever(() => core.pingTailscale(any(), 'p2'));
+      expect(of('p2')?.queued, isTrue);
+      expect(of('p3')?.queued, isTrue);
+      expect(container.read(tailscalePingsProvider).queue, ['p2', 'p3']);
 
-    reply.complete(good);
-    await first;
-    expect(container.read(tailscalePingsProvider).busy, isFalse);
-  });
+      await action(container).ping(_node, third);
+      expect(of('p3'), const TailscalePeerPing(), reason: 'out of the queue');
+
+      replies['p1']!.complete(good);
+      await Future<void>.delayed(Duration.zero);
+      expect(of('p1')?.result, good);
+      expect(of('p2')?.measuring, isTrue);
+      replies['p2']!.complete(good.copyWith(peerId: 'p2'));
+      await first;
+      expect(of('p2')?.result?.peerId, 'p2');
+      verifyNever(() => core.pingTailscale(any(), 'p3'));
+      expect(container.read(tailscalePingsProvider).busy, isFalse);
+    },
+  );
 
   for (final code in ['tailscale_ping_busy', 'tailscale_stale_generation']) {
     test('a test refused as $code keeps the result before', () async {
@@ -178,15 +203,88 @@ void main() {
     });
   }
 
-  test('a network change through the route tracker clears', () async {
+  test('a refresh, a new instance or a network change keeps it', () async {
     final container = build();
     when(() => core.pingTailscale(any(), any())).thenAnswer((_) async => good);
+    showStatus(container, statusOf('u1').copyWith(peers: const [_peer]));
     await action(container).ping(_node, _peer);
-    expect(pingOf(container, _node), isNotNull);
 
     container.read(routeTrackerProvider.notifier).bumpHostEpoch();
+    showStatus(container, statusOf('u1').copyWith(peers: const [_peer]));
+    showStatus(
+      container,
+      statusOf(
+        'u1',
+        node: _node.copyWith(generation: 4),
+      ).copyWith(peers: const [_peer]),
+    );
+    expect(pingOf(container, _node)?.result, good);
+  });
 
-    expect(pingOf(container, _node), isNull);
+  test('a device offline, gone or on another path drops its result', () async {
+    final container = build();
+    final direct = good.copyWith(path: TailscalePath.direct);
+    when(
+      () => core.pingTailscale(any(), any()),
+    ).thenAnswer((_) async => direct);
+    final peers = [_peer, other];
+    showStatus(container, statusOf('u1').copyWith(peers: peers));
+    await action(container).ping(_node, _peer);
+    await action(container).ping(_node, other);
+    TailscalePeerPing? of(String id) =>
+        container.read(tailscalePingsProvider).of(_node, id);
+
+    showStatus(
+      container,
+      statusOf('u1').copyWith(
+        peers: [
+          _peer.copyWith(path: TailscalePath.direct),
+          other,
+        ],
+      ),
+    );
+    expect(of('p1')?.result, direct, reason: 'the same path');
+    expect(of('p2')?.result, direct, reason: 'no path reported');
+
+    showStatus(
+      container,
+      statusOf('u1').copyWith(
+        peers: [
+          _peer.copyWith(path: TailscalePath.relay),
+          other.copyWith(online: false),
+        ],
+      ),
+    );
+    expect(of('p1'), isNull);
+    expect(of('p2'), isNull);
+
+    await action(container).ping(_node, _peer);
+    showStatus(container, statusOf('u1').copyWith(peers: [other]));
+    expect(of('p1'), isNull, reason: 'gone from the network');
+  });
+
+  test('a node moved to a new instance is tested on that one', () async {
+    final container = build();
+    final fresh = _node.copyWith(generation: 4);
+    when(() => core.getTailscaleNodes()).thenAnswer((_) async => [_node]);
+    container.listen(tailscaleNodesProvider, (_, _) {});
+    await container.read(tailscaleNodesProvider.future);
+    when(() => core.getTailscaleNodes()).thenAnswer((_) async => [fresh]);
+    when(() => core.pingTailscale(any(), any())).thenAnswer((invocation) async {
+      final ref = invocation.positionalArguments[0] as TailscaleNodeRef;
+      if (ref.generation != 4) {
+        throw const CoreMethodException(
+          code: 'tailscale_stale_generation',
+          message: 'stale',
+        );
+      }
+      return good;
+    });
+
+    await action(container).ping(_node, _peer);
+
+    expect(pingOf(container, _node)?.result, good);
+    verify(() => core.pingTailscale(any(), 'p1')).called(2);
   });
 
   test('another account or a node no longer running clears', () async {
