@@ -9981,11 +9981,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tsPathRelay => '릴레이 경유';
 
   @override
-  String tsLatency(Object ms) {
-    return '지연 시간 $ms';
-  }
-
-  @override
   String tsLatencySpoken(int ms) {
     String _temp0 = intl.Intl.pluralLogic(
       ms,
@@ -10024,11 +10019,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get tsPingQueued => '대기 중. 클릭하면 취소';
+  String get tsPingQueued => '대기 중. 클릭하여 취소';
 
   @override
   String tsPingCancelOf(Object device) {
-    return '$device의 대기 중인 지연 시간 측정 취소';
+    return '$device의 지연 시간 측정 대기 취소';
   }
 
   @override

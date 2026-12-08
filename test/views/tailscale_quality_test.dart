@@ -1,6 +1,7 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/tailscale/device_list.dart';
 import 'package:fl_clash/views/tailscale/health.dart';
@@ -49,6 +50,20 @@ void main() {
   setUp(mockPreferences);
 
   group('connection data', () {
+    test('the age reads in each plural form', () {
+      final ru = lookupAppLocalizations(const Locale('ru'));
+      expect(ru.tsPingAgeSpoken(21), 'измерено 21 минуту назад');
+      expect(ru.tsPingAgeSpoken(7), 'измерено 7 минут назад');
+      expect(ru.tsPingAgeSpoken(22), 'измерено 22 минуты назад');
+      final en = lookupAppLocalizations(const Locale('en'));
+      expect(en.tsPingAgeSpoken(1), 'measured 1 minute ago');
+      expect(en.tsPingAge(7), '7 min ago');
+      expect(
+        lookupAppLocalizations(const Locale('zh')).tsPingAgeSpoken(7),
+        '7 分钟前测得',
+      );
+    });
+
     test('the model reads what the Core reports', () {
       final peer = TailscalePeer.fromJson(const {
         'id': 'p1',
@@ -212,7 +227,7 @@ void main() {
       );
 
       expect(find.text('直连'), findsOneWidget);
-      expect(find.text('· 延迟 1234\u00A0ms'), findsOneWidget);
+      expect(find.text('· 1234\u00A0ms'), findsOneWidget);
       expect(find.text('中继'), findsOneWidget);
       expect(find.text('暂无连接数据'), findsOneWidget);
       expect(find.text('超时'), findsOneWidget);
@@ -265,14 +280,14 @@ void main() {
       expect(buttons, isNotEmpty);
       expect(buttons.every((button) => button.onPressed != null), isTrue);
       expect(find.byTooltip('测量中'), findsOneWidget);
-      expect(find.byTooltip('排队中，点按取消'), findsOneWidget);
+      expect(find.byTooltip('排队中，点击取消'), findsOneWidget);
       expect(find.bySemanticsLabel('正在测量 host-bb 的延迟'), findsOneWidget);
-      expect(find.bySemanticsLabel('取消排队测量 host-ccc 的延迟'), findsOneWidget);
+      expect(find.bySemanticsLabel('取消 host-ccc 的延迟测量排队'), findsOneWidget);
 
       await tester.tap(find.byTooltip('测量中'));
       expect(pinged, isEmpty, reason: 'the device measured ignores a tap');
       await tester.tap(find.byTooltip('再测'));
-      await tester.tap(find.byTooltip('排队中，点按取消'));
+      await tester.tap(find.byTooltip('排队中，点击取消'));
       expect(pinged, ['a', 'ccc']);
     });
 
@@ -305,10 +320,47 @@ void main() {
       );
 
       expect(find.text('中继 sin'), findsOneWidget);
-      expect(find.text('· 延迟 180\u00A0ms'), findsOneWidget);
-      expect(find.text('· 延迟 23\u00A0ms'), findsOneWidget);
+      expect(find.text('· 180\u00A0ms'), findsOneWidget);
+      expect(find.text('· 23\u00A0ms'), findsOneWidget);
       expect(find.text('· 7 分钟前'), findsOneWidget);
       expect(find.text('暂无连接数据'), findsNothing);
+    });
+
+    testWidgets('a measured path the live one contradicts is not shown', (
+      tester,
+    ) async {
+      final old = DateTime.now().subtract(const Duration(minutes: 9));
+      await pump(
+        tester,
+        [
+          peer('a', path: TailscalePath.relay),
+          peer('bb'),
+          peer('ccc', path: TailscalePath.direct),
+        ],
+        {
+          'a': _done(
+            TailscalePingOutcome.ok,
+            ms: 23,
+            path: TailscalePath.direct,
+            at: DateTime.now(),
+          ),
+          'bb': _done(TailscalePingOutcome.failed, at: old),
+          'ccc': _done(TailscalePingOutcome.timeout, at: old),
+        },
+      );
+
+      expect(find.text('中继'), findsOneWidget);
+      expect(find.text('· 23\u00A0ms'), findsNothing);
+      expect(find.text('直连'), findsOneWidget);
+      expect(find.text('未测得'), findsOneWidget);
+      expect(find.text('· 超时'), findsOneWidget);
+      expect(find.textContaining('分钟前'), findsNothing, reason: 'no age');
+      final semantics = tester.ensureSemantics();
+      expect(
+        tester.semantics.find(find.text('host-a')).label,
+        startsWith('host-a，100.64.0.1，在线，中继\n'),
+      );
+      semantics.dispose();
     });
 
     testWidgets('a narrow table stacks each device, at twice the text too', (

@@ -10232,11 +10232,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tsPathRelay => 'Через ретранслятор';
 
   @override
-  String tsLatency(Object ms) {
-    return 'Задержка: $ms';
-  }
-
-  @override
   String tsLatencySpoken(int ms) {
     String _temp0 = intl.Intl.pluralLogic(
       ms,
@@ -10279,7 +10274,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String tsPingCancelOf(Object device) {
-    return 'Отменить ожидающее измерение задержки для $device';
+    return 'Отменить измерение задержки для $device в очереди';
   }
 
   @override
@@ -10302,7 +10297,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'измерено $minutes мин назад',
+      other: 'измерено $minutes минуты назад',
+      many: 'измерено $minutes минут назад',
+      few: 'измерено $minutes минуты назад',
+      one: 'измерено $minutes минуту назад',
     );
     return '$_temp0';
   }

@@ -1818,7 +1818,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.bySemanticsLabel('测量 nas-sg 的延迟'));
       await tester.pump();
-      expect(find.byTooltip('排队中，点按取消'), findsOneWidget);
+      expect(find.byTooltip('排队中，点击取消'), findsOneWidget);
       expect(find.byTooltip('测量中'), findsOneWidget);
       final buttons = tester.widgetList<IconButton>(
         find.ancestor(
@@ -1827,9 +1827,9 @@ void main() {
         ),
       );
       expect(buttons.every((button) => button.onPressed != null), isTrue);
-      await tester.tap(find.byTooltip('排队中，点按取消'));
+      await tester.tap(find.byTooltip('排队中，点击取消'));
       await tester.pump();
-      expect(find.byTooltip('排队中，点按取消'), findsNothing);
+      expect(find.byTooltip('排队中，点击取消'), findsNothing);
 
       final direct = [
         for (final peer in status.peers)
@@ -1846,7 +1846,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('· 延迟 23\u00A0ms'), findsOneWidget);
+      expect(find.text('· 23\u00A0ms'), findsOneWidget);
 
       for (var i = 0; i < 3; i++) {
         await tester.pump(tailscalePollInterval);
@@ -1858,7 +1858,7 @@ void main() {
       await tester.pump(tailscalePollInterval);
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('直连'), findsWidgets);
-      expect(find.text('· 延迟 23\u00A0ms'), findsOneWidget);
+      expect(find.text('· 23\u00A0ms'), findsOneWidget);
       verifyNever(() => core.pingTailscale(any(), 'n2'));
       await teardownView(tester);
     });

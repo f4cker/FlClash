@@ -10259,11 +10259,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tsPathRelay => 'Via un relais';
 
   @override
-  String tsLatency(Object ms) {
-    return 'Latence : $ms';
-  }
-
-  @override
   String tsLatencySpoken(int ms) {
     String _temp0 = intl.Intl.pluralLogic(
       ms,
@@ -10302,11 +10297,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get tsPingQueued => 'En attente. Cliquez pour annuler.';
+  String get tsPingQueued => 'En file d’attente. Cliquez pour annuler.';
 
   @override
   String tsPingCancelOf(Object device) {
-    return 'Annuler le test de latence en attente de $device';
+    return 'Annuler le test de latence en file d’attente pour $device';
   }
 
   @override
@@ -10320,6 +10315,7 @@ class AppLocalizationsFr extends AppLocalizations {
       minutes,
       locale: localeName,
       other: 'il y a $minutes min',
+      one: 'il y a $minutes min',
     );
     return '$_temp0';
   }
@@ -10330,6 +10326,7 @@ class AppLocalizationsFr extends AppLocalizations {
       minutes,
       locale: localeName,
       other: 'mesuré il y a $minutes minutes',
+      one: 'mesuré il y a $minutes minute',
     );
     return '$_temp0';
   }

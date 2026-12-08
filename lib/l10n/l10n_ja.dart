@@ -9905,11 +9905,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tsPathRelay => 'リレー経由';
 
   @override
-  String tsLatency(Object ms) {
-    return '遅延 $ms';
-  }
-
-  @override
   String tsLatencySpoken(int ms) {
     String _temp0 = intl.Intl.pluralLogic(
       ms,
@@ -9952,7 +9947,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String tsPingCancelOf(Object device) {
-    return '$device の待機中の遅延測定を取り消す';
+    return '$device の遅延測定の待機を取り消す';
   }
 
   @override

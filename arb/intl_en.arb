@@ -4402,14 +4402,6 @@
   "tsExitAutoUnconfirmed": "Current exit node not confirmed",
   "tsPathDirect": "Direct",
   "tsPathRelay": "Relayed",
-  "tsLatency": "Latency {ms}",
-  "@tsLatency": {
-    "placeholders": {
-      "ms": {
-        "type": "Object"
-      }
-    }
-  },
   "tsLatencySpoken": "{ms, plural, =1{latency 1 millisecond} other{latency {ms} milliseconds}}",
   "@tsLatencySpoken": {
     "placeholders": {
@@ -4440,11 +4432,11 @@
       }
     }
   },
-  "tsPingQueued": "Waiting. Click to cancel.",
+  "tsPingQueued": "Queued. Click to cancel.",
   "@tsPingQueued": {
     "description": "Tooltip of a device waiting for its latency test; clicking cancels the wait."
   },
-  "tsPingCancelOf": "Cancel the waiting latency test of {device}",
+  "tsPingCancelOf": "Cancel the queued latency test for {device}",
   "@tsPingCancelOf": {
     "placeholders": {
       "device": {

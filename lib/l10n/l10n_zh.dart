@@ -9383,11 +9383,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tsPathRelay => '中继';
 
   @override
-  String tsLatency(Object ms) {
-    return '延迟 $ms';
-  }
-
-  @override
   String tsLatencySpoken(int ms) {
     String _temp0 = intl.Intl.pluralLogic(
       ms,
@@ -9426,11 +9421,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get tsPingQueued => '排队中，点按取消';
+  String get tsPingQueued => '排队中，点击取消';
 
   @override
   String tsPingCancelOf(Object device) {
-    return '取消排队测量 $device 的延迟';
+    return '取消 $device 的延迟测量排队';
   }
 
   @override

@@ -1328,8 +1328,15 @@ List<String> tailscaleConnectionParts(
   DateTime? now,
 }) {
   final appLocalizations = context.appLocalizations;
-  final result = ping?.result;
-  final path = tailscalePathOf(peer, ping, now: now);
+  final tested = ping?.result?.path;
+  final result = tested != null && peer.path != null && tested != peer.path
+      ? null
+      : ping?.result;
+  final path = tailscalePathOf(
+    peer,
+    TailscalePeerPing(result: result),
+    now: now,
+  );
   final region = path == TailscalePath.relay && result?.path == path
       ? result!.derpRegion
       : '';
@@ -1349,7 +1356,7 @@ List<String> tailscaleConnectionParts(
             ? appLocalizations.tsLatencyUnder1Spoken
             : appLocalizations.tsLatencySpoken(ms);
       }
-      return appLocalizations.tsLatency('${ms < 1 ? '<1' : ms}\u00A0ms');
+      return '${ms < 1 ? '<1' : ms}\u00A0ms';
     }(),
     TailscalePingOutcome.timeout => appLocalizations.tsPingTimeout,
     TailscalePingOutcome.failed => appLocalizations.tsPingFailed,
@@ -1362,7 +1369,7 @@ List<String> tailscaleConnectionParts(
   return [
     ?pathText,
     ?latency,
-    if (latency != null && age != null)
+    if (result?.outcome == TailscalePingOutcome.ok && age != null)
       spoken
           ? appLocalizations.tsPingAgeSpoken(age)
           : appLocalizations.tsPingAge(age),

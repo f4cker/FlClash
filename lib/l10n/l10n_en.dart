@@ -10179,11 +10179,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tsPathRelay => 'Relayed';
 
   @override
-  String tsLatency(Object ms) {
-    return 'Latency $ms';
-  }
-
-  @override
   String tsLatencySpoken(int ms) {
     String _temp0 = intl.Intl.pluralLogic(
       ms,
@@ -10223,11 +10218,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tsPingQueued => 'Waiting. Click to cancel.';
+  String get tsPingQueued => 'Queued. Click to cancel.';
 
   @override
   String tsPingCancelOf(Object device) {
-    return 'Cancel the waiting latency test of $device';
+    return 'Cancel the queued latency test for $device';
   }
 
   @override

@@ -16654,12 +16654,6 @@ abstract class AppLocalizations {
   /// **'Relayed'**
   String get tsPathRelay;
 
-  /// No description provided for @tsLatency.
-  ///
-  /// In en, this message translates to:
-  /// **'Latency {ms}'**
-  String tsLatency(Object ms);
-
   /// No description provided for @tsLatencySpoken.
   ///
   /// In en, this message translates to:
@@ -16717,13 +16711,13 @@ abstract class AppLocalizations {
   /// Tooltip of a device waiting for its latency test; clicking cancels the wait.
   ///
   /// In en, this message translates to:
-  /// **'Waiting. Click to cancel.'**
+  /// **'Queued. Click to cancel.'**
   String get tsPingQueued;
 
   /// No description provided for @tsPingCancelOf.
   ///
   /// In en, this message translates to:
-  /// **'Cancel the waiting latency test of {device}'**
+  /// **'Cancel the queued latency test for {device}'**
   String tsPingCancelOf(Object device);
 
   /// The path through a relay server, with the region code the test went through, such as sin.
