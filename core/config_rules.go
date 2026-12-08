@@ -39,12 +39,13 @@ type rulesBaseline struct {
 	providerDefs map[string]*yaml.Node
 	prefix       int
 	// What a rule may target: the parse ran before the managed nodes joined.
-	targets    map[string]struct{}
-	rules      []C.Rule
-	providers  map[string]cp.RuleProvider
-	subRules   map[string][]C.Rule
-	fileDigest [sha256.Size]byte
-	layout     documentLayout
+	targets                      map[string]struct{}
+	tailscaleOwn, tailscaleReach map[string]bool
+	rules                        []C.Rule
+	providers                    map[string]cp.RuleProvider
+	subRules                     map[string][]C.Rule
+	fileDigest                   [sha256.Size]byte
+	layout                       documentLayout
 }
 
 var runningRules *rulesBaseline
@@ -186,22 +187,31 @@ func recordRulesBaseline(params *SetupParams, candidate *setupCandidate, candida
 			return
 		}
 	}
+	proxies := make(map[string]C.Proxy, len(targets))
+	for name := range targets {
+		if proxy := cfg.Proxies[name]; proxy != nil {
+			proxies[name] = proxy
+		}
+	}
+	own, reach := tailscaleProfileAdapters(proxies)
 	runningRules = &rulesBaseline{
-		setup:        setup,
-		basePath:     params.Base.Path,
-		baseDigest:   *candidate.baseDigest,
-		rest:         parts.rest,
-		lines:        parts.lines,
-		ruleNodes:    parts.ruleNodes,
-		hasProviders: parts.providers != nil,
-		providerDefs: parts.providerDefs,
-		prefix:       prefix,
-		targets:      targets,
-		rules:        cfg.Rules,
-		providers:    cfg.RuleProviders,
-		subRules:     cfg.SubRules,
-		fileDigest:   sha256.Sum256(candidateBytes),
-		layout:       candidate.layout,
+		setup:          setup,
+		basePath:       params.Base.Path,
+		baseDigest:     *candidate.baseDigest,
+		rest:           parts.rest,
+		lines:          parts.lines,
+		ruleNodes:      parts.ruleNodes,
+		hasProviders:   parts.providers != nil,
+		providerDefs:   parts.providerDefs,
+		prefix:         prefix,
+		targets:        targets,
+		tailscaleOwn:   own,
+		tailscaleReach: reach,
+		rules:          cfg.Rules,
+		providers:      cfg.RuleProviders,
+		subRules:       cfg.SubRules,
+		fileDigest:     sha256.Sum256(candidateBytes),
+		layout:         candidate.layout,
 	}
 }
 
@@ -218,7 +228,8 @@ func sameIdentity(a, b any) bool {
 // nothing changed.
 func applyRulesPatch(params *SetupParams) bool {
 	b := runningRules
-	if b == nil || currentConfig == nil || params.Base == nil || params.Base.Path != b.basePath {
+	// A profile staged afresh per apply has a new path, so never gets here.
+	if params.Reload || b == nil || currentConfig == nil || params.Base == nil || params.Base.Path != b.basePath {
 		return false
 	}
 	setup, err := setupKey(params)
@@ -261,7 +272,10 @@ func applyRulesPatch(params *SetupParams) bool {
 		return false
 	}
 	tunnel.UpdateRules(rules, b.subRules, providers)
-	currentConfig.Rules, currentConfig.RuleProviders = rules, providers
+	updated := *currentConfig
+	updated.Rules, updated.RuleProviders = rules, providers
+	currentConfig = &updated
+	refreshTailscaleProfileRoutes(rules[b.prefix:], b.tailscaleOwn, b.tailscaleReach)
 	loadRuleProviders(added)
 	refreshGuardSuffixes()
 	currentRuleTable.observe()
@@ -401,20 +415,28 @@ func parseOverlayRule(index int, line string, targets map[string]struct{}, subRu
 	return RW.NewRuleWrapper(parsed), nil
 }
 
-// As the executor loads a config's providers.
+// As the executor loads a config's providers, without holding up the apply.
 func loadRuleProviders(providers []cp.RuleProvider) {
-	for _, provider := range providers {
-		go func() {
-			log.Infoln("Start initial provider %s", provider.Name())
-			if err := provider.Initial(); err != nil {
-				log.Warnln("initial rule provider %s error: %v", provider.Name(), err)
-				return
-			}
-			if executor.DefaultProviderLoadedHook != nil {
-				executor.DefaultProviderLoadedHook(provider.Name())
-			}
-		}()
+	if len(providers) == 0 {
+		return
 	}
+	go func() {
+		slots := make(chan struct{}, executor.ProviderLoadLimit)
+		for _, provider := range providers {
+			slots <- struct{}{}
+			go func() {
+				defer func() { <-slots }()
+				log.Infoln("Start initial provider %s", provider.Name())
+				if err := provider.Initial(); err != nil {
+					log.Warnln("initial rule provider %s error: %v", provider.Name(), err)
+					return
+				}
+				if executor.DefaultProviderLoadedHook != nil {
+					executor.DefaultProviderLoadedHook(provider.Name())
+				}
+			}()
+		}
+	}()
 }
 
 func patchedConfigFile(b *rulesBaseline, parts *overlayParts) ([]byte, documentLayout, error) {

@@ -123,7 +123,7 @@ abstract class CoreHandlerInterface {
 
   /// True when the Core swapped in the setup's rules and rule sets alone,
   /// leaving the proxies, groups and providers as they ran.
-  Future<bool?> setupConfig(SetupParams params) async {
+  Future<bool> setupConfig(SetupParams params) async {
     final data = await _call(
       CoreMethod.configSetup,
       arguments: params.toJson(),

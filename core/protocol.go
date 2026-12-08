@@ -171,6 +171,8 @@ type SetupParams struct {
 	// fall back to mihomo's direct-only default.
 	Mounts *MountSetup `json:"mounts,omitempty"`
 	Mitm   *MitmSetup  `json:"mitm,omitempty"`
+	// The host asks every rule set read again; left out of setupKey.
+	Reload bool `json:"reload,omitempty"`
 }
 
 // What a managed setup tells the host; nil for a full apply.

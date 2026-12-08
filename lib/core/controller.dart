@@ -162,13 +162,13 @@ extension type CoreController._(CoreHandlerInterface _interface)
     Future<void> Function()? preloadInvoke,
   }) async {
     if (preloadInvoke == null) {
-      return await _interface.setupConfig(params) ?? false;
+      return _interface.setupConfig(params);
     }
     final (rulesOnly, _) = await (
       _interface.setupConfig(params),
       preloadInvoke(),
     ).wait;
-    return rulesOnly ?? false;
+    return rulesOnly;
   }
 
   Future<List<Group>> getProxiesGroups({

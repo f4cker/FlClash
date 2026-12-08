@@ -19,6 +19,7 @@ _SetupParams _$SetupParamsFromJson(Map<String, dynamic> json) => _SetupParams(
       ? null
       : MountSetup.fromJson(json['mounts'] as Map<String, dynamic>),
   mitm: json['mitm'] as Map<String, dynamic>?,
+  reload: json['reload'] as bool?,
 );
 
 Map<String, dynamic> _$SetupParamsToJson(_SetupParams instance) =>
@@ -29,6 +30,7 @@ Map<String, dynamic> _$SetupParamsToJson(_SetupParams instance) =>
       'tailscale': ?instance.tailscale,
       'mounts': ?instance.mounts,
       'mitm': ?instance.mitm,
+      'reload': ?instance.reload,
     };
 
 _CoreOptions _$CoreOptionsFromJson(Map<String, dynamic> json) => _CoreOptions(

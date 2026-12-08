@@ -2562,6 +2562,55 @@ void main() {
       );
     }
 
+    for (final force in [true, false]) {
+      test(
+        force
+            ? 'a forced apply asks the Core to read every rule set again'
+            : 'an apply not forced lets the Core swap the rules alone',
+        () async {
+          final profile = Profile.normal(
+            label: 'p',
+            url: 'http://127.0.0.1:9/',
+          );
+          final core = _MockCoreHandlerInterface();
+          when(
+            () => core.getProfileBase(any()),
+          ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
+          when(() => core.getExternalProviders()).thenAnswer((_) async => []);
+          when(() => core.setupConfig(any())).thenAnswer((_) async => true);
+          final scoped = ProviderContainer(
+            overrides: [
+              profilesProvider.overrideWith(() => TestProfiles([profile])),
+              currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+              setupStateProvider.overrideWith(
+                (_, profileId) =>
+                    nullProfileSetupState.copyWith(profileId: profileId),
+              ),
+              coreHandlerProvider.overrideWithValue(
+                CoreController.scoped(core),
+              ),
+              setupActionProvider.overrideWith(SetupAction.new),
+            ],
+          );
+          addTearDown(scoped.dispose);
+          globalState.lastConfigMd5 = null;
+
+          expect(
+            await scoped
+                .read(setupActionProvider.notifier)
+                .applyProfile(force: force),
+            isTrue,
+          );
+
+          final sent =
+              verify(() => core.setupConfig(captureAny())).captured.single
+                  as SetupParams;
+          expect(sent.reload, force ? isTrue : isNull);
+          expect(sent.toJson().containsKey('reload'), force);
+        },
+      );
+    }
+
     test('the Core refusing respect rules without a Proxy Server '
         'Nameserver reads as the same fix, not its own text', () async {
       final profile = Profile.normal(label: 'p', url: 'http://127.0.0.1:9/');
@@ -3329,7 +3378,7 @@ void main() {
       var message = '';
       final codes = <String>[];
       when(() => core.setupConfig(any())).thenAnswer((_) async {
-        if (message.isEmpty) return;
+        if (message.isEmpty) return false;
         throw CoreMethodException(
           code: codes.isEmpty ? 'mount_rejected' : codes.removeAt(0),
           message: message,
@@ -3420,7 +3469,7 @@ void main() {
       ).thenAnswer((_) async => const ProxiesData(all: [], proxies: {}));
       var kept = false;
       when(() => core.setupConfig(any())).thenAnswer((_) async {
-        if (!kept) return;
+        if (!kept) return false;
         throw const CoreMethodException(
           code: 'mount_rejected',
           message: 'proxy group G: missing X',

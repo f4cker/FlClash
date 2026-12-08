@@ -2159,8 +2159,10 @@ class SetupAction extends _$SetupAction {
             }
             rpcStarted = true;
             releaseCandidate = false;
+            // A forced apply reads every rule set again, so the Core must
+            // not answer it with a rules-only swap.
             rulesOnly = await _core.setupConfig(
-              params: setupParams,
+              params: force ? setupParams.copyWith(reload: true) : setupParams,
               preloadInvoke: preloadInvoke,
             );
             releaseCandidate = true;

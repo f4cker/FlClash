@@ -194,7 +194,7 @@ void main() {
       final events = <String>[];
       when(() => mock.setupConfig(params)).thenAnswer((_) {
         events.add('setup');
-        return Future.value();
+        return Future.value(false);
       });
 
       final setupFuture = controller.setupConfig(

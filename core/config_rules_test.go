@@ -326,6 +326,8 @@ func TestRulesPatchLeavesTheRestRunning(t *testing.T) {
 	proxies, providers := tunnel.Proxies(), tunnel.Providers()
 	baseSet := tunnel.RuleProvidersSnapshot()["base-set"]
 	epoch, _ := routeStamp()
+	applied := currentConfig
+	appliedRules := applied.Rules
 
 	var stop atomic.Bool
 	var wg sync.WaitGroup
@@ -357,6 +359,12 @@ func TestRulesPatchLeavesTheRestRunning(t *testing.T) {
 	}
 	if !sameIdentity(tunnel.Proxies(), proxies) || !sameIdentity(tunnel.Providers(), providers) {
 		t.Error("the proxies or their providers were rebuilt")
+	}
+	if currentConfig == applied || !sameIdentity(applied.Rules, appliedRules) {
+		t.Error("the applied config was written in place")
+	}
+	if !sameIdentity(currentConfig.Rules, tunnel.RulesSnapshot().Rules) {
+		t.Error("the current config does not hold the running rules")
 	}
 	if tunnel.RuleProvidersSnapshot()["base-set"] != baseSet {
 		t.Error("an unchanged rule set was rebuilt")
@@ -492,5 +500,89 @@ func TestManagedSetupCallTellsARulesOnlyApply(t *testing.T) {
 	result := call(w.overlay([]string{"base-set"}, "DOMAIN,new.example.test,a"))
 	if setup, ok := result.(*SetupResult); !ok || !setup.RulesOnly {
 		t.Fatalf("rules-only apply told %#v", result)
+	}
+}
+
+// A reload reads a rule set's file again even beside a rule edit.
+func TestRulesPatchYieldsToAReload(t *testing.T) {
+	w := newRulesWorld(t, rulesProfile, false)
+	w.apply(t, w.overlay([]string{"added-set", "base-set"}, "RULE-SET,added-set,a"))
+	waitRuleSetLoads(t)
+	if err := os.WriteFile(w.sets["added-set"], []byte("+.changed.example.test\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !w.apply(t, w.overlay([]string{"added-set", "base-set"}, "RULE-SET,added-set,a", "DOMAIN,new.example.test,b")) {
+		t.Fatal("a rule edit took the full apply")
+	}
+	if proxy, _ := realRoute(t, "x.changed.example.test"); proxy == "a" {
+		t.Fatal("the patch read the set again")
+	}
+	params := w.params(w.overlay([]string{"added-set", "base-set"}, "RULE-SET,added-set,a", "DOMAIN,new.example.test,REJECT"))
+	params.Reload = true
+	if err := applyConfig(params); err != nil {
+		t.Fatal(err)
+	}
+	if params.rulesOnly {
+		t.Fatal("a reload took the rules path")
+	}
+	waitRuleSetLoads(t)
+	if proxy, index := realRoute(t, "x.changed.example.test"); proxy != "a" || index != 0 {
+		t.Fatalf("x.changed.example.test -> %s #%d, want the reloaded set's a #0", proxy, index)
+	}
+
+	plain, _ := setupKey(w.params(""))
+	reload := w.params("")
+	reload.Reload = true
+	if keyed, _ := setupKey(reload); !bytes.Equal(plain, keyed) {
+		t.Fatal("the reload flag is part of the setup key")
+	}
+	var decoded SetupParams
+	if err := json.Unmarshal([]byte(`{"reload":true,"selected-map":{}}`), &decoded); err != nil || !decoded.Reload {
+		t.Fatalf("reload decoded %v, %v", decoded.Reload, err)
+	}
+}
+
+// A set DNS or the sniffer names is redefined or dropped only by a full apply.
+func TestRulesPatchFallsBackForSetsDNSAndTheSnifferName(t *testing.T) {
+	for _, held := range []struct {
+		name    string
+		section string
+	}{
+		{"dns nameserver-policy", "dns: {enable: true, nameserver: [127.0.0.1], nameserver-policy: {'rule-set:added-set': 127.0.0.2}}\n"},
+		{"sniffer skip-domain", "dns: {enable: false}\nsniffer: {enable: true, sniff: {HTTP: {ports: [80]}}, skip-domain: ['rule-set:added-set']}\n"},
+	} {
+		t.Run(held.name, func(t *testing.T) {
+			w := newRulesWorld(t, rulesProfile, false)
+			overlay := func(sets []string, rules ...string) string {
+				return strings.Replace(w.overlay(sets, rules...), "dns: {enable: false}\n", held.section, 1)
+			}
+			w.apply(t, overlay([]string{"added-set", "base-set"}, "RULE-SET,added-set,a"))
+			waitRuleSetLoads(t)
+			if !w.apply(t, overlay([]string{"added-set", "base-set"}, "RULE-SET,added-set,a", "DOMAIN,new.example.test,b")) {
+				t.Fatal("an edit beside a held set took the full apply")
+			}
+			kept := tunnel.RuleProvidersSnapshot()["added-set"]
+
+			redefined := strings.Replace(overlay([]string{"added-set", "base-set"}, "RULE-SET,added-set,a"), w.sets["added-set"], w.sets["other-set"], 1)
+			if w.apply(t, redefined) {
+				t.Fatal("a held set was redefined by the patch")
+			}
+			waitRuleSetLoads(t)
+			if tunnel.RuleProvidersSnapshot()["added-set"] == kept {
+				t.Fatal("the full apply kept the old set")
+			}
+			if proxy, _ := realRoute(t, "x.other-set.example.test"); proxy != "a" {
+				t.Fatalf("x.other-set.example.test -> %s, want the redefined set's a", proxy)
+			}
+
+			before := tunnel.RulesSnapshot().Rules
+			params := w.params(overlay([]string{"base-set"}))
+			if err := applyConfig(params); err == nil || params.rulesOnly {
+				t.Fatalf("dropping a held set: error %v, rules only %v", err, params.rulesOnly)
+			}
+			if !sameIdentity(tunnel.RulesSnapshot().Rules, before) {
+				t.Fatal("a refused setup changed the running rules")
+			}
+		})
 	}
 }
