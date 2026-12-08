@@ -236,7 +236,8 @@ func TestANewNetworkAdvancesTheEpoch(t *testing.T) {
 	recordRoutes(t)
 	before := routeState().CoreEpoch
 
-	handleNetworkChanged()
+	stubNetwork(t, networkIdentity{iface: "en0", addrs: "192.0.2.10"})
+	handleNetworkChanged(NetworkChangedParams{})
 	handleResetNetwork()
 
 	if got := routeState().CoreEpoch; got != before+2 {

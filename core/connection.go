@@ -54,11 +54,9 @@ func handleClearDnsCache() {
 	dns.ClearAll()
 }
 
-// handleNetworkChanged is how the desktop host reports a new network, which
-// Android's NetworkObserver reports through handleResetNetwork. The epoch
-// moves so the probes left on the old network, which hang or were just
-// closed, give up their slots and their answers.
-func handleNetworkChanged() {
+// The epoch moves so the probes left on the old network, which hang or were
+// just closed, give up their slots and their answers.
+func forgetNetwork() {
 	handleClearDnsCache()
 	bumpRouteEpoch()
 }
@@ -69,7 +67,7 @@ func handleNetworkChanged() {
 func handleResetNetwork() {
 	handleCloseConnections()
 	resetOutbounds()
-	handleNetworkChanged()
+	forgetNetwork()
 }
 
 type networkResetter interface{ ResetNetwork() }
