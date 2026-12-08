@@ -445,6 +445,7 @@ _MitmAction _$MitmActionFromJson(Map<String, dynamic> json) => _MitmAction(
   detail: json['detail'] as String? ?? '',
   rule: json['rule'] as String? ?? '',
   skipped: json['skipped'] as String? ?? '',
+  coding: json['coding'] as String? ?? '',
   tookNs: (json['took-ns'] as num?)?.toInt() ?? 0,
   logs:
       (json['logs'] as List<dynamic>?)
@@ -466,6 +467,7 @@ Map<String, dynamic> _$MitmActionToJson(_MitmAction instance) =>
       'detail': instance.detail,
       'rule': instance.rule,
       'skipped': instance.skipped,
+      'coding': instance.coding,
       'took-ns': instance.tookNs,
       'logs': instance.logs,
       'requests': instance.requests,

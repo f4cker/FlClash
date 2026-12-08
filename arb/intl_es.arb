@@ -3045,6 +3045,10 @@
   "@mitmRewriteBadgeFailed": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
   },
+  "mitmRewriteBadgeSkipped": "Reescritura omitida · {reason}",
+  "@mitmRewriteBadgeSkipped": {
+    "description": "DRAFT: copywriter draft, not yet native-reviewed"
+  },
   "mitmRewriteRewritten": "Reescrita",
   "@mitmRewriteRewritten": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
@@ -3103,6 +3107,10 @@
   },
   "mitmRewriteSkipEncoding": "Codificación de contenido no compatible",
   "@mitmRewriteSkipEncoding": {
+    "description": "DRAFT: copywriter draft, not yet native-reviewed"
+  },
+  "mitmRewriteSkipEncodingNamed": "Codificación de contenido no compatible: {coding}",
+  "@mitmRewriteSkipEncodingNamed": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
   },
   "mitmRewriteSkipTimeout": "La búsqueda de coincidencias del patrón tardó demasiado",

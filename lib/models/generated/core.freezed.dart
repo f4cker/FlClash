@@ -4700,7 +4700,7 @@ as bool,
 /// @nodoc
 mixin _$MitmAction {
 
- String get kind; String get phase; String get detail; String get rule; String get skipped;@JsonKey(name: 'took-ns') int get tookNs; List<MitmScriptLog> get logs; List<MitmScriptRequest> get requests; String get error;
+ String get kind; String get phase; String get detail; String get rule; String get skipped; String get coding;@JsonKey(name: 'took-ns') int get tookNs; List<MitmScriptLog> get logs; List<MitmScriptRequest> get requests; String get error;
 /// Create a copy of MitmAction
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4714,20 +4714,20 @@ $MitmActionCopyWith<MitmAction> get copyWith => _$MitmActionCopyWithImpl<MitmAct
 @override
 bool operator ==(Object other) {
   final _this = this as MitmAction;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MitmAction&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.phase, _this.phase) || other.phase == _this.phase)&&(identical(other.detail, _this.detail) || other.detail == _this.detail)&&(identical(other.rule, _this.rule) || other.rule == _this.rule)&&(identical(other.skipped, _this.skipped) || other.skipped == _this.skipped)&&(identical(other.tookNs, _this.tookNs) || other.tookNs == _this.tookNs)&&const DeepCollectionEquality().equals(other.logs, _this.logs)&&const DeepCollectionEquality().equals(other.requests, _this.requests)&&(identical(other.error, _this.error) || other.error == _this.error));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MitmAction&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.phase, _this.phase) || other.phase == _this.phase)&&(identical(other.detail, _this.detail) || other.detail == _this.detail)&&(identical(other.rule, _this.rule) || other.rule == _this.rule)&&(identical(other.skipped, _this.skipped) || other.skipped == _this.skipped)&&(identical(other.coding, _this.coding) || other.coding == _this.coding)&&(identical(other.tookNs, _this.tookNs) || other.tookNs == _this.tookNs)&&const DeepCollectionEquality().equals(other.logs, _this.logs)&&const DeepCollectionEquality().equals(other.requests, _this.requests)&&(identical(other.error, _this.error) || other.error == _this.error));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as MitmAction;
-  return Object.hash(runtimeType,_this.kind,_this.phase,_this.detail,_this.rule,_this.skipped,_this.tookNs,const DeepCollectionEquality().hash(_this.logs),const DeepCollectionEquality().hash(_this.requests),_this.error);
+  return Object.hash(runtimeType,_this.kind,_this.phase,_this.detail,_this.rule,_this.skipped,_this.coding,_this.tookNs,const DeepCollectionEquality().hash(_this.logs),const DeepCollectionEquality().hash(_this.requests),_this.error);
 }
 
 @override
 String toString() {
   final _this = this as MitmAction;
-  return 'MitmAction(kind: ${_this.kind}, phase: ${_this.phase}, detail: ${_this.detail}, rule: ${_this.rule}, skipped: ${_this.skipped}, tookNs: ${_this.tookNs}, logs: ${_this.logs}, requests: ${_this.requests}, error: ${_this.error})';
+  return 'MitmAction(kind: ${_this.kind}, phase: ${_this.phase}, detail: ${_this.detail}, rule: ${_this.rule}, skipped: ${_this.skipped}, coding: ${_this.coding}, tookNs: ${_this.tookNs}, logs: ${_this.logs}, requests: ${_this.requests}, error: ${_this.error})';
 }
 
 
@@ -4738,7 +4738,7 @@ abstract mixin class $MitmActionCopyWith<$Res>  {
   factory $MitmActionCopyWith(MitmAction value, $Res Function(MitmAction) _then) = _$MitmActionCopyWithImpl;
 @useResult
 $Res call({
- String kind, String phase, String detail, String rule, String skipped,@JsonKey(name: 'took-ns') int tookNs, List<MitmScriptLog> logs, List<MitmScriptRequest> requests, String error
+ String kind, String phase, String detail, String rule, String skipped, String coding,@JsonKey(name: 'took-ns') int tookNs, List<MitmScriptLog> logs, List<MitmScriptRequest> requests, String error
 });
 
 
@@ -4755,13 +4755,14 @@ class _$MitmActionCopyWithImpl<$Res>
 
 /// Create a copy of MitmAction
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? phase = null,Object? detail = null,Object? rule = null,Object? skipped = null,Object? tookNs = null,Object? logs = null,Object? requests = null,Object? error = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? phase = null,Object? detail = null,Object? rule = null,Object? skipped = null,Object? coding = null,Object? tookNs = null,Object? logs = null,Object? requests = null,Object? error = null,}) {
   return _then(MitmAction(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as String,phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as String,detail: null == detail ? _self.detail : detail // ignore: cast_nullable_to_non_nullable
 as String,rule: null == rule ? _self.rule : rule // ignore: cast_nullable_to_non_nullable
 as String,skipped: null == skipped ? _self.skipped : skipped // ignore: cast_nullable_to_non_nullable
+as String,coding: null == coding ? _self.coding : coding // ignore: cast_nullable_to_non_nullable
 as String,tookNs: null == tookNs ? _self.tookNs : tookNs // ignore: cast_nullable_to_non_nullable
 as int,logs: null == logs ? _self.logs : logs // ignore: cast_nullable_to_non_nullable
 as List<MitmScriptLog>,requests: null == requests ? _self.requests : requests // ignore: cast_nullable_to_non_nullable
@@ -4851,10 +4852,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String kind,  String phase,  String detail,  String rule,  String skipped, @JsonKey(name: 'took-ns')  int tookNs,  List<MitmScriptLog> logs,  List<MitmScriptRequest> requests,  String error)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String kind,  String phase,  String detail,  String rule,  String skipped,  String coding, @JsonKey(name: 'took-ns')  int tookNs,  List<MitmScriptLog> logs,  List<MitmScriptRequest> requests,  String error)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MitmAction() when $default != null:
-return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_that.tookNs,_that.logs,_that.requests,_that.error);case _:
+return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_that.coding,_that.tookNs,_that.logs,_that.requests,_that.error);case _:
   return orElse();
 
 }
@@ -4872,10 +4873,10 @@ return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String kind,  String phase,  String detail,  String rule,  String skipped, @JsonKey(name: 'took-ns')  int tookNs,  List<MitmScriptLog> logs,  List<MitmScriptRequest> requests,  String error)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String kind,  String phase,  String detail,  String rule,  String skipped,  String coding, @JsonKey(name: 'took-ns')  int tookNs,  List<MitmScriptLog> logs,  List<MitmScriptRequest> requests,  String error)  $default,) {final _that = this;
 switch (_that) {
 case _MitmAction():
-return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_that.tookNs,_that.logs,_that.requests,_that.error);case _:
+return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_that.coding,_that.tookNs,_that.logs,_that.requests,_that.error);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4892,10 +4893,10 @@ return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String kind,  String phase,  String detail,  String rule,  String skipped, @JsonKey(name: 'took-ns')  int tookNs,  List<MitmScriptLog> logs,  List<MitmScriptRequest> requests,  String error)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String kind,  String phase,  String detail,  String rule,  String skipped,  String coding, @JsonKey(name: 'took-ns')  int tookNs,  List<MitmScriptLog> logs,  List<MitmScriptRequest> requests,  String error)?  $default,) {final _that = this;
 switch (_that) {
 case _MitmAction() when $default != null:
-return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_that.tookNs,_that.logs,_that.requests,_that.error);case _:
+return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_that.coding,_that.tookNs,_that.logs,_that.requests,_that.error);case _:
   return null;
 
 }
@@ -4907,7 +4908,7 @@ return $default(_that.kind,_that.phase,_that.detail,_that.rule,_that.skipped,_th
 @JsonSerializable()
 
 class _MitmAction implements MitmAction {
-  const _MitmAction({required this.kind, this.phase = '', this.detail = '', this.rule = '', this.skipped = '', @JsonKey(name: 'took-ns') this.tookNs = 0,  List<MitmScriptLog> logs = const [],  List<MitmScriptRequest> requests = const [], this.error = ''}): _logs = logs,_requests = requests;
+  const _MitmAction({required this.kind, this.phase = '', this.detail = '', this.rule = '', this.skipped = '', this.coding = '', @JsonKey(name: 'took-ns') this.tookNs = 0,  List<MitmScriptLog> logs = const [],  List<MitmScriptRequest> requests = const [], this.error = ''}): _logs = logs,_requests = requests;
   factory _MitmAction.fromJson(Map<String, dynamic> json) => _$MitmActionFromJson(json);
 
 @override final  String kind;
@@ -4915,6 +4916,7 @@ class _MitmAction implements MitmAction {
 @override@JsonKey() final  String detail;
 @override@JsonKey() final  String rule;
 @override@JsonKey() final  String skipped;
+@override@JsonKey() final  String coding;
 @override@JsonKey(name: 'took-ns') final  int tookNs;
  final  List<MitmScriptLog> _logs;
 @override@JsonKey() List<MitmScriptLog> get logs {
@@ -4945,18 +4947,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MitmAction&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.detail, detail) || other.detail == detail)&&(identical(other.rule, rule) || other.rule == rule)&&(identical(other.skipped, skipped) || other.skipped == skipped)&&(identical(other.tookNs, tookNs) || other.tookNs == tookNs)&&const DeepCollectionEquality().equals(other.logs, _logs)&&const DeepCollectionEquality().equals(other.requests, _requests)&&(identical(other.error, error) || other.error == error));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MitmAction&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.detail, detail) || other.detail == detail)&&(identical(other.rule, rule) || other.rule == rule)&&(identical(other.skipped, skipped) || other.skipped == skipped)&&(identical(other.coding, coding) || other.coding == coding)&&(identical(other.tookNs, tookNs) || other.tookNs == tookNs)&&const DeepCollectionEquality().equals(other.logs, _logs)&&const DeepCollectionEquality().equals(other.requests, _requests)&&(identical(other.error, error) || other.error == error));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,kind,phase,detail,rule,skipped,tookNs,const DeepCollectionEquality().hash(_logs),const DeepCollectionEquality().hash(_requests),error);
+    return Object.hash(runtimeType,kind,phase,detail,rule,skipped,coding,tookNs,const DeepCollectionEquality().hash(_logs),const DeepCollectionEquality().hash(_requests),error);
 }
 
 @override
 String toString() {
-    return 'MitmAction(kind: $kind, phase: $phase, detail: $detail, rule: $rule, skipped: $skipped, tookNs: $tookNs, logs: $logs, requests: $requests, error: $error)';
+    return 'MitmAction(kind: $kind, phase: $phase, detail: $detail, rule: $rule, skipped: $skipped, coding: $coding, tookNs: $tookNs, logs: $logs, requests: $requests, error: $error)';
 }
 
 
@@ -4967,7 +4969,7 @@ abstract mixin class _$MitmActionCopyWith<$Res> implements $MitmActionCopyWith<$
   factory _$MitmActionCopyWith(_MitmAction value, $Res Function(_MitmAction) _then) = __$MitmActionCopyWithImpl;
 @override @useResult
 $Res call({
- String kind, String phase, String detail, String rule, String skipped,@JsonKey(name: 'took-ns') int tookNs, List<MitmScriptLog> logs, List<MitmScriptRequest> requests, String error
+ String kind, String phase, String detail, String rule, String skipped, String coding,@JsonKey(name: 'took-ns') int tookNs, List<MitmScriptLog> logs, List<MitmScriptRequest> requests, String error
 });
 
 
@@ -4984,13 +4986,14 @@ class __$MitmActionCopyWithImpl<$Res>
 
 /// Create a copy of MitmAction
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? phase = null,Object? detail = null,Object? rule = null,Object? skipped = null,Object? tookNs = null,Object? logs = null,Object? requests = null,Object? error = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? phase = null,Object? detail = null,Object? rule = null,Object? skipped = null,Object? coding = null,Object? tookNs = null,Object? logs = null,Object? requests = null,Object? error = null,}) {
   return _then(_MitmAction(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as String,phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as String,detail: null == detail ? _self.detail : detail // ignore: cast_nullable_to_non_nullable
 as String,rule: null == rule ? _self.rule : rule // ignore: cast_nullable_to_non_nullable
 as String,skipped: null == skipped ? _self.skipped : skipped // ignore: cast_nullable_to_non_nullable
+as String,coding: null == coding ? _self.coding : coding // ignore: cast_nullable_to_non_nullable
 as String,tookNs: null == tookNs ? _self.tookNs : tookNs // ignore: cast_nullable_to_non_nullable
 as int,logs: null == logs ? _self._logs : logs // ignore: cast_nullable_to_non_nullable
 as List<MitmScriptLog>,requests: null == requests ? _self._requests : requests // ignore: cast_nullable_to_non_nullable

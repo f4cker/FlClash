@@ -3045,6 +3045,10 @@
   "@mitmRewriteBadgeFailed": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
   },
+  "mitmRewriteBadgeSkipped": "재작성 건너뜀 · {reason}",
+  "@mitmRewriteBadgeSkipped": {
+    "description": "DRAFT: copywriter draft, not yet native-reviewed"
+  },
   "mitmRewriteRewritten": "재작성됨",
   "@mitmRewriteRewritten": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
@@ -3103,6 +3107,10 @@
   },
   "mitmRewriteSkipEncoding": "지원되지 않는 콘텐츠 인코딩",
   "@mitmRewriteSkipEncoding": {
+    "description": "DRAFT: copywriter draft, not yet native-reviewed"
+  },
+  "mitmRewriteSkipEncodingNamed": "지원되지 않는 콘텐츠 인코딩: {coding}",
+  "@mitmRewriteSkipEncodingNamed": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
   },
   "mitmRewriteSkipTimeout": "패턴 일치 시간이 초과됨",

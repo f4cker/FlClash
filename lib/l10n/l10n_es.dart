@@ -8117,6 +8117,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String mitmRewriteBadgeSkipped(Object reason) {
+    return 'Reescritura omitida · $reason';
+  }
+
+  @override
   String get mitmRewriteRewritten => 'Reescrita';
 
   @override
@@ -8176,6 +8181,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get mitmRewriteSkipEncoding =>
       'Codificación de contenido no compatible';
+
+  @override
+  String mitmRewriteSkipEncodingNamed(Object coding) {
+    return 'Codificación de contenido no compatible: $coding';
+  }
 
   @override
   String get mitmRewriteSkipTimeout =>

@@ -393,7 +393,7 @@ func TestMitmRewriteBodyCases(t *testing.T) {
 		{"declared oversize", "text/plain", "", []byte(`"ads":[1]`), 65, mitmSkipOversize},
 		{"oversize", "text/plain", "", []byte(strings.Repeat("x", 100) + `"ads":[1]`), -1, mitmSkipOversize},
 		{"bad gzip", "text/plain", "gzip", []byte("not gzip"), -1, mitmSkipDecode},
-		{"zstd", "text/plain", "zstd", []byte("whatever"), -1, mitmSkipEncoding},
+		{"unknown coding", "text/plain", "compress", []byte("whatever"), -1, mitmSkipEncoding},
 		{"not utf-8", "text/plain", "", []byte("\xff\xfe\"ads\":[1]"), -1, mitmSkipNotUTF8},
 		{"gzip bomb", "text/plain", "gzip", gzipped(t, strings.Repeat("a", 1000)), -1, mitmSkipOversize},
 	}

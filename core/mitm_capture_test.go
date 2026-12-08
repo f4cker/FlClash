@@ -385,7 +385,7 @@ func TestMitmCaptureIsClearedWhenDecryptionStopsOrChanges(t *testing.T) {
 	}
 }
 
-// gzip and deflate are undone up to the body limit; other codings, and a
+// Known codings are undone up to the body limit; other codings, and a
 // stream that fails, come back as received with the coding named.
 func TestMitmDecodeBody(t *testing.T) {
 	gz := mitmGzip(t, strings.Repeat("abc", 100))
@@ -405,7 +405,8 @@ func TestMitmDecodeBody(t *testing.T) {
 		{"gzip kept start", gz[:len(gz)/2], true, "gzip", 1000, "", true, ""},
 		{"corrupt gzip", []byte("not gzip"), false, "gzip", 1000, "not gzip", false, "gzip"},
 		{"brotli", []byte{1, 2, 3}, false, "br", 1000, "\x01\x02\x03", false, "br"},
-		{"stacked", []byte("x"), false, "gzip, br", 1000, "x", false, "gzip, br"},
+		{"corrupt stack", []byte("x"), false, "gzip, br", 1000, "x", false, "gzip, br"},
+		{"unknown coding", []byte("x"), false, "compress", 1000, "x", false, "compress"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

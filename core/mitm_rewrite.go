@@ -118,6 +118,8 @@ type MitmRewriteHit struct {
 	// Set when the rule matched but could not apply; the message passed
 	// on unchanged by it.
 	Skipped string `json:"skipped,omitempty"`
+	// For unsupportedEncoding: the Content-Encoding that was not undone.
+	Coding string `json:"coding,omitempty"`
 	// How long applying the rule took, for one that applied; 0 when not
 	// measured.
 	TookNs int64 `json:"took-ns,omitempty"`

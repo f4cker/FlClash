@@ -435,7 +435,7 @@ func mitmHTTP1Duplex(client, upstream io.ReadWriter, host string, allowed func()
 				// As Surge: chunked or 100-continue uploads go on unchanged.
 				rw.skipAll(rules, "request", mitmSkipFraming)
 			} else {
-				coding := req.Header.Get("Content-Encoding")
+				coding := mitmContentCodings(req.Header)
 				result := rw.rewriteBody(rules, req.Header, req.Body, req.ContentLength, false)
 				if result.changed {
 					mitmCaptures.originalHeader(entry, false, requestBefore, nil)
@@ -462,7 +462,7 @@ func mitmHTTP1Duplex(client, upstream io.ReadWriter, host string, allowed func()
 			if len(req.TransferEncoding) > 0 || req.Header.Get("Expect") != "" {
 				msg.bodySkip = mitmSkipFraming
 			}
-			coding := req.Header.Get("Content-Encoding")
+			coding := mitmContentCodings(req.Header)
 			res := rw.runScripts(rules, msg, false)
 			if req.Body != nil && req.Body != http.NoBody {
 				req.Body = io.NopCloser(res.body)
@@ -665,7 +665,7 @@ func mitmHTTP1Duplex(client, upstream io.ReadWriter, host string, allowed func()
 						result := rw.rewriteBody(rules, resp.Header, resp.Body, resp.ContentLength, true)
 						rewrittenBody = result.body
 						if result.changed {
-							mitmCaptures.originalBody(entry, true, result.original, responseBefore.Get("Content-Encoding"))
+							mitmCaptures.originalBody(entry, true, result.original, mitmContentCodings(responseBefore))
 							mitmRewrittenBodyHeader(resp.Header, result.length)
 							resp.ContentLength, resp.TransferEncoding, resp.Trailer = result.length, nil, nil
 						}
@@ -689,7 +689,7 @@ func mitmHTTP1Duplex(client, upstream io.ReadWriter, host string, allowed func()
 						default:
 							upload = nil
 						}
-						coding := resp.Header.Get("Content-Encoding")
+						coding := mitmContentCodings(resp.Header)
 						var before []byte
 						if res := rw.runScripts(rules, msg, true); res.local == nil {
 							if !mitmHeaderOnly(resp, req.Method) {

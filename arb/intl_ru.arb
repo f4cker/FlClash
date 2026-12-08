@@ -3045,6 +3045,10 @@
   "@mitmRewriteBadgeFailed": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
   },
+  "mitmRewriteBadgeSkipped": "Перезапись пропущена · {reason}",
+  "@mitmRewriteBadgeSkipped": {
+    "description": "DRAFT: copywriter draft, not yet native-reviewed"
+  },
   "mitmRewriteRewritten": "Перезаписано",
   "@mitmRewriteRewritten": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
@@ -3103,6 +3107,10 @@
   },
   "mitmRewriteSkipEncoding": "Кодировка содержимого не поддерживается",
   "@mitmRewriteSkipEncoding": {
+    "description": "DRAFT: copywriter draft, not yet native-reviewed"
+  },
+  "mitmRewriteSkipEncodingNamed": "Кодировка содержимого не поддерживается: {coding}",
+  "@mitmRewriteSkipEncodingNamed": {
     "description": "DRAFT: copywriter draft, not yet native-reviewed"
   },
   "mitmRewriteSkipTimeout": "Превышено время сопоставления с шаблоном",

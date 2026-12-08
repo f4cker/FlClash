@@ -7429,6 +7429,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String mitmRewriteBadgeSkipped(Object reason) {
+    return '已跳过改写 · $reason';
+  }
+
+  @override
   String get mitmRewriteRewritten => '已改写';
 
   @override
@@ -7478,6 +7483,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmRewriteSkipEncoding => '不支持的内容编码';
+
+  @override
+  String mitmRewriteSkipEncodingNamed(Object coding) {
+    return '不支持的内容编码：$coding';
+  }
 
   @override
   String get mitmRewriteSkipTimeout => '匹配超时';

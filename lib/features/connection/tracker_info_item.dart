@@ -152,7 +152,11 @@ enum MitmRewriteBadge {
         l.mitmRewriteBadgeApplied(mitmRewriteHitType(l, hit)),
       MitmRewriteBadge.applied => l.mitmRewriteRewritten,
       MitmRewriteBadge.failed when hit != null && hit.skipped.isNotEmpty =>
-        l.mitmRewriteBadgeFailed(mitmRewriteSkipText(l, hit.skipped)),
+        (mitmRewriteHitFailed(hit)
+            ? l.mitmRewriteBadgeFailed
+            : l.mitmRewriteBadgeSkipped)(
+          mitmRewriteSkipText(l, hit.skipped, coding: hit.coding),
+        ),
       MitmRewriteBadge.failed => l.mitmRewriteFailedShort,
     };
   }

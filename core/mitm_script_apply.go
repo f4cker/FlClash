@@ -65,6 +65,8 @@ type mitmScriptBody struct {
 	rest    io.Reader
 	read    bool
 	skip    string
+	// The Content-Encoding not undone, for unsupportedEncoding.
+	coding string
 }
 
 func (x *mitmRewriteExchange) scriptBody(rules []*mitmRewriteRule, msg *mitmScriptMessage) mitmScriptBody {
@@ -98,10 +100,11 @@ func (x *mitmRewriteExchange) scriptBody(rules []*mitmRewriteRule, msg *mitmScri
 		return mitmScriptBody{rest: io.MultiReader(bytes.NewReader(raw), msg.body), skip: mitmSkipOversize}
 	}
 	body := mitmScriptBody{raw: raw, rest: bytes.NewReader(raw), read: true}
-	decoded, supported, err := mitmDecodeContent(raw, msg.header.Get("Content-Encoding"), limit)
+	coding := mitmContentCodings(msg.header)
+	decoded, supported, err := mitmDecodeContent(raw, coding, limit)
 	switch {
 	case !supported:
-		body.skip = mitmSkipEncoding
+		body.skip, body.coding = mitmSkipEncoding, coding
 	case errors.Is(err, errMitmRewriteBodyTooLarge):
 		body.skip = mitmSkipOversize
 	case err != nil:
@@ -142,6 +145,9 @@ func (x *mitmRewriteExchange) runScripts(rules []*mitmRewriteRule, msg *mitmScri
 			}
 			if skip != "" {
 				x.record(rule, phase, s.name, skip)
+				if skip == mitmSkipEncoding {
+					x.noteCoding(1, body.coding)
+				}
 				continue
 			}
 			in.body, in.hasBody = current, true

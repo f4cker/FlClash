@@ -1,16 +1,11 @@
 package core
 
 import (
-	"bytes"
-	"compress/flate"
-	"compress/gzip"
-	"compress/zlib"
 	"encoding/base64"
 	"errors"
 	"io"
 	"net/http"
 	"reflect"
-	"strings"
 	"sync"
 	"time"
 )
@@ -644,7 +639,7 @@ func handleMitmBody(params MitmBodyParams) *MitmBody {
 	data := append([]byte(nil), body.data...)
 	limit := s.limits.body
 	s.mu.Unlock()
-	decoded, truncated, encoding := mitmDecodeBody(data, body.truncated, header.Get("Content-Encoding"), limit)
+	decoded, truncated, encoding := mitmDecodeBody(data, body.truncated, mitmContentCodings(header), limit)
 	return &MitmBody{
 		Data:      base64.StdEncoding.EncodeToString(decoded),
 		Truncated: truncated,
@@ -652,52 +647,27 @@ func handleMitmBody(params MitmBodyParams) *MitmBody {
 	}
 }
 
-var errMitmBodyTooLarge = errors.New("decoded body over the limit")
-
-// Undoes gzip or deflate, up to limit bytes; any other coding, or one that
-// fails, comes back as received with the coding named.
+// Undoes a coding stack up to limit; else data comes back with the coding named.
 func mitmDecodeBody(data []byte, truncated bool, contentEncoding string, limit int64) ([]byte, bool, string) {
-	coding := strings.ToLower(strings.TrimSpace(contentEncoding))
-	var open func(io.Reader) (io.ReadCloser, error)
-	switch coding {
-	case "", "identity":
+	codings, ok := mitmParseContentCodings(contentEncoding)
+	if !ok {
+		return data, truncated, contentEncoding
+	}
+	if len(codings) == 0 || len(data) == 0 {
 		return data, truncated, ""
-	case "gzip", "x-gzip":
-		open = func(r io.Reader) (io.ReadCloser, error) { return gzip.NewReader(r) }
-	case "deflate":
-		// Some servers send raw DEFLATE instead of the zlib stream RFC 9110 names.
-		open = func(r io.Reader) (io.ReadCloser, error) {
-			if zr, err := zlib.NewReader(r); err == nil {
-				return zr, nil
-			}
-			return flate.NewReader(bytes.NewReader(data)), nil
+	}
+	out, partial := data, truncated
+	for i := len(codings) - 1; i >= 0; i-- {
+		next, err := mitmDecodeLayer(out, codings[i], limit)
+		switch {
+		case err == nil:
+		case errors.Is(err, errMitmRewriteBodyTooLarge):
+			partial = true
+		case partial && errors.Is(err, io.ErrUnexpectedEOF):
+		default:
+			return data, truncated, contentEncoding
 		}
-	default:
-		return data, truncated, contentEncoding
+		out = next
 	}
-	if len(data) == 0 {
-		return data, truncated, ""
-	}
-	reader, err := open(bytes.NewReader(data))
-	if err != nil {
-		return data, truncated, contentEncoding
-	}
-	defer reader.Close()
-	var out bytes.Buffer
-	n, err := io.Copy(&out, io.LimitReader(reader, limit+1))
-	if n > limit {
-		out.Truncate(int(limit))
-		err = errMitmBodyTooLarge
-	}
-	switch {
-	case err == nil:
-		return out.Bytes(), truncated, ""
-	case errors.Is(err, errMitmBodyTooLarge):
-		return out.Bytes(), true, ""
-	case truncated && errors.Is(err, io.ErrUnexpectedEOF):
-		// The kept start of a longer body decodes as far as it goes.
-		return out.Bytes(), true, ""
-	default:
-		return data, truncated, contentEncoding
-	}
+	return out, partial, ""
 }
