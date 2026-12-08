@@ -156,14 +156,19 @@ extension type CoreController._(CoreHandlerInterface _interface)
     }
   }
 
-  Future<void> setupConfig({
+  /// Whether the Core applied [params] by swapping in their rules alone.
+  Future<bool> setupConfig({
     required SetupParams params,
     Future<void> Function()? preloadInvoke,
   }) async {
     if (preloadInvoke == null) {
-      return _interface.setupConfig(params);
+      return await _interface.setupConfig(params) ?? false;
     }
-    await (_interface.setupConfig(params), preloadInvoke()).wait;
+    final (rulesOnly, _) = await (
+      _interface.setupConfig(params),
+      preloadInvoke(),
+    ).wait;
+    return rulesOnly ?? false;
   }
 
   Future<List<Group>> getProxiesGroups({

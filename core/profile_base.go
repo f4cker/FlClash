@@ -189,11 +189,26 @@ func loadConfigWithBase(base *SetupBase, configPath string, mounts *MountSetup) 
 // Only the config being applied takes the Tailscale overrides of the setup.
 // Mounts go in first, so those overrides see the groups mihomo will build.
 func mergeProfileBase(base *SetupBase, withTailscale bool, mounts *MountSetup) (*yaml.Node, *MountReport, error) {
+	document, report, _, err := mergeProfileBaseDigest(base, withTailscale, mounts)
+	return document, report, err
+}
+
+// The digest is of the base file as read, so a later setup can tell it is
+// still the one merged.
+func mergeProfileBaseDigest(base *SetupBase, withTailscale bool, mounts *MountSetup) (*yaml.Node, *MountReport, [sha256.Size]byte, error) {
+	var digest [sha256.Size]byte
 	buf, err := os.ReadFile(base.Path)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, digest, err
 	}
-	if buf, err = age.DecryptBytes(buf); err != nil {
+	digest = sha256.Sum256(buf)
+	document, report, err := mergeProfileBytes(buf, base, withTailscale, mounts)
+	return document, report, digest, err
+}
+
+func mergeProfileBytes(buf []byte, base *SetupBase, withTailscale bool, mounts *MountSetup) (*yaml.Node, *MountReport, error) {
+	buf, err := age.DecryptBytes(buf)
+	if err != nil {
 		return nil, nil, fmt.Errorf("decrypt config error: %w", err)
 	}
 	retag := bytes.Contains(buf, []byte("short-id"))
@@ -345,23 +360,43 @@ func writeConfigDocument(path string, document *yaml.Node) error {
 }
 
 func writeDocumentFile(dir, pattern string, document *yaml.Node) (string, error) {
+	path, _, err := writeDocumentFileLayout(dir, pattern, document)
+	return path, err
+}
+
+// Where each top-level key's piece sits in a written config, end exclusive.
+type documentLayout map[string][2]int
+
+func writeDocumentFileLayout(dir, pattern string, document *yaml.Node) (string, documentLayout, error) {
 	inlineAliases(document)
 	file, err := os.CreateTemp(dir, pattern)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	writer := bufio.NewWriterSize(file, 1<<20)
+	layout := documentLayout{}
 	err = errors.Join(
-		encodeConfigMapping(writer, document.Content[0]),
+		encodeConfigMappingLayout(writer, document.Content[0], layout),
 		writer.Flush(),
 		file.Close(),
 		os.Chmod(file.Name(), 0o644),
 	)
 	if err != nil {
 		_ = os.Remove(file.Name())
-		return "", err
+		return "", nil, err
 	}
-	return file.Name(), nil
+	return file.Name(), layout, nil
+}
+
+type countingWriter struct {
+	w io.Writer
+	n int
+}
+
+func (c *countingWriter) Write(p []byte) (int, error) {
+	n, err := c.w.Write(p)
+	c.n += n
+	return n, err
 }
 
 // One Encode call keeps every event it emitted until it returns, several times
@@ -371,27 +406,40 @@ const encodeSliceLength = 4096
 // The mapping is drained as it is written, so the parse that follows does not
 // share the heap with the whole tree.
 func encodeConfigMapping(w io.Writer, mapping *yaml.Node) error {
+	return encodeConfigMappingLayout(w, mapping, nil)
+}
+
+func encodeConfigMappingLayout(w io.Writer, mapping *yaml.Node, layout documentLayout) error {
+	counter := &countingWriter{w: w}
 	for i := 0; i+1 < len(mapping.Content); i += 2 {
 		key, value := mapping.Content[i], mapping.Content[i+1]
 		mapping.Content[i+1] = nil
-		if value.Kind != yaml.SequenceNode || len(value.Content) <= encodeSliceLength {
-			pair := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{key, value}}
-			if err := encodeYamlPiece(w, pair, nil); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := encodeYamlPiece(w, key, []byte(":\n")); err != nil {
+		start := counter.n
+		if err := encodeConfigPair(counter, key, value); err != nil {
 			return err
 		}
-		for start := 0; start < len(value.Content); start += encodeSliceLength {
-			items := value.Content[start:min(start+encodeSliceLength, len(value.Content))]
-			slice := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: items}
-			if err := encodeYamlPiece(w, slice, nil); err != nil {
-				return err
-			}
-			clear(items)
+		if _, seen := layout[key.Value]; layout != nil && key.Kind == yaml.ScalarNode && !seen {
+			layout[key.Value] = [2]int{start, counter.n}
 		}
+	}
+	return nil
+}
+
+func encodeConfigPair(w io.Writer, key, value *yaml.Node) error {
+	if value.Kind != yaml.SequenceNode || len(value.Content) <= encodeSliceLength {
+		pair := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{key, value}}
+		return encodeYamlPiece(w, pair, nil)
+	}
+	if err := encodeYamlPiece(w, key, []byte(":\n")); err != nil {
+		return err
+	}
+	for start := 0; start < len(value.Content); start += encodeSliceLength {
+		items := value.Content[start:min(start+encodeSliceLength, len(value.Content))]
+		slice := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: items}
+		if err := encodeYamlPiece(w, slice, nil); err != nil {
+			return err
+		}
+		clear(items)
 	}
 	return nil
 }

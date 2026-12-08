@@ -160,6 +160,8 @@ type DecryptConfigParams struct {
 
 type SetupParams struct {
 	mitmManaged bool
+	// Set once the setup was applied by swapping in its rules alone.
+	rulesOnly bool
 
 	Base        *SetupBase        `json:"base,omitempty"`
 	SelectedMap map[string]string `json:"selected-map"`
@@ -169,6 +171,11 @@ type SetupParams struct {
 	// fall back to mihomo's direct-only default.
 	Mounts *MountSetup `json:"mounts,omitempty"`
 	Mitm   *MitmSetup  `json:"mitm,omitempty"`
+}
+
+// What a managed setup tells the host; nil for a full apply.
+type SetupResult struct {
+	RulesOnly bool `json:"rules-only"`
 }
 
 type TailscaleSetup struct {

@@ -136,6 +136,7 @@ func handleShutdown() {
 	closeTailscaleUpTo(tailscaleGenerationMark())
 	forgetMountState()
 	currentConfig = nil
+	runningRules = nil
 	isInit.Store(false)
 	configMu.Unlock()
 
