@@ -130,6 +130,14 @@ _TailscaleNode _$TailscaleNodeFromJson(
       : TailscaleLegacyIdentity.fromJson(
           json['legacy'] as Map<String, dynamic>,
         ),
+  healthKnown: json['health-known'] as bool? ?? false,
+  healthWarnings:
+      (json['health-warnings'] as List<dynamic>?)
+          ?.map(
+            (e) => TailscaleHealthWarning.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$TailscaleNodeToJson(_TailscaleNode instance) =>
@@ -154,6 +162,8 @@ Map<String, dynamic> _$TailscaleNodeToJson(_TailscaleNode instance) =>
       'settings': instance.settings,
       'warnings': instance.warnings,
       'legacy': instance.legacy,
+      'health-known': instance.healthKnown,
+      'health-warnings': instance.healthWarnings,
     };
 
 const _$TailscaleStateDirModeEnumMap = {
@@ -368,6 +378,23 @@ _TailscalePeer _$TailscalePeerFromJson(Map<String, dynamic> json) =>
       keyExpiry: json['key-expiry'] == null
           ? null
           : DateTime.parse(json['key-expiry'] as String),
+      path: $enumDecodeNullable(
+        _$TailscalePathEnumMap,
+        json['path'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
+      curAddr: json['cur-addr'] as String? ?? '',
+      relay: json['relay'] as String? ?? '',
+      peerRelay: json['peer-relay'] as String? ?? '',
+      active: json['active'] as bool? ?? false,
+      rxBytes: (json['rx-bytes'] as num?)?.toInt() ?? 0,
+      txBytes: (json['tx-bytes'] as num?)?.toInt() ?? 0,
+      lastHandshake: json['last-handshake'] == null
+          ? null
+          : DateTime.parse(json['last-handshake'] as String),
+      lastSeen: json['last-seen'] == null
+          ? null
+          : DateTime.parse(json['last-seen'] as String),
     );
 
 Map<String, dynamic> _$TailscalePeerToJson(_TailscalePeer instance) =>
@@ -386,7 +413,138 @@ Map<String, dynamic> _$TailscalePeerToJson(_TailscalePeer instance) =>
       'sharee-node': instance.shareeNode,
       'expired': instance.expired,
       'key-expiry': instance.keyExpiry?.toIso8601String(),
+      'path': _$TailscalePathEnumMap[instance.path],
+      'cur-addr': instance.curAddr,
+      'relay': instance.relay,
+      'peer-relay': instance.peerRelay,
+      'active': instance.active,
+      'rx-bytes': instance.rxBytes,
+      'tx-bytes': instance.txBytes,
+      'last-handshake': instance.lastHandshake?.toIso8601String(),
+      'last-seen': instance.lastSeen?.toIso8601String(),
     };
+
+const _$TailscalePathEnumMap = {
+  TailscalePath.direct: 'direct',
+  TailscalePath.relay: 'relay',
+  TailscalePath.peerRelay: 'peer-relay',
+};
+
+_TailscaleHealthWarning _$TailscaleHealthWarningFromJson(
+  Map<String, dynamic> json,
+) => _TailscaleHealthWarning(
+  code: json['code'] as String,
+  severity: json['severity'] as String? ?? '',
+  title: json['title'] as String? ?? '',
+  text: json['text'] as String? ?? '',
+  impactsConnectivity: json['impacts-connectivity'] as bool? ?? false,
+  brokenSince: json['broken-since'] == null
+      ? null
+      : DateTime.parse(json['broken-since'] as String),
+);
+
+Map<String, dynamic> _$TailscaleHealthWarningToJson(
+  _TailscaleHealthWarning instance,
+) => <String, dynamic>{
+  'code': instance.code,
+  'severity': instance.severity,
+  'title': instance.title,
+  'text': instance.text,
+  'impacts-connectivity': instance.impactsConnectivity,
+  'broken-since': instance.brokenSince?.toIso8601String(),
+};
+
+_TailscaleAutoExit _$TailscaleAutoExitFromJson(Map<String, dynamic> json) =>
+    _TailscaleAutoExit(
+      expression: json['expression'] as String? ?? '',
+      peerId: json['peer-id'] as String? ?? '',
+      hostName: json['host-name'] as String? ?? '',
+      dnsName: json['dns-name'] as String? ?? '',
+      online: json['online'] as bool? ?? false,
+    );
+
+Map<String, dynamic> _$TailscaleAutoExitToJson(_TailscaleAutoExit instance) =>
+    <String, dynamic>{
+      'expression': instance.expression,
+      'peer-id': instance.peerId,
+      'host-name': instance.hostName,
+      'dns-name': instance.dnsName,
+      'online': instance.online,
+    };
+
+_TailscalePingResult _$TailscalePingResultFromJson(Map<String, dynamic> json) =>
+    _TailscalePingResult(
+      peerId: json['peer-id'] as String? ?? '',
+      ip: json['ip'] as String? ?? '',
+      outcome:
+          $enumDecodeNullable(
+            _$TailscalePingOutcomeEnumMap,
+            json['outcome'],
+            unknownValue: TailscalePingOutcome.failed,
+          ) ??
+          TailscalePingOutcome.failed,
+      latencyMs: (json['latency-ms'] as num?)?.toDouble() ?? 0,
+      path: $enumDecodeNullable(
+        _$TailscalePathEnumMap,
+        json['path'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
+      endpoint: json['endpoint'] as String? ?? '',
+      derpRegion: json['derp-region'] as String? ?? '',
+      at: json['at'] == null ? null : DateTime.parse(json['at'] as String),
+    );
+
+Map<String, dynamic> _$TailscalePingResultToJson(
+  _TailscalePingResult instance,
+) => <String, dynamic>{
+  'peer-id': instance.peerId,
+  'ip': instance.ip,
+  'outcome': _$TailscalePingOutcomeEnumMap[instance.outcome]!,
+  'latency-ms': instance.latencyMs,
+  'path': _$TailscalePathEnumMap[instance.path],
+  'endpoint': instance.endpoint,
+  'derp-region': instance.derpRegion,
+  'at': instance.at?.toIso8601String(),
+};
+
+const _$TailscalePingOutcomeEnumMap = {
+  TailscalePingOutcome.ok: 'ok',
+  TailscalePingOutcome.timeout: 'timeout',
+  TailscalePingOutcome.failed: 'failed',
+};
+
+_TailscaleExitSuggestion _$TailscaleExitSuggestionFromJson(
+  Map<String, dynamic> json,
+) => _TailscaleExitSuggestion(
+  outcome:
+      $enumDecodeNullable(
+        _$TailscaleSuggestionOutcomeEnumMap,
+        json['outcome'],
+        unknownValue: TailscaleSuggestionOutcome.unsupported,
+      ) ??
+      TailscaleSuggestionOutcome.unsupported,
+  peerId: json['peer-id'] as String? ?? '',
+  name: json['name'] as String? ?? '',
+  country: json['country'] as String? ?? '',
+  city: json['city'] as String? ?? '',
+);
+
+Map<String, dynamic> _$TailscaleExitSuggestionToJson(
+  _TailscaleExitSuggestion instance,
+) => <String, dynamic>{
+  'outcome': _$TailscaleSuggestionOutcomeEnumMap[instance.outcome]!,
+  'peer-id': instance.peerId,
+  'name': instance.name,
+  'country': instance.country,
+  'city': instance.city,
+};
+
+const _$TailscaleSuggestionOutcomeEnumMap = {
+  TailscaleSuggestionOutcome.ok: 'ok',
+  TailscaleSuggestionOutcome.none: 'none',
+  TailscaleSuggestionOutcome.notReady: 'not-ready',
+  TailscaleSuggestionOutcome.unsupported: 'unsupported',
+};
 
 _TailscaleTailnet _$TailscaleTailnetFromJson(Map<String, dynamic> json) =>
     _TailscaleTailnet(
@@ -418,40 +576,42 @@ Map<String, dynamic> _$TailscalePrefsToJson(_TailscalePrefs instance) =>
       'accept-routes': instance.acceptRoutes,
     };
 
-_TailscaleStatus _$TailscaleStatusFromJson(Map<String, dynamic> json) =>
-    _TailscaleStatus(
-      node: TailscaleNode.fromJson(json['node'] as Map<String, dynamic>),
-      authUrlReady: json['auth-url-ready'] as bool? ?? false,
-      haveNodeKey: json['have-node-key'] as bool? ?? false,
-      self: json['self'] == null
-          ? null
-          : TailscalePeer.fromJson(json['self'] as Map<String, dynamic>),
-      loginUser: json['login-user'] == null
-          ? null
-          : TailscaleUser.fromJson(json['login-user'] as Map<String, dynamic>),
-      tailnet: json['tailnet'] == null
-          ? null
-          : TailscaleTailnet.fromJson(json['tailnet'] as Map<String, dynamic>),
-      users:
-          (json['users'] as Map<String, dynamic>?)?.map(
-            (k, e) =>
-                MapEntry(k, TailscaleUser.fromJson(e as Map<String, dynamic>)),
-          ) ??
-          const {},
-      peers:
-          (json['peers'] as List<dynamic>?)
-              ?.map((e) => TailscalePeer.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
-      prefs: json['prefs'] == null
-          ? null
-          : TailscalePrefs.fromJson(json['prefs'] as Map<String, dynamic>),
-      health:
-          (json['health'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const [],
-    );
+_TailscaleStatus _$TailscaleStatusFromJson(
+  Map<String, dynamic> json,
+) => _TailscaleStatus(
+  node: TailscaleNode.fromJson(json['node'] as Map<String, dynamic>),
+  authUrlReady: json['auth-url-ready'] as bool? ?? false,
+  haveNodeKey: json['have-node-key'] as bool? ?? false,
+  self: json['self'] == null
+      ? null
+      : TailscalePeer.fromJson(json['self'] as Map<String, dynamic>),
+  loginUser: json['login-user'] == null
+      ? null
+      : TailscaleUser.fromJson(json['login-user'] as Map<String, dynamic>),
+  tailnet: json['tailnet'] == null
+      ? null
+      : TailscaleTailnet.fromJson(json['tailnet'] as Map<String, dynamic>),
+  users:
+      (json['users'] as Map<String, dynamic>?)?.map(
+        (k, e) =>
+            MapEntry(k, TailscaleUser.fromJson(e as Map<String, dynamic>)),
+      ) ??
+      const {},
+  peers:
+      (json['peers'] as List<dynamic>?)
+          ?.map((e) => TailscalePeer.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  prefs: json['prefs'] == null
+      ? null
+      : TailscalePrefs.fromJson(json['prefs'] as Map<String, dynamic>),
+  health:
+      (json['health'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
+  autoExit: json['auto-exit'] == null
+      ? null
+      : TailscaleAutoExit.fromJson(json['auto-exit'] as Map<String, dynamic>),
+);
 
 Map<String, dynamic> _$TailscaleStatusToJson(_TailscaleStatus instance) =>
     <String, dynamic>{
@@ -465,6 +625,7 @@ Map<String, dynamic> _$TailscaleStatusToJson(_TailscaleStatus instance) =>
       'peers': instance.peers,
       'prefs': instance.prefs,
       'health': instance.health,
+      'auto-exit': instance.autoExit,
     };
 
 _TailscaleLoginResult _$TailscaleLoginResultFromJson(

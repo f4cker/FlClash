@@ -175,6 +175,7 @@ class TailscaleExitCard extends StatelessWidget {
     required this.panel,
     required this.onSelect,
     required this.onReadSettings,
+    this.onAuto,
     this.onRetry,
     this.savedExitName,
     this.attach = TailscaleAttachState.none,
@@ -195,6 +196,9 @@ class TailscaleExitCard extends StatelessWidget {
 
   /// Null is the explicit choice of no exit node.
   final ValueChanged<TailscalePeer?> onSelect;
+
+  /// Chooses auto; null where the menu does not offer it.
+  final VoidCallback? onAuto;
   final VoidCallback onReadSettings;
   final VoidCallback? onRetry;
 
@@ -207,9 +211,10 @@ class TailscaleExitCard extends StatelessWidget {
       phase: phase,
       attach: attach,
     );
+    final auto = tailscaleExitIsAuto(node, status);
     final current = tailscaleCurrentExitPeer(node, status);
     final currentValue = tailscaleExitValue(node, status);
-    final hasExit = current != null || currentValue != null;
+    final hasExit = auto || current != null || currentValue != null;
     final candidates =
         [
           for (final peer in status?.peers ?? const <TailscalePeer>[])
@@ -226,7 +231,9 @@ class TailscaleExitCard extends StatelessWidget {
     final Widget block;
     if (lock != null && phase == TailscalePhase.connected) {
       // The running node's exit is real; only changing it is refused.
-      final title = hasExit
+      final title = auto
+          ? appLocalizations.tsExitAuto
+          : hasExit
           ? _exitName(context, current, currentValue)
           : appLocalizations.tsNoExitNode;
       block = _SettingBlock(
@@ -250,6 +257,8 @@ class TailscaleExitCard extends StatelessWidget {
         savedLine = appLocalizations.tsSavedValue(
           saved.value.isEmpty
               ? appLocalizations.tsNoExitNode
+              : tailscaleIsAutoExit(saved.value)
+              ? appLocalizations.tsExitAuto
               : peer != null
               ? tailscaleDeviceName(context, peer)
               : savedExitName ?? saved.value,
@@ -267,11 +276,21 @@ class TailscaleExitCard extends StatelessWidget {
       );
     } else {
       final canChoose = !stale && candidates.isNotEmpty;
+      final canAuto = !stale && !auto && onAuto != null;
       final canTurnOff = hasExit;
       final String title;
       String? subtitle;
       var dimmed = false;
-      if (hasExit) {
+      if (auto) {
+        title = appLocalizations.tsExitAuto;
+        subtitle = switch (tailscaleAutoExitViewOf(status)) {
+          TailscaleAutoExitUsing(:final name) =>
+            appLocalizations.tsExitAutoUsing(name),
+          TailscaleAutoExitNone() => appLocalizations.tsExitAutoNone,
+          TailscaleAutoExitUnconfirmed() =>
+            appLocalizations.tsExitAutoUnconfirmed,
+        };
+      } else if (hasExit) {
         title = _exitName(context, current, currentValue);
         subtitle = current == null
             ? appLocalizations.tsStatusUnknown
@@ -295,6 +314,13 @@ class TailscaleExitCard extends StatelessWidget {
           section: PopupMenuSection(title: appLocalizations.tsChooseExitNode),
           onPressed: hasExit ? () => onSelect(null) : null,
         ),
+        if (onAuto case final onAuto?)
+          PopupMenuItem(
+            label: appLocalizations.tsExitAuto,
+            subtitle: appLocalizations.tsExitAutoTip,
+            checked: auto,
+            onPressed: canAuto ? onAuto : null,
+          ),
         if (canChoose)
           for (final (index, peer) in candidates.indexed)
             PopupMenuItem(
@@ -305,14 +331,14 @@ class TailscaleExitCard extends StatelessWidget {
               subtitle: peer.online
                   ? null
                   : appLocalizations.tsOfflineNotSelectable,
-              checked: current?.id == peer.id,
+              checked: !auto && current?.id == peer.id,
               section: index == 0 ? const PopupMenuSection() : null,
-              onPressed: peer.online && current?.id != peer.id
+              onPressed: peer.online && (auto || current?.id != peer.id)
                   ? () => onSelect(peer)
                   : null,
             ),
       ];
-      final interactive = !applying && (canChoose || canTurnOff);
+      final interactive = !applying && (canChoose || canAuto || canTurnOff);
       final staleSubtitle = stale ? appLocalizations.tsExitStale : null;
       block = PopupAnchor(
         targetBuilder: (open) => _SettingBlock(
@@ -322,7 +348,11 @@ class TailscaleExitCard extends StatelessWidget {
               : staleSubtitle ?? subtitle,
           tag: applying || stale ? null : source,
           dimmed: dimmed,
-          semanticLabel: '${appLocalizations.tsExitNode}，$title',
+          semanticLabel: [
+            appLocalizations.tsExitNode,
+            title,
+            if (auto && !applying) ?(staleSubtitle ?? subtitle),
+          ].join('，'),
           onTap: interactive ? open : null,
           trailing: applying
               ? const ActivityIndicator(size: 16)

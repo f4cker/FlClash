@@ -9,6 +9,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 import 'address_menu.dart';
+import 'health.dart';
 import 'legacy_notice.dart';
 import 'state.dart';
 import 'widgets.dart';
@@ -115,7 +116,12 @@ class TailscaleDeviceCard extends StatelessWidget {
     final busyChip =
         phase == TailscalePhase.starting || phase == TailscalePhase.preparing;
     final legacyShown = legacyView != TailscaleLegacyView.hidden;
+    final health = phase == TailscalePhase.connected && !stale
+        ? tailscaleHealthOf(status)
+        : const <TailscaleHealthWarning>[];
     final banners = [
+      if (health.isNotEmpty)
+        TailscaleHealthBanner(key: ValueKey(node.key), warnings: health),
       if (_noticeBanner(context) case final banner?)
         banner
       else if (_managedBanner(context) case final banner?)

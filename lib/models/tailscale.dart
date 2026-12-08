@@ -97,6 +97,12 @@ abstract class TailscaleNode with _$TailscaleNode {
     @Default(TailscaleSettings()) TailscaleSettings settings,
     @Default([]) List<String> warnings,
     TailscaleLegacyIdentity? legacy,
+
+    /// Without it an empty [healthWarnings] says nothing about health.
+    @JsonKey(name: 'health-known') @Default(false) bool healthKnown,
+    @JsonKey(name: 'health-warnings')
+    @Default([])
+    List<TailscaleHealthWarning> healthWarnings,
   }) = _TailscaleNode;
 
   factory TailscaleNode.fromJson(Map<String, Object?> json) =>
@@ -265,11 +271,121 @@ abstract class TailscalePeer with _$TailscalePeer {
     @JsonKey(name: 'sharee-node') @Default(false) bool shareeNode,
     @Default(false) bool expired,
     @JsonKey(name: 'key-expiry') DateTime? keyExpiry,
+
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    TailscalePath? path,
+    @JsonKey(name: 'cur-addr') @Default('') String curAddr,
+
+    /// The peer's home relay region, not proof that it is relayed.
+    @Default('') String relay,
+    @JsonKey(name: 'peer-relay') @Default('') String peerRelay,
+    @Default(false) bool active,
+    @JsonKey(name: 'rx-bytes') @Default(0) int rxBytes,
+    @JsonKey(name: 'tx-bytes') @Default(0) int txBytes,
+    @JsonKey(name: 'last-handshake') DateTime? lastHandshake,
+    @JsonKey(name: 'last-seen') DateTime? lastSeen,
   }) = _TailscalePeer;
 
   factory TailscalePeer.fromJson(Map<String, Object?> json) =>
       _$TailscalePeerFromJson(json);
 }
+
+@freezed
+abstract class TailscaleHealthWarning with _$TailscaleHealthWarning {
+  const factory TailscaleHealthWarning({
+    required String code,
+    @Default('') String severity,
+    @Default('') String title,
+    @Default('') String text,
+    @JsonKey(name: 'impacts-connectivity')
+    @Default(false)
+    bool impactsConnectivity,
+    @JsonKey(name: 'broken-since') DateTime? brokenSince,
+  }) = _TailscaleHealthWarning;
+
+  factory TailscaleHealthWarning.fromJson(Map<String, Object?> json) =>
+      _$TailscaleHealthWarningFromJson(json);
+}
+
+@freezed
+abstract class TailscaleAutoExit with _$TailscaleAutoExit {
+  const factory TailscaleAutoExit({
+    @Default('') String expression,
+    @JsonKey(name: 'peer-id') @Default('') String peerId,
+    @JsonKey(name: 'host-name') @Default('') String hostName,
+    @JsonKey(name: 'dns-name') @Default('') String dnsName,
+    @Default(false) bool online,
+  }) = _TailscaleAutoExit;
+
+  factory TailscaleAutoExit.fromJson(Map<String, Object?> json) =>
+      _$TailscaleAutoExitFromJson(json);
+}
+
+@freezed
+abstract class TailscalePingResult with _$TailscalePingResult {
+  const factory TailscalePingResult({
+    @JsonKey(name: 'peer-id') @Default('') String peerId,
+    @Default('') String ip,
+    @JsonKey(unknownEnumValue: TailscalePingOutcome.failed)
+    @Default(TailscalePingOutcome.failed)
+    TailscalePingOutcome outcome,
+    @JsonKey(name: 'latency-ms') @Default(0) double latencyMs,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    TailscalePath? path,
+    @Default('') String endpoint,
+    @JsonKey(name: 'derp-region') @Default('') String derpRegion,
+    DateTime? at,
+  }) = _TailscalePingResult;
+
+  factory TailscalePingResult.fromJson(Map<String, Object?> json) =>
+      _$TailscalePingResultFromJson(json);
+}
+
+@freezed
+abstract class TailscaleExitSuggestion with _$TailscaleExitSuggestion {
+  const factory TailscaleExitSuggestion({
+    @JsonKey(unknownEnumValue: TailscaleSuggestionOutcome.unsupported)
+    @Default(TailscaleSuggestionOutcome.unsupported)
+    TailscaleSuggestionOutcome outcome,
+    @JsonKey(name: 'peer-id') @Default('') String peerId,
+    @Default('') String name,
+    @Default('') String country,
+    @Default('') String city,
+  }) = _TailscaleExitSuggestion;
+
+  factory TailscaleExitSuggestion.fromJson(Map<String, Object?> json) =>
+      _$TailscaleExitSuggestionFromJson(json);
+}
+
+/// [result] stays while a new test runs.
+@freezed
+abstract class TailscalePeerPing with _$TailscalePeerPing {
+  const factory TailscalePeerPing({
+    @Default(false) bool measuring,
+    TailscalePingResult? result,
+  }) = _TailscalePeerPing;
+}
+
+@freezed
+abstract class TailscalePingBoard with _$TailscalePingBoard {
+  const TailscalePingBoard._();
+
+  const factory TailscalePingBoard({
+    TailscaleNodeKey? key,
+    @Default(0) int generation,
+    @Default({}) Map<String, TailscalePeerPing> peers,
+  }) = _TailscalePingBoard;
+
+  bool owns(TailscaleNode node) =>
+      key == node.key && generation == node.generation;
+
+  TailscalePeerPing? of(TailscaleNode node, String peerId) =>
+      owns(node) ? peers[peerId] : null;
+}
+
+const tailscaleAutoExitValue = 'auto:any';
+
+bool tailscaleIsAutoExit(String? value) => value?.startsWith('auto:') ?? false;
 
 @freezed
 abstract class TailscaleTailnet with _$TailscaleTailnet {
@@ -309,6 +425,7 @@ abstract class TailscaleStatus with _$TailscaleStatus {
     @Default([]) List<TailscalePeer> peers,
     TailscalePrefs? prefs,
     @Default([]) List<String> health,
+    @JsonKey(name: 'auto-exit') TailscaleAutoExit? autoExit,
   }) = _TailscaleStatus;
 
   factory TailscaleStatus.fromJson(Map<String, Object?> json) =>
@@ -469,7 +586,7 @@ abstract class TailscaleManagedRecord with _$TailscaleManagedRecord {
 
   TailscaleNodeKey get key => tailscaleManagedNodeKey(profileId, id);
 
-  TailscaleManagedSetup setupWith({required bool shared}) =>
+  TailscaleManagedSetup setupWith({required bool shared, String? autoName}) =>
       TailscaleManagedSetup(
         id: id,
         name: name,
@@ -478,23 +595,34 @@ abstract class TailscaleManagedRecord with _$TailscaleManagedRecord {
         acceptRoutes: acceptRoutes,
         loggedOut: loggedOut,
         attached: attached,
-        exitLabel: exitLabelFor(exitNode, exitNodeName, shared: shared),
+        exitLabel: exitLabelFor(
+          exitNode,
+          exitNodeName,
+          shared: shared,
+          autoName: autoName,
+        ),
       );
 
-  /// The device, then the account once [shared] by another account.
+  /// The device, then the account once [shared] by another account; an
+  /// auto exit is [autoName], never its expression.
   String? exitLabelFor(
     String? exitNode,
     String? exitNodeName, {
     required bool shared,
+    String? autoName,
   }) {
     if (exitNode == null || exitNode.isEmpty) {
+      return null;
+    }
+    final auto = tailscaleIsAutoExit(exitNode);
+    if (auto && (autoName == null || autoName.isEmpty)) {
       return null;
     }
     String first(List<String?> values) => values.firstWhere(
       (value) => value?.trim().isNotEmpty ?? false,
       orElse: () => '',
     )!;
-    final device = first([exitNodeName, exitNode]);
+    final device = auto ? autoName! : first([exitNodeName, exitNode]);
     if (!shared) {
       return device;
     }

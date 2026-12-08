@@ -10215,4 +10215,92 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get filterByNode => 'Filter by node';
+
+  @override
+  String get tsExitAuto => 'Auto';
+
+  @override
+  String get tsExitAutoTip => 'Tailscale picks the exit node';
+
+  @override
+  String tsExitAutoUsing(Object device) {
+    return 'Now using: $device';
+  }
+
+  @override
+  String get tsExitAutoNone => 'No exit node available';
+
+  @override
+  String get tsExitAutoUnconfirmed => 'Current exit node not confirmed';
+
+  @override
+  String get tsPathDirect => 'Direct';
+
+  @override
+  String get tsPathRelay => 'Relayed';
+
+  @override
+  String tsLatency(Object ms) {
+    return 'Latency $ms';
+  }
+
+  @override
+  String tsLatencySpoken(Object ms) {
+    return 'latency $ms milliseconds';
+  }
+
+  @override
+  String get tsNoConnectionData => 'No connection data yet';
+
+  @override
+  String get tsPingTimeout => 'Timed out';
+
+  @override
+  String get tsPingFailed => 'Not measured';
+
+  @override
+  String get tsPing => 'Test latency';
+
+  @override
+  String get tsPinging => 'Measuring';
+
+  @override
+  String get tsPingAgain => 'Test again';
+
+  @override
+  String tsPingOf(Object device) {
+    return 'Test the latency of $device';
+  }
+
+  @override
+  String tsHealthMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String tsHealthMoreSpoken(int count) {
+    return 'Show $count more warnings';
+  }
+
+  @override
+  String get tsHealthUnknown => 'Tailscale reported a problem';
+
+  @override
+  String get tsHealthNetwork => 'Network unavailable';
+
+  @override
+  String get tsHealthControl => 'Can\'t reach the coordination server';
+
+  @override
+  String get tsHealthRelay => 'Can\'t reach the relay servers';
+
+  @override
+  String get tsHealthTls => 'Secure connection to the server failed';
+
+  @override
+  String get tsHealthDns => 'DNS servers are not responding';
+
+  @override
+  String get tsHealthUdp =>
+      'Can\'t open a UDP port; direct connections may fail';
 }

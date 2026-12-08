@@ -36,6 +36,7 @@ class TailscaleBanner extends StatelessWidget {
     this.title,
     this.glyph,
     this.actionLabel,
+    this.actionSemanticLabel,
     this.onAction,
   });
 
@@ -46,6 +47,9 @@ class TailscaleBanner extends StatelessWidget {
   final String? title;
   final Glyph? glyph;
   final String? actionLabel;
+
+  /// What a screen reader says for the action instead of its label.
+  final String? actionSemanticLabel;
   final VoidCallback? onAction;
 
   @override
@@ -110,7 +114,7 @@ class TailscaleBanner extends StatelessWidget {
                   foregroundColor: foreground,
                   minimumSize: const Size(0, 32),
                 ),
-                child: Text(actionLabel),
+                child: Text(actionLabel, semanticsLabel: actionSemanticLabel),
               ),
           ],
         ),

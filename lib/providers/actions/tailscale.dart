@@ -117,6 +117,7 @@ class TailscaleAction extends _$TailscaleAction {
             _managed.state ?? const [],
             node.profileId,
           ),
+          autoName: currentAppLocalizations.tsExitAuto,
         ),
         acceptRoutes: acceptRoutes,
       );
@@ -488,6 +489,37 @@ class TailscaleAction extends _$TailscaleAction {
       await readStatus(fresh);
     }
     return notice;
+  }
+
+  /// A test the Core could not run is a failure, never a timeout.
+  Future<void> ping(TailscaleNode node, TailscalePeer peer) async {
+    final pings = ref.read(tailscalePingsProvider.notifier);
+    if (!pings.begin(node, peer.id)) {
+      return;
+    }
+    TailscalePingResult result;
+    try {
+      result = await _core.pingTailscale(node.ref, peer.id);
+    } catch (error) {
+      commonPrint.log(
+        'tailscale ${node.name} ping error ${_codeOf(error) ?? error.runtimeType}',
+        logLevel: LogLevel.warning,
+      );
+      result = TailscalePingResult(peerId: peer.id);
+    }
+    pings.finish(node, peer.id, result);
+  }
+
+  Future<TailscaleExitSuggestion?> suggestExitNode(TailscaleNode node) async {
+    try {
+      return await _core.suggestTailscaleExitNode(node.ref);
+    } catch (error) {
+      commonPrint.log(
+        'tailscale ${node.name} exit suggestion error ${_codeOf(error) ?? error.runtimeType}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
   }
 
   TailscaleLegacyStates get _legacy =>

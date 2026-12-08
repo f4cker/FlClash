@@ -1935,6 +1935,40 @@ void main() {
       await teardownView(tester);
     });
 
+    testWidgets('auto goes through the same confirmation and write', (
+      tester,
+    ) async {
+      serve([tsConnectedNode], tsConnectedStatus());
+      when(
+        () => core.setTailscalePrefs(
+          any(),
+          exitNode: any(named: 'exitNode'),
+          acceptRoutes: any(named: 'acceptRoutes'),
+        ),
+      ).thenAnswer(
+        (_) async => const TailscalePrefsResult(
+          generation: 3,
+          outcome: TailscalePrefsOutcome.unknown,
+        ),
+      );
+      await pumpPanel(tester);
+      await tester.tap(find.text('不使用出口节点').first);
+      await settle(tester);
+      await tester.tap(find.text('自动选择'));
+      await settle(tester);
+
+      expect(find.text('更改出口节点？'), findsOneWidget);
+      expect(find.textContaining('auto:any'), findsNothing);
+      await tester.tap(find.text('更改出口节点'));
+      await settle(tester);
+
+      verify(
+        () => core.setTailscalePrefs(any(), exitNode: 'auto:any'),
+      ).called(1);
+      expect(find.text('出口节点的更改结果待确认，请重新读取当前设置。'), findsOneWidget);
+      await teardownView(tester);
+    });
+
     testWidgets('a refused routes change offers 重试', (tester) async {
       serve([tsConnectedNode], tsConnectedStatus());
       when(

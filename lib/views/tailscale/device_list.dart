@@ -164,7 +164,15 @@ class TailscaleDeviceSection extends StatelessWidget {
     this.onCopyName,
     this.conflictOf,
     this.onAssign,
+    this.pingOf,
+    this.onPing,
   });
+
+  /// The latency test of a device, when one ran on this instance.
+  final TailscalePeerPing? Function(TailscalePeer peer)? pingOf;
+
+  /// Tests one device; null where the rows offer no test.
+  final ValueChanged<TailscalePeer>? onPing;
 
   /// The conflict of a device, when its routing has one.
   final TailscaleConflict? Function(TailscalePeer peer)? conflictOf;
@@ -331,6 +339,8 @@ class TailscaleDeviceSection extends StatelessWidget {
         onCopyName: onCopyName ?? onCopy,
         conflictOf: conflictOf,
         onAssign: onAssign,
+        pingOf: pingOf,
+        onPing: onPing,
       );
     }
     final staleBanner = status != null && readFailed
@@ -664,10 +674,14 @@ class _Table extends StatelessWidget {
     required this.onCopyName,
     this.conflictOf,
     this.onAssign,
+    this.pingOf,
+    this.onPing,
   });
 
   final TailscaleConflict? Function(TailscalePeer peer)? conflictOf;
   final ValueChanged<TailscaleRouteTarget>? onAssign;
+  final TailscalePeerPing? Function(TailscalePeer peer)? pingOf;
+  final ValueChanged<TailscalePeer>? onPing;
   final List<TailscaleDevice> devices;
   final bool magicDns;
 
@@ -750,6 +764,8 @@ class _Table extends StatelessWidget {
                 onCopyName: onCopyName,
                 conflict: conflictOf?.call(device.peer),
                 onAssign: onAssign,
+                ping: pingOf?.call(device.peer),
+                onPing: onPing,
               ),
             ],
           ],
@@ -769,10 +785,14 @@ class _DeviceRow extends StatefulWidget {
     required this.onCopyName,
     this.conflict,
     this.onAssign,
+    this.ping,
+    this.onPing,
   });
 
   final TailscaleConflict? conflict;
   final ValueChanged<TailscaleRouteTarget>? onAssign;
+  final TailscalePeerPing? ping;
+  final ValueChanged<TailscalePeer>? onPing;
   final TailscaleDevice device;
   final _TableLayout layout;
   final String? dnsName;
@@ -802,6 +822,19 @@ class _DeviceRowState extends State<_DeviceRow> {
         .of(context)
         .copyWith(color: colorScheme.onSurfaceVariant);
     final name = device.name;
+    final onPing = widget.onPing;
+    final ping = widget.ping;
+    final measured = online && onPing != null;
+    final quality = measured
+        ? tailscaleConnectionParts(context, peer, ping)
+        : null;
+    final pingButton = measured
+        ? _PingButton(
+            ping: ping,
+            device: name ?? appLocalizations.tsNameMissing,
+            onPressed: () => onPing(peer),
+          )
+        : null;
     final colors = DashboardColors.of(context);
     final nameStyle = AppTextStyle.subheadline.of(context, emphasized: true);
     final nameCell = Row(
@@ -846,25 +879,53 @@ class _DeviceRowState extends State<_DeviceRow> {
         ),
         // The name keeps the line; the tag goes under it when both don't fit.
         Expanded(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
             children: [
-              Text(
-                name ?? appLocalizations.tsNameMissing,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: name == null
-                    ? muted
-                    : online
-                    ? nameStyle
-                    : nameStyle.copyWith(color: colorScheme.onSurfaceVariant),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    name ?? appLocalizations.tsNameMissing,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: name == null
+                        ? muted
+                        : online
+                        ? nameStyle
+                        : nameStyle.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                  ),
+                  if (peer.exitNodeOption)
+                    TailscaleTag(label: appLocalizations.tsExitCapable),
+                  if (conflict case final conflict?)
+                    TailscaleTag(label: conflict.tag, warn: true),
+                ],
               ),
-              if (peer.exitNodeOption)
-                TailscaleTag(label: appLocalizations.tsExitCapable),
-              if (conflict case final conflict?)
-                TailscaleTag(label: conflict.tag, warn: true),
+              if (quality case final quality?)
+                Wrap(
+                  spacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final (index, part) in quality.indexed)
+                      Text(
+                        index == 0 ? part : '· $part',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle.footnote
+                            .of(context)
+                            .toTabular
+                            .copyWith(color: colorScheme.onSurfaceVariant),
+                      ),
+                    ?pingButton,
+                  ],
+                ),
             ],
           ),
         ),
@@ -941,6 +1002,8 @@ class _DeviceRowState extends State<_DeviceRow> {
               name ?? appLocalizations.tsNameMissing,
               address ?? appLocalizations.tsAddressMissing,
               online ? appLocalizations.tsOnline : appLocalizations.tsOffline,
+              if (measured)
+                tailscaleConnectionLine(context, peer, ping, spoken: true),
             ].join('，'),
             child: _TableRow(
               layout: widget.layout,
@@ -1155,5 +1218,89 @@ class _OwnerCell extends StatelessWidget {
       );
     }
     return cell;
+  }
+}
+
+/// What the row knows of the way to a device: the path and the latency are
+/// separate observations, and neither is guessed from the other.
+String tailscaleConnectionLine(
+  BuildContext context,
+  TailscalePeer peer,
+  TailscalePeerPing? ping, {
+  bool spoken = false,
+}) => tailscaleConnectionParts(
+  context,
+  peer,
+  ping,
+  spoken: spoken,
+).join(spoken ? '，' : ' · ');
+
+List<String> tailscaleConnectionParts(
+  BuildContext context,
+  TailscalePeer peer,
+  TailscalePeerPing? ping, {
+  bool spoken = false,
+}) {
+  final appLocalizations = context.appLocalizations;
+  final path = switch (tailscalePathOf(peer, ping)) {
+    TailscalePath.direct => appLocalizations.tsPathDirect,
+    TailscalePath.relay ||
+    TailscalePath.peerRelay => appLocalizations.tsPathRelay,
+    null => null,
+  };
+  final result = ping?.result;
+  final latency = switch (result?.outcome) {
+    TailscalePingOutcome.ok => () {
+      final ms = result!.latencyMs.round();
+      final value = ms < 1 ? '<1' : '$ms';
+      return spoken
+          ? appLocalizations.tsLatencySpoken(value)
+          : appLocalizations.tsLatency('$value\u00A0ms');
+    }(),
+    TailscalePingOutcome.timeout => appLocalizations.tsPingTimeout,
+    TailscalePingOutcome.failed => appLocalizations.tsPingFailed,
+    null => null,
+  };
+  if (path == null && latency == null) {
+    return [appLocalizations.tsNoConnectionData];
+  }
+  return [?path, ?latency];
+}
+
+/// 测延迟 until a test ran, 测量中 while one runs, then 再测.
+class _PingButton extends StatelessWidget {
+  const _PingButton({
+    required this.ping,
+    required this.device,
+    required this.onPressed,
+  });
+
+  final TailscalePeerPing? ping;
+  final String device;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final measuring = ping?.measuring ?? false;
+    final label = measuring
+        ? appLocalizations.tsPinging
+        : ping?.result == null
+        ? appLocalizations.tsPing
+        : appLocalizations.tsPingAgain;
+    return Semantics(
+      container: true,
+      label: measuring ? null : appLocalizations.tsPingOf(device),
+      excludeSemantics: !measuring,
+      button: true,
+      child: TextButton(
+        onPressed: measuring ? null : onPressed,
+        style: ButtonStyle.from(
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+        child: Text(label, maxLines: 1),
+      ),
+    );
   }
 }

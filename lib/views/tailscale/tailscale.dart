@@ -55,9 +55,10 @@ class _HeldUrl {
 
 /// The last change asked of a card, so 重试 repeats exactly that one.
 class _Retry {
-  const _Retry({this.exitPeer, this.acceptRoutes});
+  const _Retry({this.exitPeer, this.exitAuto = false, this.acceptRoutes});
 
   final TailscalePeer? exitPeer;
+  final bool exitAuto;
   final bool? acceptRoutes;
 }
 
@@ -125,7 +126,10 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
     if (panel.reading) {
       return;
     }
-    if (tailscalePolledPhases.contains(_phaseOf(node, panel))) {
+    final phase = _phaseOf(node, panel);
+    // Keeps the device list's paths current while the page shows it.
+    if (tailscalePolledPhases.contains(phase) ||
+        phase == TailscalePhase.connected && (!node.managed || node.attached)) {
       unawaited(_action.readStatus(node));
     }
   }
@@ -177,6 +181,11 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
     _shownKey = key;
     if (previous != null) {
       _urls.remove(previous);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(tailscalePingsProvider.notifier).clear();
+        }
+      });
       _ownerKey = null;
       _query = '';
       if (_searchController.text.isNotEmpty) {
@@ -583,6 +592,43 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
     await _applyExit(node, peer);
   }
 
+  /// Asked as any change of the exit node is; it never turns the exit off.
+  Future<void> _selectAuto(TailscaleNode node) async {
+    final appLocalizations = context.appLocalizations;
+    final confirmed = await dialogs.showMessage(
+      title: appLocalizations.tsExitChangeTitle,
+      message: TextSpan(
+        text: appLocalizations.tsExitChangeBody(
+          node.name,
+          appLocalizations.tsExitAuto,
+        ),
+      ),
+      confirmText: appLocalizations.tsExitChangeConfirm,
+    );
+    if (confirmed != true) {
+      return;
+    }
+    await _applyAuto(node);
+  }
+
+  Future<void> _applyAuto(TailscaleNode node) async {
+    _exitRetries[node.key] = const _Retry(exitAuto: true);
+    final notice = await _action.setPrefsFromPanel(
+      node,
+      exitNode: tailscaleAutoExitValue,
+    );
+    if (notice == TailscaleSettingNotice.updated) {
+      _exitRetries.remove(node.key);
+      dialogs.showBanner(
+        currentAppLocalizations.tsExitUpdated,
+        level: BannerLevel.success,
+      );
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   /// A fresh read for the dialog; the last one when the Core does not answer.
   Future<TailscaleExitReport?> _readExitGroup(int profileId) async {
     try {
@@ -802,6 +848,7 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
     }
     final nodesValue = ref.watch(tailscaleNodesProvider);
     final panels = ref.watch(tailscalePanelNodesProvider);
+    final pings = ref.watch(tailscalePingsProvider);
     final legacyStates = ref.watch(tailscaleLegacyStatesProvider);
     final nodes = nodesValue.value;
     Widget readFailed() {
@@ -929,9 +976,12 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
           panel: panel,
           savedExitName: savedExitName,
           onSelect: (peer) => _selectExit(node, peer),
+          onAuto: () => _selectAuto(node),
           onReadSettings: () => _refresh(node, settings: true),
           onRetry: exitRetry == null
               ? null
+              : exitRetry.exitAuto
+              ? () => _applyAuto(node)
               : () => _applyExit(node, exitRetry.exitPeer),
           attach: managedPanel.attach,
           exitReport: exitReport,
@@ -1006,6 +1056,8 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
                   onOwnerChanged: (key) => setState(() => _ownerKey = key),
                   onQueryChanged: (query) => setState(() => _query = query),
                   onRefresh: () => _refresh(node),
+                  pingOf: (peer) => pings.of(node, peer.id),
+                  onPing: (peer) => _action.ping(node, peer),
                   onCopy: _copy,
                   onCopyName: (name) =>
                       _copy(name, message: currentAppLocalizations.copySuccess),

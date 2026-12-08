@@ -434,6 +434,68 @@ abstract class _$TailscalePanelNodes
   }
 }
 
+/// The latency tests of the node on the page. A network change drops them:
+/// a time measured on the old network says nothing about the new one.
+
+@ProviderFor(TailscalePings)
+final tailscalePingsProvider = TailscalePingsProvider._();
+
+/// The latency tests of the node on the page. A network change drops them:
+/// a time measured on the old network says nothing about the new one.
+final class TailscalePingsProvider
+    extends $NotifierProvider<TailscalePings, TailscalePingBoard> {
+  /// The latency tests of the node on the page. A network change drops them:
+  /// a time measured on the old network says nothing about the new one.
+  TailscalePingsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'tailscalePingsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$tailscalePingsHash();
+
+  @$internal
+  @override
+  TailscalePings create() => TailscalePings();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TailscalePingBoard value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TailscalePingBoard>(value),
+    );
+  }
+}
+
+String _$tailscalePingsHash() => r'9b330c67eeae8e560823a8939b139100238e0446';
+
+/// The latency tests of the node on the page. A network change drops them:
+/// a time measured on the old network says nothing about the new one.
+
+abstract class _$TailscalePings extends $Notifier<TailscalePingBoard> {
+  TailscalePingBoard build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<TailscalePingBoard, TailscalePingBoard>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<TailscalePingBoard, TailscalePingBoard>,
+              TailscalePingBoard,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(tailscaleSetup)
 final tailscaleSetupProvider = TailscaleSetupProvider._();
 
@@ -474,7 +536,7 @@ final class TailscaleSetupProvider
   }
 }
 
-String _$tailscaleSetupHash() => r'125dcf4f4bf2297679f683c8cfd960df91e58f9c';
+String _$tailscaleSetupHash() => r'0594ac94117e38a7ad79320d26f7896c39d320b0';
 
 /// Read back after every groups read; null without a panel-added account.
 

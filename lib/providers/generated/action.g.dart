@@ -941,7 +941,7 @@ final class TailscaleActionProvider
   }
 }
 
-String _$tailscaleActionHash() => r'c9e28e4d6e17426e5a4fcb0f4f46b12817b5a632';
+String _$tailscaleActionHash() => r'7f5301248c0f2a5172d1d34db1812a5e19bdee1b';
 
 abstract class _$TailscaleAction extends $Notifier<void> {
   void build();

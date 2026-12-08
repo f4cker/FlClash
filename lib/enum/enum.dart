@@ -238,6 +238,25 @@ enum TailscaleSettingSource {
 
 enum TailscaleStateDirMode { derived, explicit, shared, managed }
 
+/// How traffic to a peer goes: [relay] is a DERP server, [peerRelay]
+/// another device of the tailnet.
+enum TailscalePath {
+  direct,
+  relay,
+  @JsonValue('peer-relay')
+  peerRelay,
+}
+
+enum TailscalePingOutcome { ok, timeout, failed }
+
+enum TailscaleSuggestionOutcome {
+  ok,
+  none,
+  @JsonValue('not-ready')
+  notReady,
+  unsupported,
+}
+
 enum TailscaleLogoutOutcome { confirmed, unknown }
 
 enum TailscalePrefsOutcome {
