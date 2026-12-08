@@ -2393,7 +2393,7 @@ void main() {
       () async {
         final profile = Profile.normal(label: 'p', url: 'http://127.0.0.1:9/');
         final core = _MockCoreHandlerInterface();
-        when(() => core.setupConfig(any())).thenAnswer((_) async {});
+        when(() => core.setupConfig(any())).thenAnswer((_) async => false);
         var preloadRan = false;
         final scoped = ProviderContainer(
           overrides: [
@@ -2424,7 +2424,7 @@ void main() {
         'the Core, and says how to fix it', () async {
       final profile = Profile.normal(label: 'p', url: 'http://127.0.0.1:9/');
       final core = _MockCoreHandlerInterface();
-      when(() => core.setupConfig(any())).thenAnswer((_) async {});
+      when(() => core.setupConfig(any())).thenAnswer((_) async => false);
       var preloads = 0;
       final scoped = ProviderContainer(
         overrides: [
@@ -2465,7 +2465,7 @@ void main() {
     test('with no profile the Core gets no DNS, so respect rules without '
         'a Proxy Server Nameserver still starts', () async {
       final core = _MockCoreHandlerInterface();
-      when(() => core.setupConfig(any())).thenAnswer((_) async {});
+      when(() => core.setupConfig(any())).thenAnswer((_) async => false);
       final scoped = ProviderContainer(
         overrides: [
           profilesProvider.overrideWith(() => TestProfiles(const [])),
@@ -2487,6 +2487,129 @@ void main() {
       );
       verify(() => core.setupConfig(any())).called(1);
     });
+
+    for (final rulesOnly in [true, false]) {
+      test(
+        rulesOnly
+            ? 'a setup the Core took as rules alone reads back only the rule '
+                  'sets, leaving the groups as they ran'
+            : 'a full setup reads back the groups and providers',
+        () async {
+          final profile = Profile.normal(
+            label: 'p',
+            url: 'http://127.0.0.1:9/',
+          );
+          final core = _MockCoreHandlerInterface();
+          when(
+            () => core.getProfileBase(any()),
+          ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
+          when(() => core.getExternalProviders()).thenAnswer((_) async => []);
+          when(() => core.getProxies()).thenAnswer(
+            (_) async => const ProxiesData(
+              all: ['GLOBAL'],
+              proxies: {
+                'GLOBAL': <String, dynamic>{
+                  'name': 'GLOBAL',
+                  'type': 'Selector',
+                  'hidden': true,
+                  'all': <String>[],
+                },
+              },
+            ),
+          );
+          when(
+            () => core.setupConfig(any()),
+          ).thenAnswer((_) async => rulesOnly);
+          final scoped = ProviderContainer(
+            overrides: [
+              profilesProvider.overrideWith(() => TestProfiles([profile])),
+              currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+              setupStateProvider.overrideWith(
+                (_, profileId) =>
+                    nullProfileSetupState.copyWith(profileId: profileId),
+              ),
+              coreHandlerProvider.overrideWithValue(
+                CoreController.scoped(core),
+              ),
+              setupActionProvider.overrideWith(SetupAction.new),
+            ],
+          );
+          addTearDown(scoped.dispose);
+          scoped.read(appliedFollowKeysProvider.notifier).value = const {
+            PageConfigKey.mode,
+          };
+
+          expect(
+            await scoped
+                .read(setupActionProvider.notifier)
+                .applyProfile(force: true),
+            isTrue,
+          );
+
+          verify(() => core.setupConfig(any())).called(1);
+          verify(() => core.getExternalProviders()).called(1);
+          if (rulesOnly) {
+            verifyNever(() => core.getProxies());
+            expect(scoped.read(appliedFollowKeysProvider), {
+              PageConfigKey.mode,
+            });
+          } else {
+            verify(() => core.getProxies()).called(greaterThan(0));
+            expect(scoped.read(appliedFollowKeysProvider), isEmpty);
+          }
+          expect(globalState.lastConfigMd5, isNotNull);
+        },
+      );
+    }
+
+    for (final force in [true, false]) {
+      test(
+        force
+            ? 'a forced apply asks the Core to read every rule set again'
+            : 'an apply not forced lets the Core swap the rules alone',
+        () async {
+          final profile = Profile.normal(
+            label: 'p',
+            url: 'http://127.0.0.1:9/',
+          );
+          final core = _MockCoreHandlerInterface();
+          when(
+            () => core.getProfileBase(any()),
+          ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
+          when(() => core.getExternalProviders()).thenAnswer((_) async => []);
+          when(() => core.setupConfig(any())).thenAnswer((_) async => true);
+          final scoped = ProviderContainer(
+            overrides: [
+              profilesProvider.overrideWith(() => TestProfiles([profile])),
+              currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+              setupStateProvider.overrideWith(
+                (_, profileId) =>
+                    nullProfileSetupState.copyWith(profileId: profileId),
+              ),
+              coreHandlerProvider.overrideWithValue(
+                CoreController.scoped(core),
+              ),
+              setupActionProvider.overrideWith(SetupAction.new),
+            ],
+          );
+          addTearDown(scoped.dispose);
+          globalState.lastConfigMd5 = null;
+
+          expect(
+            await scoped
+                .read(setupActionProvider.notifier)
+                .applyProfile(force: force),
+            isTrue,
+          );
+
+          final sent =
+              verify(() => core.setupConfig(captureAny())).captured.single
+                  as SetupParams;
+          expect(sent.reload, force ? isTrue : isNull);
+          expect(sent.toJson().containsKey('reload'), force);
+        },
+      );
+    }
 
     test('the Core refusing respect rules without a Proxy Server '
         'Nameserver reads as the same fix, not its own text', () async {
@@ -2544,7 +2667,7 @@ void main() {
         await providersRoot.writeAsString('');
         addTearDown(() => providersRoot.delete());
         final core = _MockCoreHandlerInterface();
-        when(() => core.setupConfig(any())).thenAnswer((_) async {});
+        when(() => core.setupConfig(any())).thenAnswer((_) async => false);
         final scoped = ProviderContainer(
           overrides: [
             profilesProvider.overrideWith(() => TestProfiles([profile])),
@@ -2568,7 +2691,7 @@ void main() {
     test('a setup that ends settles its profile on the running Core', () async {
       final profile = Profile.normal(label: 'p', url: 'http://127.0.0.1:9/');
       final core = _MockCoreHandlerInterface();
-      when(() => core.setupConfig(any())).thenAnswer((_) async {});
+      when(() => core.setupConfig(any())).thenAnswer((_) async => false);
       final scoped = ProviderContainer(
         overrides: [
           profilesProvider.overrideWith(() => TestProfiles([profile])),
@@ -2601,6 +2724,7 @@ void main() {
       when(() => core.setupConfig(any())).thenAnswer((_) async {
         reached.complete();
         await held.future;
+        return false;
       });
       final scoped = ProviderContainer(
         overrides: [
@@ -2664,6 +2788,7 @@ void main() {
       when(() => core.setupConfig(any())).thenAnswer((_) async {
         if (!reached.isCompleted) reached.complete();
         await held.future;
+        return false;
       });
       final scoped = ProviderContainer(
         overrides: [
@@ -2709,6 +2834,7 @@ void main() {
           pushedConfig = await File(
             await appPath.configFilePath,
           ).readAsString();
+          return false;
         });
         final configFile = File(await appPath.configFilePath);
         await configFile.parent.create(recursive: true);
@@ -2758,7 +2884,7 @@ void main() {
         await configAsDirectory.create(recursive: true);
 
         final core = _MockCoreHandlerInterface();
-        when(() => core.setupConfig(any())).thenAnswer((_) async {});
+        when(() => core.setupConfig(any())).thenAnswer((_) async => false);
         final scoped = ProviderContainer(
           overrides: [
             currentProfileProvider.overrideWithValue(null),
@@ -2795,6 +2921,7 @@ void main() {
         when(() => core.setupConfig(any())).thenAnswer((invocation) async {
           final params = invocation.positionalArguments.single as SetupParams;
           pushedConfig = params.base?.overlay;
+          return false;
         });
         final scoped = ProviderContainer(
           overrides: [
@@ -2846,6 +2973,7 @@ void main() {
           if (pushError != null) {
             throw pushError;
           }
+          return false;
         });
         scoped = ProviderContainer(
           overrides: [
@@ -2925,7 +3053,7 @@ void main() {
       when(
         () => core.getProfileBase(any()),
       ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
-      when(() => core.setupConfig(any())).thenAnswer((_) async {});
+      when(() => core.setupConfig(any())).thenAnswer((_) async => false);
       var setupState = nullProfileSetupState.copyWith(profileId: profile.id);
       final scoped = ProviderContainer(
         overrides: [
@@ -2970,6 +3098,7 @@ void main() {
       ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
       when(() => core.setupConfig(any())).thenAnswer((_) async {
         await Future<void>.delayed(const Duration(seconds: 1));
+        return false;
       });
       final scoped = ProviderContainer(
         overrides: [
@@ -3008,6 +3137,7 @@ void main() {
       ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
       when(() => core.setupConfig(any())).thenAnswer((_) async {
         await Future<void>.delayed(const Duration(seconds: 1));
+        return false;
       });
       final scoped = ProviderContainer(
         overrides: [
@@ -3039,7 +3169,7 @@ void main() {
       when(
         () => core.getProfileBase(any()),
       ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
-      when(() => core.setupConfig(any())).thenAnswer((_) async {});
+      when(() => core.setupConfig(any())).thenAnswer((_) async => false);
       final scoped = ProviderContainer(
         overrides: [
           profilesProvider.overrideWith(() => TestProfiles([profile])),
@@ -3110,6 +3240,7 @@ void main() {
           );
         }
         coreProxies = profileProxies;
+        return false;
       });
       final scoped = ProviderContainer(
         overrides: [
@@ -3181,6 +3312,7 @@ void main() {
             details: {'outcome': outcome},
           );
         }
+        return false;
       });
       var revision = 'r1';
       final scoped = ProviderContainer(
@@ -3246,7 +3378,7 @@ void main() {
       var message = '';
       final codes = <String>[];
       when(() => core.setupConfig(any())).thenAnswer((_) async {
-        if (message.isEmpty) return;
+        if (message.isEmpty) return false;
         throw CoreMethodException(
           code: codes.isEmpty ? 'mount_rejected' : codes.removeAt(0),
           message: message,
@@ -3337,7 +3469,7 @@ void main() {
       ).thenAnswer((_) async => const ProxiesData(all: [], proxies: {}));
       var kept = false;
       when(() => core.setupConfig(any())).thenAnswer((_) async {
-        if (!kept) return;
+        if (!kept) return false;
         throw const CoreMethodException(
           code: 'mount_rejected',
           message: 'proxy group G: missing X',
@@ -3468,7 +3600,7 @@ void main() {
       when(
         () => core.getProxies(),
       ).thenAnswer((_) async => const ProxiesData(all: [], proxies: {}));
-      when(() => core.setupConfig(any())).thenAnswer((_) async {});
+      when(() => core.setupConfig(any())).thenAnswer((_) async => false);
       when(() => core.getMountState()).thenAnswer(
         (_) async => MountRuntimeState(
           report: MountReport(target: profile.id),
@@ -3521,6 +3653,7 @@ void main() {
       final pushed = <SetupParams>[];
       when(() => core.setupConfig(any())).thenAnswer((invocation) async {
         pushed.add(invocation.positionalArguments.single as SetupParams);
+        return false;
       });
       final configFile = File(await appPath.configFilePath);
       await configFile.writeAsString('previous');
@@ -3961,7 +4094,7 @@ void main() {
         when(
           () => core.getProfileBase(any()),
         ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
-        when(() => core.setupConfig(any())).thenAnswer((_) async {});
+        when(() => core.setupConfig(any())).thenAnswer((_) async => false);
         when(() => core.startListener()).thenAnswer((_) async {});
         when(() => core.stopListener()).thenAnswer((_) async {});
         when(() => core.resetTraffic()).thenAnswer((_) async {});
@@ -4438,7 +4571,7 @@ void main() {
       'a listener handoff failure during initialize rolls back running',
       () async {
         final core = _MockCoreHandlerInterface();
-        when(() => core.setupConfig(any())).thenAnswer((_) async {});
+        when(() => core.setupConfig(any())).thenAnswer((_) async => false);
         final scoped = ProviderContainer(
           overrides: [
             currentProfileProvider.overrideWithValue(null),

@@ -277,6 +277,19 @@ func tailscaleInstanceOf(name, stateDir string) *outbound.Tailscale {
 	return found
 }
 
+// After a rules-only apply: the routes follow the new rules as a full apply's
+// would, and nothing is reloaded when no rule reaches Tailscale.
+func refreshTailscaleProfileRoutes(rules []C.Rule, own, reach map[string]bool) {
+	routes, profileRules := tailscaleProfileRoutes(rules, own, reach)
+	tailscaleManagedMu.Lock()
+	changed := len(routes) > 0 || len(tailscaleManagedProfile) > 0 || len(tailscaleManagedProfileRules) > 0
+	tailscaleManagedProfile, tailscaleManagedProfileRules = routes, profileRules
+	tailscaleManagedMu.Unlock()
+	if changed {
+		reloadTailscaleRoutes()
+	}
+}
+
 func clearTailscaleManaged() {
 	tailscaleManagedMu.Lock()
 	tailscaleManagedProfile, tailscaleManagedProfileRules = nil, nil

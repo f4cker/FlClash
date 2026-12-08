@@ -318,7 +318,13 @@ func handleManagedSetupCall(call *MethodCall) (any, error) {
 		return nil, errors.New("missing setup")
 	}
 	params.mitmManaged = true
-	return nil, handleSetupConfig(params)
+	if err := handleSetupConfig(params); err != nil {
+		return nil, err
+	}
+	if params.rulesOnly {
+		return &SetupResult{RulesOnly: true}, nil
+	}
+	return nil, nil
 }
 
 func handleMitmUpdateCall(call *MethodCall) (any, error) {

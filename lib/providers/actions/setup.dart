@@ -1133,6 +1133,10 @@ class SetupAction extends _$SetupAction {
             await ref.read(proxiesActionProvider.notifier).updateGroups();
             await ref.read(providersProvider.notifier).syncProviders();
           },
+          // Only the rules and rule sets changed: the groups stand as they
+          // were, the providers list carries the rule sets.
+          onRulesUpdated: () =>
+              ref.read(providersProvider.notifier).syncProviders(),
         );
         return outcome;
       } finally {
@@ -1957,6 +1961,7 @@ class SetupAction extends _$SetupAction {
     bool announceMountSkips = false,
     Future<void> Function()? preloadInvoke,
     FutureOr Function()? onUpdated,
+    FutureOr Function()? onRulesUpdated,
     void Function(String reason)? onMountRejected,
     void Function(Object error)? onFailed,
   }) async {
@@ -2104,6 +2109,7 @@ class SetupAction extends _$SetupAction {
     // Recaptured so _start's catch can roll back after safeRun swallows it.
     (Object, StackTrace)? handoffFailure;
     var setupFailed = false;
+    var rulesOnly = false;
     await globalState.loadingRun(
       () async {
         Directory? stagedDirectory;
@@ -2153,8 +2159,10 @@ class SetupAction extends _$SetupAction {
             }
             rpcStarted = true;
             releaseCandidate = false;
-            await _core.setupConfig(
-              params: setupParams,
+            // A forced apply reads every rule set again, so the Core must
+            // not answer it with a rules-only swap.
+            rulesOnly = await _core.setupConfig(
+              params: force ? setupParams.copyWith(reload: true) : setupParams,
               preloadInvoke: preloadInvoke,
             );
             releaseCandidate = true;
@@ -2249,7 +2257,9 @@ class SetupAction extends _$SetupAction {
         );
         ref.read(runningFindProcessModeProvider.notifier).value =
             built.findProcessMode;
-        ref.read(appliedFollowKeysProvider.notifier).value = const {};
+        if (!rulesOnly) {
+          ref.read(appliedFollowKeysProvider.notifier).value = const {};
+        }
         globalState.lastConfigCounts = realProfile.counts;
         _appliedInputs = inputs;
         if (system.isAndroid) {
@@ -2272,7 +2282,10 @@ class SetupAction extends _$SetupAction {
             );
           }
         }
-        if (setupParams.mounts case final mounts?) {
+        if (rulesOnly) {
+          // The mounts and groups are the ones already read back.
+          await onRulesUpdated?.call();
+        } else if (setupParams.mounts case final mounts?) {
           await _afterMountedApply(
             mounts,
             setupParams.selectedMap,
@@ -2282,7 +2295,7 @@ class SetupAction extends _$SetupAction {
         } else if (profile != null) {
           ref.read(mountSkipsProvider.notifier).record(profile.id, const []);
         }
-        await onUpdated?.call();
+        if (!rulesOnly) await onUpdated?.call();
       },
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
@@ -2294,7 +2307,7 @@ class SetupAction extends _$SetupAction {
     if (setupFailed || profileFailed) {
       return _SetupTaskResult.failed;
     }
-    if (ref.mounted && ref.read(isStartProvider)) {
+    if (!rulesOnly && ref.mounted && ref.read(isStartProvider)) {
       unawaited(checkMixedListener().then((_) => checkInbounds()));
     }
     return _SetupTaskResult.completed;

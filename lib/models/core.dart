@@ -17,6 +17,10 @@ abstract class SetupParams with _$SetupParams {
 
     /// The user's decryption setup; the Core ignores a profile's own.
     @JsonKey(includeIfNull: false) Map<String, Object?>? mitm,
+
+    /// Read every rule set again: only a full apply does, never a
+    /// rules-only one.
+    @JsonKey(includeIfNull: false) bool? reload,
   }) = _SetupParams;
 
   factory SetupParams.fromJson(Map<String, dynamic> json) =>

@@ -224,6 +224,7 @@ void main() {
           details: const {'outcome': 'kept'},
         );
       }
+      return false;
     });
   });
 
@@ -350,6 +351,7 @@ void main() {
         pushes.add(call.positionalArguments.single as SetupParams);
         invoked.complete();
         await acknowledgement!.future;
+        return false;
       });
       final applying = action.applyProfile(force: true);
       await invoked.future;
@@ -432,6 +434,7 @@ void main() {
         pushes.add(call.positionalArguments.single as SetupParams);
         invoked.complete();
         await acknowledgement!.future;
+        return false;
       });
       final applying = action.applyProfile(force: true);
       await invoked.future;
@@ -590,6 +593,7 @@ void main() {
           pushes.add(call.positionalArguments.single as SetupParams);
           invoked.complete();
           await acknowledgement!.future;
+          return false;
         });
         final resuming = action.initStatus();
         await invoked.future;
@@ -665,6 +669,7 @@ void main() {
         pushes.add(call.positionalArguments.single as SetupParams);
         invoked.complete();
         await acknowledgement!.future;
+        return false;
       });
       final applying = action.applyProfile(force: true);
       await invoked.future;
@@ -697,6 +702,7 @@ void main() {
     when(() => core.setupConfig(any())).thenAnswer((_) async {
       invoked.complete();
       await acknowledgement!.future;
+      return false;
     });
     final resuming = action.initStatus();
     await invoked.future;

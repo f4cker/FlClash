@@ -30,7 +30,8 @@ var currentRuleTable ruleTable
 // A config apply observes the list it swaps in. One swapped in elsewhere, as by the external
 // controller, is found only when next asked for, and counts from when the last was still seen.
 func (t *ruleTable) refresh() bool {
-	rules := tunnel.Rules()
+	// Read under the lock an apply swaps the list with.
+	rules := tunnel.RulesSnapshot().Rules
 	last := t.seen
 	t.seen = time.Now()
 	if t.byRule != nil && len(rules) == len(t.rules) && (len(rules) == 0 || &rules[0] == &t.rules[0]) {

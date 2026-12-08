@@ -164,9 +164,14 @@ func loadSetupConfig(params *SetupParams) (*config.Config, *MountReport, error) 
 // A failed profile with mounts keeps the running config, or blocks; the
 // mihomo default would send every connection direct.
 func applyConfig(params *SetupParams) error {
-	runtime.GC()
 	configMu.Lock()
 	defer configMu.Unlock()
+	if applyRulesPatch(params) {
+		params.rulesOnly = true
+		return nil
+	}
+	runningRules = nil
+	runtime.GC()
 
 	refreshGuardSuffixes()
 	// Legacy direct setups without MITM turn it off even when refused.
@@ -220,6 +225,7 @@ func applyConfig(params *SetupParams) error {
 	markTailscaleReplaced(replaced)
 	var cfg *config.Config
 	var report *MountReport
+	var targets map[string]struct{}
 	if err == nil {
 		tailscaleMu.Lock()
 		tailscaleConfigs = candidate.configs
@@ -228,6 +234,7 @@ func applyConfig(params *SetupParams) error {
 		cfg, err = executor.ParseWithBytes(candidateBytes)
 		if err == nil {
 			cfg = withPlatformLimits(cfg)
+			targets = proxyTargets(cfg.Proxies)
 		}
 		if err != nil && params.Mounts == nil {
 			return configRejected(err, "unknown")
@@ -299,6 +306,7 @@ func applyConfig(params *SetupParams) error {
 	if err != nil {
 		return configRejected(err, "unknown")
 	}
+	recordRulesBaseline(params, candidate, candidateBytes, cfg, targets)
 	return nil
 }
 

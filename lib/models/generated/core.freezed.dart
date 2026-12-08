@@ -17,7 +17,9 @@ T _$identity<T>(T value) => value;
 mixin _$SetupParams {
 
 @JsonKey(includeIfNull: false) SetupBase? get base;@JsonKey(name: 'selected-map') Map<String, String> get selectedMap; CoreOptions get options;@JsonKey(includeIfNull: false) TailscaleSetup? get tailscale;@JsonKey(includeIfNull: false) MountSetup? get mounts;/// The user's decryption setup; the Core ignores a profile's own.
-@JsonKey(includeIfNull: false) Map<String, Object?>? get mitm;
+@JsonKey(includeIfNull: false) Map<String, Object?>? get mitm;/// Read every rule set again: only a full apply does, never a
+/// rules-only one.
+@JsonKey(includeIfNull: false) bool? get reload;
 /// Create a copy of SetupParams
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +33,20 @@ $SetupParamsCopyWith<SetupParams> get copyWith => _$SetupParamsCopyWithImpl<Setu
 @override
 bool operator ==(Object other) {
   final _this = this as SetupParams;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupParams&&(identical(other.base, _this.base) || other.base == _this.base)&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.options, _this.options) || other.options == _this.options)&&(identical(other.tailscale, _this.tailscale) || other.tailscale == _this.tailscale)&&(identical(other.mounts, _this.mounts) || other.mounts == _this.mounts)&&const DeepCollectionEquality().equals(other.mitm, _this.mitm));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupParams&&(identical(other.base, _this.base) || other.base == _this.base)&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.options, _this.options) || other.options == _this.options)&&(identical(other.tailscale, _this.tailscale) || other.tailscale == _this.tailscale)&&(identical(other.mounts, _this.mounts) || other.mounts == _this.mounts)&&const DeepCollectionEquality().equals(other.mitm, _this.mitm)&&(identical(other.reload, _this.reload) || other.reload == _this.reload));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SetupParams;
-  return Object.hash(runtimeType,_this.base,const DeepCollectionEquality().hash(_this.selectedMap),_this.options,_this.tailscale,_this.mounts,const DeepCollectionEquality().hash(_this.mitm));
+  return Object.hash(runtimeType,_this.base,const DeepCollectionEquality().hash(_this.selectedMap),_this.options,_this.tailscale,_this.mounts,const DeepCollectionEquality().hash(_this.mitm),_this.reload);
 }
 
 @override
 String toString() {
   final _this = this as SetupParams;
-  return 'SetupParams(base: ${_this.base}, selectedMap: ${_this.selectedMap}, options: ${_this.options}, tailscale: ${_this.tailscale}, mounts: ${_this.mounts}, mitm: ${_this.mitm})';
+  return 'SetupParams(base: ${_this.base}, selectedMap: ${_this.selectedMap}, options: ${_this.options}, tailscale: ${_this.tailscale}, mounts: ${_this.mounts}, mitm: ${_this.mitm}, reload: ${_this.reload})';
 }
 
 
@@ -55,7 +57,7 @@ abstract mixin class $SetupParamsCopyWith<$Res>  {
   factory $SetupParamsCopyWith(SetupParams value, $Res Function(SetupParams) _then) = _$SetupParamsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(includeIfNull: false) SetupBase? base,@JsonKey(name: 'selected-map') Map<String, String> selectedMap, CoreOptions options,@JsonKey(includeIfNull: false) TailscaleSetup? tailscale,@JsonKey(includeIfNull: false) MountSetup? mounts,@JsonKey(includeIfNull: false) Map<String, Object?>? mitm
+@JsonKey(includeIfNull: false) SetupBase? base,@JsonKey(name: 'selected-map') Map<String, String> selectedMap, CoreOptions options,@JsonKey(includeIfNull: false) TailscaleSetup? tailscale,@JsonKey(includeIfNull: false) MountSetup? mounts,@JsonKey(includeIfNull: false) Map<String, Object?>? mitm,@JsonKey(includeIfNull: false) bool? reload
 });
 
 
@@ -72,7 +74,7 @@ class _$SetupParamsCopyWithImpl<$Res>
 
 /// Create a copy of SetupParams
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? base = freezed,Object? selectedMap = null,Object? options = null,Object? tailscale = freezed,Object? mounts = freezed,Object? mitm = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? base = freezed,Object? selectedMap = null,Object? options = null,Object? tailscale = freezed,Object? mounts = freezed,Object? mitm = freezed,Object? reload = freezed,}) {
   return _then(SetupParams(
 base: freezed == base ? _self.base : base // ignore: cast_nullable_to_non_nullable
 as SetupBase?,selectedMap: null == selectedMap ? _self.selectedMap : selectedMap // ignore: cast_nullable_to_non_nullable
@@ -80,7 +82,8 @@ as Map<String, String>,options: null == options ? _self.options : options // ign
 as CoreOptions,tailscale: freezed == tailscale ? _self.tailscale : tailscale // ignore: cast_nullable_to_non_nullable
 as TailscaleSetup?,mounts: freezed == mounts ? _self.mounts : mounts // ignore: cast_nullable_to_non_nullable
 as MountSetup?,mitm: freezed == mitm ? _self.mitm : mitm // ignore: cast_nullable_to_non_nullable
-as Map<String, Object?>?,
+as Map<String, Object?>?,reload: freezed == reload ? _self.reload : reload // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 /// Create a copy of SetupParams
@@ -210,10 +213,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(name: 'selected-map')  Map<String, String> selectedMap,  CoreOptions options, @JsonKey(includeIfNull: false)  TailscaleSetup? tailscale, @JsonKey(includeIfNull: false)  MountSetup? mounts, @JsonKey(includeIfNull: false)  Map<String, Object?>? mitm)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(name: 'selected-map')  Map<String, String> selectedMap,  CoreOptions options, @JsonKey(includeIfNull: false)  TailscaleSetup? tailscale, @JsonKey(includeIfNull: false)  MountSetup? mounts, @JsonKey(includeIfNull: false)  Map<String, Object?>? mitm, @JsonKey(includeIfNull: false)  bool? reload)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SetupParams() when $default != null:
-return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that.mounts,_that.mitm);case _:
+return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that.mounts,_that.mitm,_that.reload);case _:
   return orElse();
 
 }
@@ -231,10 +234,10 @@ return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(name: 'selected-map')  Map<String, String> selectedMap,  CoreOptions options, @JsonKey(includeIfNull: false)  TailscaleSetup? tailscale, @JsonKey(includeIfNull: false)  MountSetup? mounts, @JsonKey(includeIfNull: false)  Map<String, Object?>? mitm)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(name: 'selected-map')  Map<String, String> selectedMap,  CoreOptions options, @JsonKey(includeIfNull: false)  TailscaleSetup? tailscale, @JsonKey(includeIfNull: false)  MountSetup? mounts, @JsonKey(includeIfNull: false)  Map<String, Object?>? mitm, @JsonKey(includeIfNull: false)  bool? reload)  $default,) {final _that = this;
 switch (_that) {
 case _SetupParams():
-return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that.mounts,_that.mitm);case _:
+return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that.mounts,_that.mitm,_that.reload);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -251,10 +254,10 @@ return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(name: 'selected-map')  Map<String, String> selectedMap,  CoreOptions options, @JsonKey(includeIfNull: false)  TailscaleSetup? tailscale, @JsonKey(includeIfNull: false)  MountSetup? mounts, @JsonKey(includeIfNull: false)  Map<String, Object?>? mitm)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeIfNull: false)  SetupBase? base, @JsonKey(name: 'selected-map')  Map<String, String> selectedMap,  CoreOptions options, @JsonKey(includeIfNull: false)  TailscaleSetup? tailscale, @JsonKey(includeIfNull: false)  MountSetup? mounts, @JsonKey(includeIfNull: false)  Map<String, Object?>? mitm, @JsonKey(includeIfNull: false)  bool? reload)?  $default,) {final _that = this;
 switch (_that) {
 case _SetupParams() when $default != null:
-return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that.mounts,_that.mitm);case _:
+return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that.mounts,_that.mitm,_that.reload);case _:
   return null;
 
 }
@@ -266,7 +269,7 @@ return $default(_that.base,_that.selectedMap,_that.options,_that.tailscale,_that
 @JsonSerializable()
 
 class _SetupParams implements SetupParams {
-  const _SetupParams({@JsonKey(includeIfNull: false) this.base, @JsonKey(name: 'selected-map') required  Map<String, String> selectedMap, required this.options, @JsonKey(includeIfNull: false) this.tailscale, @JsonKey(includeIfNull: false) this.mounts, @JsonKey(includeIfNull: false)  Map<String, Object?>? mitm}): _selectedMap = selectedMap,_mitm = mitm;
+  const _SetupParams({@JsonKey(includeIfNull: false) this.base, @JsonKey(name: 'selected-map') required  Map<String, String> selectedMap, required this.options, @JsonKey(includeIfNull: false) this.tailscale, @JsonKey(includeIfNull: false) this.mounts, @JsonKey(includeIfNull: false)  Map<String, Object?>? mitm, @JsonKey(includeIfNull: false) this.reload}): _selectedMap = selectedMap,_mitm = mitm;
   factory _SetupParams.fromJson(Map<String, dynamic> json) => _$SetupParamsFromJson(json);
 
 @override@JsonKey(includeIfNull: false) final  SetupBase? base;
@@ -291,6 +294,9 @@ class _SetupParams implements SetupParams {
   return EqualUnmodifiableMapView(value);
 }
 
+/// Read every rule set again: only a full apply does, never a
+/// rules-only one.
+@override@JsonKey(includeIfNull: false) final  bool? reload;
 
 /// Create a copy of SetupParams
 /// with the given fields replaced by the non-null parameter values.
@@ -305,18 +311,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupParams&&(identical(other.base, base) || other.base == base)&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.options, options) || other.options == options)&&(identical(other.tailscale, tailscale) || other.tailscale == tailscale)&&(identical(other.mounts, mounts) || other.mounts == mounts)&&const DeepCollectionEquality().equals(other.mitm, _mitm));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupParams&&(identical(other.base, base) || other.base == base)&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.options, options) || other.options == options)&&(identical(other.tailscale, tailscale) || other.tailscale == tailscale)&&(identical(other.mounts, mounts) || other.mounts == mounts)&&const DeepCollectionEquality().equals(other.mitm, _mitm)&&(identical(other.reload, reload) || other.reload == reload));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,base,const DeepCollectionEquality().hash(_selectedMap),options,tailscale,mounts,const DeepCollectionEquality().hash(_mitm));
+    return Object.hash(runtimeType,base,const DeepCollectionEquality().hash(_selectedMap),options,tailscale,mounts,const DeepCollectionEquality().hash(_mitm),reload);
 }
 
 @override
 String toString() {
-    return 'SetupParams(base: $base, selectedMap: $selectedMap, options: $options, tailscale: $tailscale, mounts: $mounts, mitm: $mitm)';
+    return 'SetupParams(base: $base, selectedMap: $selectedMap, options: $options, tailscale: $tailscale, mounts: $mounts, mitm: $mitm, reload: $reload)';
 }
 
 
@@ -327,7 +333,7 @@ abstract mixin class _$SetupParamsCopyWith<$Res> implements $SetupParamsCopyWith
   factory _$SetupParamsCopyWith(_SetupParams value, $Res Function(_SetupParams) _then) = __$SetupParamsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(includeIfNull: false) SetupBase? base,@JsonKey(name: 'selected-map') Map<String, String> selectedMap, CoreOptions options,@JsonKey(includeIfNull: false) TailscaleSetup? tailscale,@JsonKey(includeIfNull: false) MountSetup? mounts,@JsonKey(includeIfNull: false) Map<String, Object?>? mitm
+@JsonKey(includeIfNull: false) SetupBase? base,@JsonKey(name: 'selected-map') Map<String, String> selectedMap, CoreOptions options,@JsonKey(includeIfNull: false) TailscaleSetup? tailscale,@JsonKey(includeIfNull: false) MountSetup? mounts,@JsonKey(includeIfNull: false) Map<String, Object?>? mitm,@JsonKey(includeIfNull: false) bool? reload
 });
 
 
@@ -344,7 +350,7 @@ class __$SetupParamsCopyWithImpl<$Res>
 
 /// Create a copy of SetupParams
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? base = freezed,Object? selectedMap = null,Object? options = null,Object? tailscale = freezed,Object? mounts = freezed,Object? mitm = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? base = freezed,Object? selectedMap = null,Object? options = null,Object? tailscale = freezed,Object? mounts = freezed,Object? mitm = freezed,Object? reload = freezed,}) {
   return _then(_SetupParams(
 base: freezed == base ? _self.base : base // ignore: cast_nullable_to_non_nullable
 as SetupBase?,selectedMap: null == selectedMap ? _self._selectedMap : selectedMap // ignore: cast_nullable_to_non_nullable
@@ -352,7 +358,8 @@ as Map<String, String>,options: null == options ? _self.options : options // ign
 as CoreOptions,tailscale: freezed == tailscale ? _self.tailscale : tailscale // ignore: cast_nullable_to_non_nullable
 as TailscaleSetup?,mounts: freezed == mounts ? _self.mounts : mounts // ignore: cast_nullable_to_non_nullable
 as MountSetup?,mitm: freezed == mitm ? _self._mitm : mitm // ignore: cast_nullable_to_non_nullable
-as Map<String, Object?>?,
+as Map<String, Object?>?,reload: freezed == reload ? _self.reload : reload // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 

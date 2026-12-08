@@ -1,6 +1,7 @@
 package core
 
 import (
+	"crypto/sha256"
 	"errors"
 	"os"
 	"path/filepath"
@@ -17,12 +18,17 @@ type setupCandidate struct {
 	path    string
 	report  *MountReport
 	configs map[string]tailscaleConfiguredValues
+	// Set for a setup with a base: the base file it merged and where each
+	// section sits in the written config.
+	baseDigest *[sha256.Size]byte
+	layout     documentLayout
 }
 
 func prepareSetupConfig(params *SetupParams) (*setupCandidate, error) {
 	var document *yaml.Node
 	var report *MountReport
 	var err error
+	var baseDigest *[sha256.Size]byte
 	retained := false
 	defer func() {
 		if !retained {
@@ -30,7 +36,9 @@ func prepareSetupConfig(params *SetupParams) (*setupCandidate, error) {
 		}
 	}()
 	if params.Base != nil {
-		document, report, err = mergeProfileBase(params.Base, false, mountSetupOf(params))
+		var digest [sha256.Size]byte
+		document, report, digest, err = mergeProfileBaseDigest(params.Base, false, mountSetupOf(params))
+		baseDigest = &digest
 	} else {
 		var buf []byte
 		buf, err = os.ReadFile(runningConfigPath())
@@ -50,12 +58,12 @@ func prepareSetupConfig(params *SetupParams) (*setupCandidate, error) {
 	if err := validateSetupDocument(document, params.Tailscale); err != nil {
 		return nil, report.explainSkip(err)
 	}
-	path, err := writeDocumentFile(filepath.Dir(runningConfigPath()), ".config-candidate-*.yaml", document)
+	path, layout, err := writeDocumentFileLayout(filepath.Dir(runningConfigPath()), ".config-candidate-*.yaml", document)
 	if err != nil {
 		return nil, &setupPreflightError{err}
 	}
 	retained = true
-	return &setupCandidate{path: path, report: report, configs: configs}, nil
+	return &setupCandidate{path: path, report: report, configs: configs, baseDigest: baseDigest, layout: layout}, nil
 }
 
 // The full cross-reference/DNS/rule check must not replace a live mesh node's

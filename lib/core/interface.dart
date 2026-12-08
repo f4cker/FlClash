@@ -121,8 +121,14 @@ abstract class CoreHandlerInterface {
 
   Future<void> crash() => _command(CoreMethod.coreCrash);
 
-  Future<void> setupConfig(SetupParams params) {
-    return _command(CoreMethod.configSetup, arguments: params.toJson());
+  /// True when the Core swapped in the setup's rules and rule sets alone,
+  /// leaving the proxies, groups and providers as they ran.
+  Future<bool> setupConfig(SetupParams params) async {
+    final data = await _call(
+      CoreMethod.configSetup,
+      arguments: params.toJson(),
+    );
+    return data is Map && data['rules-only'] == true;
   }
 
   Future<void> updateConfig(UpdateParams params) {

@@ -33,6 +33,23 @@ class _NullCore extends CoreHandlerInterface {
   Future<CoreLifecycleResult> close() async => _unused;
 }
 
+class _SetupReplyCore extends _NullCore {
+  _SetupReplyCore(this.reply);
+
+  final Object? reply;
+
+  @override
+  Future<Object?> invokeMethod({
+    required CoreMethod method,
+    Object? arguments,
+    Duration? timeout,
+    CoreResultModel? model,
+  }) async {
+    invoked.add(method);
+    return reply;
+  }
+}
+
 class _MountReplyCore extends _NullCore {
   Object? arguments;
   CoreMethod? method;
@@ -143,6 +160,18 @@ void main() {
     await core.stopListener();
 
     expect(core.invoked, hasLength(9));
+  });
+
+  test('a setup says whether the Core swapped in its rules alone', () async {
+    expect(
+      await _SetupReplyCore({'rules-only': true}).setupConfig(_setupParams),
+      isTrue,
+    );
+    expect(await _SetupReplyCore(null).setupConfig(_setupParams), isFalse);
+    expect(
+      await _SetupReplyCore({'rules-only': false}).setupConfig(_setupParams),
+      isFalse,
+    );
   });
 
   final queries = <String, Future<Object?> Function()>{

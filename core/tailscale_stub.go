@@ -40,6 +40,8 @@ func injectTailscaleManaged(*config.Config) {}
 
 func clearTailscaleManaged() {}
 
+func refreshTailscaleProfileRoutes([]constant.Rule, map[string]bool, map[string]bool) {}
+
 func publishTailscaleManaged() {}
 
 func startTailscaleManaged() {}
