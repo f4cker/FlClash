@@ -13415,6 +13415,12 @@ abstract class AppLocalizations {
   /// **'Rewrite failed · {reason}'**
   String mitmRewriteBadgeFailed(Object reason);
 
+  /// No description provided for @mitmRewriteBadgeSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewrite skipped · {reason}'**
+  String mitmRewriteBadgeSkipped(Object reason);
+
   /// No description provided for @mitmRewriteRewritten.
   ///
   /// In en, this message translates to:
@@ -13504,6 +13510,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsupported content encoding'**
   String get mitmRewriteSkipEncoding;
+
+  /// No description provided for @mitmRewriteSkipEncodingNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported content encoding: {coding}'**
+  String mitmRewriteSkipEncodingNamed(Object coding);
 
   /// No description provided for @mitmRewriteSkipTimeout.
   ///

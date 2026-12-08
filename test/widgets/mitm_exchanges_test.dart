@@ -706,6 +706,27 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    // An unsupported coding is named, so it can be told without headers.
+    await tester.pumpWidget(const SizedBox.shrink());
+    const coded = MitmAction(
+      kind: 'body-rewrite',
+      phase: 'response',
+      skipped: 'unsupportedEncoding',
+      coding: 'x-new',
+    );
+    await open(_exchange.copyWith(actions: const [coded]));
+    expect(
+      find.text(
+        l.mitmRewriteNotAppliedTitle(l.mitmRewriteSkipEncodingNamed('x-new')),
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      mitmRewriteSkipText(l, 'unsupportedEncoding'),
+      l.mitmRewriteSkipEncoding,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

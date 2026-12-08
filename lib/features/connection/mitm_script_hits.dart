@@ -32,7 +32,9 @@ String mitmScriptResultText(AppLocalizations l, MitmAction hit) =>
       'scriptNoDone' => l.mitmScriptFailed(l.mitmScriptNoDone),
       'scriptMemory' => l.mitmScriptNotRun(l.mitmScriptMemory),
       'scriptBusy' => l.mitmScriptNotRun(l.mitmScriptBusy),
-      final other => l.mitmScriptNotRun(mitmRewriteSkipText(l, other)),
+      final other => l.mitmScriptNotRun(
+        mitmRewriteSkipText(l, other, coding: hit.coding),
+      ),
     };
 
 /// The scripts that ran on one request, in the order they ran.

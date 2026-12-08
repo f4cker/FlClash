@@ -332,7 +332,8 @@ abstract class MitmExchangeList with _$MitmExchangeList {
 
 /// What one rewrite rule did: [kind] is its list ([MitmList.key]),
 /// [detail] the action it took, [rule] the ID the app gave it, and
-/// [skipped] why it left the message as it was, if it did.
+/// [skipped] why it left the message as it was, if it did, and [coding] the
+/// content coding it could not undo, for an unsupported one.
 @freezed
 abstract class MitmAction with _$MitmAction {
   const factory MitmAction({
@@ -341,6 +342,7 @@ abstract class MitmAction with _$MitmAction {
     @Default('') String detail,
     @Default('') String rule,
     @Default('') String skipped,
+    @Default('') String coding,
     // How long the rule took to apply; 0 when the Core did not measure it.
     @Default(0) @JsonKey(name: 'took-ns') int tookNs,
     @Default([]) List<MitmScriptLog> logs,

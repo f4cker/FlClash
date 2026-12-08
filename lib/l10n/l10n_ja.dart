@@ -7830,6 +7830,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String mitmRewriteBadgeSkipped(Object reason) {
+    return '書き換えをスキップ · $reason';
+  }
+
+  @override
   String get mitmRewriteRewritten => '書き換え済み';
 
   @override
@@ -7885,6 +7890,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mitmRewriteSkipEncoding => 'サポートされていないコンテンツエンコーディングです';
+
+  @override
+  String mitmRewriteSkipEncodingNamed(Object coding) {
+    return 'サポートされていないコンテンツエンコーディングです：$coding';
+  }
 
   @override
   String get mitmRewriteSkipTimeout => 'パターンの一致に時間がかかりすぎました';

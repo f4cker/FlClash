@@ -229,9 +229,16 @@ MitmRewriteDescription? describeMitmRewrite(
   }
 }
 
-/// What a skip reason from the Core says, in words.
-String mitmRewriteSkipText(AppLocalizations l, String skipped) {
+/// What a skip reason from the Core says, in words; [coding] names the
+/// content coding that was not undone.
+String mitmRewriteSkipText(
+  AppLocalizations l,
+  String skipped, {
+  String coding = '',
+}) {
   return switch (skipped) {
+    'unsupportedEncoding' when coding.isNotEmpty =>
+      l.mitmRewriteSkipEncodingNamed(coding),
     'oversize' => l.mitmRewriteSkipOversize,
     'decodeFailed' => l.mitmRewriteSkipDecode,
     'notText' || 'notUTF8' => l.mitmRewriteSkipNotText,
@@ -245,6 +252,13 @@ String mitmRewriteSkipText(AppLocalizations l, String skipped) {
     _ => l.mitmRewriteSkipOther,
   };
 }
+
+/// Whether a hit is a rule that broke, rather than one skipped for what the
+/// message was (its size, type or content coding).
+bool mitmRewriteHitFailed(MitmAction hit) => switch (hit.skipped) {
+  'decodeFailed' || 'regexTimeout' || 'bodyReadFailed' || 'invalidURL' => true,
+  _ => false,
+};
 
 /// What kind of change a hit the Core reported made, as a row's tooltip and
 /// the detail name it: the list it is from, and the side for headers and

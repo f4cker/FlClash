@@ -37,9 +37,9 @@ class MitmRewriteHitsSection extends ConsumerWidget {
     };
     // A skip from an error is a failure; one for what the message is (too
     // big, not text, still streaming) is a rewrite not applied.
-    final failed = hits.where(_isFailure).firstOrNull;
+    final failed = hits.where(mitmRewriteHitFailed).firstOrNull;
     final notApplied = hits
-        .where((hit) => hit.skipped.isNotEmpty && !_isFailure(hit))
+        .where((hit) => hit.skipped.isNotEmpty && !mitmRewriteHitFailed(hit))
         .firstOrNull;
     final applied = hits.where((hit) => hit.skipped.isEmpty).length;
     // Applied is said once the request is over with no error; until then a
@@ -54,10 +54,12 @@ class MitmRewriteHitsSection extends ConsumerWidget {
     final footnote = AppTextStyle.footnote.of(context);
     final String title;
     if (failed != null) {
-      title = l.mitmRewriteFailedTitle(mitmRewriteSkipText(l, failed.skipped));
+      title = l.mitmRewriteFailedTitle(
+        mitmRewriteSkipText(l, failed.skipped, coding: failed.coding),
+      );
     } else if (skipped != null) {
       title = l.mitmRewriteNotAppliedTitle(
-        mitmRewriteSkipText(l, skipped.skipped),
+        mitmRewriteSkipText(l, skipped.skipped, coding: skipped.coding),
       );
     } else {
       title = settled ? l.mitmRewriteAppliedTitle : l.mitmRewriteMatchedTitle;
@@ -102,11 +104,6 @@ class MitmRewriteHitsSection extends ConsumerWidget {
   }
 }
 
-bool _isFailure(MitmAction hit) => switch (hit.skipped) {
-  'decodeFailed' || 'regexTimeout' || 'bodyReadFailed' || 'invalidURL' => true,
-  _ => false,
-};
-
 /// How long an applied rule took, as the detail ends its result with; null
 /// when the Core did not measure it, never a zero.
 String? mitmRewriteTookText(MitmAction hit) {
@@ -143,7 +140,7 @@ class _MitmRewriteHitRow extends StatelessWidget {
         ? null
         : describeMitmRewrite(l, rule.section, rule.line);
     final result = hit.skipped.isNotEmpty
-        ? mitmRewriteSkipText(l, hit.skipped)
+        ? mitmRewriteSkipText(l, hit.skipped, coding: hit.coding)
         : description == null
         ? ''
         : description.detail.isEmpty

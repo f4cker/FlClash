@@ -639,6 +639,34 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a rule skipped for its content coding says skipped and names '
+      'the coding; a broken one says failed', (tester) async {
+    await pump(tester, _info(), width: 600);
+    final context = tester.element(find.byType(TrackerCompactRow));
+    final l = context.appLocalizations;
+    String label(String skipped, [String coding = '']) =>
+        MitmRewriteBadge.failed.label(
+          context,
+          MitmConnectionRewrite(
+            failed: true,
+            hit: MitmAction(
+              kind: 'body-rewrite',
+              skipped: skipped,
+              coding: coding,
+            ),
+          ),
+        );
+    expect(
+      label('unsupportedEncoding', 'xyz'),
+      l.mitmRewriteBadgeSkipped(l.mitmRewriteSkipEncodingNamed('xyz')),
+    );
+    expect(label('unsupportedEncoding', 'xyz'), contains('xyz'));
+    expect(
+      label('decodeFailed'),
+      l.mitmRewriteBadgeFailed(l.mitmRewriteSkipDecode),
+    );
+  });
+
   testWidgets('the exit is a button to a screen reader that names its node '
       'and filters by it', (tester) async {
     final semantics = tester.ensureSemantics();

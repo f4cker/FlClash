@@ -8084,6 +8084,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String mitmRewriteBadgeSkipped(Object reason) {
+    return 'Перезапись пропущена · $reason';
+  }
+
+  @override
   String get mitmRewriteRewritten => 'Перезаписано';
 
   @override
@@ -8145,6 +8150,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get mitmRewriteSkipEncoding =>
       'Кодировка содержимого не поддерживается';
+
+  @override
+  String mitmRewriteSkipEncodingNamed(Object coding) {
+    return 'Кодировка содержимого не поддерживается: $coding';
+  }
 
   @override
   String get mitmRewriteSkipTimeout =>

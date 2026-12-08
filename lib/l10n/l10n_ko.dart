@@ -7905,6 +7905,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String mitmRewriteBadgeSkipped(Object reason) {
+    return '재작성 건너뜀 · $reason';
+  }
+
+  @override
   String get mitmRewriteRewritten => '재작성됨';
 
   @override
@@ -7960,6 +7965,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mitmRewriteSkipEncoding => '지원되지 않는 콘텐츠 인코딩';
+
+  @override
+  String mitmRewriteSkipEncodingNamed(Object coding) {
+    return '지원되지 않는 콘텐츠 인코딩: $coding';
+  }
 
   @override
   String get mitmRewriteSkipTimeout => '패턴 일치 시간이 초과됨';

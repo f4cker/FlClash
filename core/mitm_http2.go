@@ -191,7 +191,7 @@ func (h *mitmHTTP2Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			// waiting for its end to rewrite it could stall both sides.
 			rw.skipAll(rules, "request", mitmSkipStreaming)
 		} else {
-			coding := r.Header.Get("Content-Encoding")
+			coding := mitmContentCodings(r.Header)
 			res := rw.rewriteBody(rules, r.Header, r.Body, r.ContentLength, false)
 			switch {
 			case res.changed:
@@ -213,7 +213,7 @@ func (h *mitmHTTP2Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else if r.ContentLength == 0 {
 			msg.body = http.NoBody
 		}
-		coding := r.Header.Get("Content-Encoding")
+		coding := mitmContentCodings(r.Header)
 		res := rw.runScripts(rules, msg, false)
 		if r.ContentLength != 0 {
 			r.Body = io.NopCloser(res.body)
@@ -308,7 +308,7 @@ func (h *mitmHTTP2Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			res := rw.rewriteBody(rules, resp.Header, resp.Body, resp.ContentLength, true)
 			rewrittenBody = res.body
 			if res.changed {
-				mitmCaptures.originalBody(entry, true, res.original, responseBefore.Get("Content-Encoding"))
+				mitmCaptures.originalBody(entry, true, res.original, mitmContentCodings(responseBefore))
 				// Trailers, read with the body, still follow it.
 				mitmRewrittenBodyHeader(resp.Header, res.length)
 				resp.ContentLength = res.length
@@ -331,7 +331,7 @@ func (h *mitmHTTP2Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			case !mitmSettled(uploaded):
 				msg.bodySkip = mitmSkipUploading
 			}
-			coding := resp.Header.Get("Content-Encoding")
+			coding := mitmContentCodings(resp.Header)
 			res := rw.runScripts(rules, msg, true)
 			if !headerOnly {
 				rewrittenBody = res.body

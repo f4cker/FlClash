@@ -3076,6 +3076,12 @@
       "reason": {}
     }
   },
+  "mitmRewriteBadgeSkipped": "Rewrite skipped · {reason}",
+  "@mitmRewriteBadgeSkipped": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "mitmRewriteRewritten": "Rewritten",
   "mitmRewriteFailedShort": "Rewrite failed",
   "mitmRewriteAppliedTitle": "Rewrite applied",
@@ -3108,6 +3114,12 @@
   "mitmRewriteSkipDecode": "Couldn't decompress the content",
   "mitmRewriteSkipNotText": "Content isn't in a supported text format",
   "mitmRewriteSkipEncoding": "Unsupported content encoding",
+  "mitmRewriteSkipEncodingNamed": "Unsupported content encoding: {coding}",
+  "@mitmRewriteSkipEncodingNamed": {
+    "placeholders": {
+      "coding": {}
+    }
+  },
   "mitmRewriteSkipTimeout": "The pattern took too long to match",
   "mitmRewriteSkipCrossHost": "Can't rewrite to another host",
   "mitmRewriteSkipInvalidUrl": "The rewritten URL is invalid",

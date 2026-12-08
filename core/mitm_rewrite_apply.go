@@ -2,9 +2,6 @@ package core
 
 import (
 	"bytes"
-	"compress/flate"
-	"compress/gzip"
-	"compress/zlib"
 	"errors"
 	"io"
 	"mime"
@@ -17,7 +14,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/andybalholm/brotli"
 	"github.com/metacubex/mihomo/log"
 )
 
@@ -138,6 +134,9 @@ func (x *mitmRewriteExchange) request(header http.Header) (decision mitmRequestD
 			decision.local = rule.local
 			return decision
 		}
+	}
+	if x.readsResponseBody() {
+		mitmNarrowAcceptEncoding(header)
 	}
 	return decision
 }
@@ -288,6 +287,12 @@ func (x *mitmRewriteExchange) bodyRules(response bool) []*mitmRewriteRule {
 	return matched
 }
 
+func (x *mitmRewriteExchange) noteCoding(n int, coding string) {
+	for i := max(len(x.hits)-n, 0); i < len(x.hits); i++ {
+		x.hits[i].Coding = strings.TrimSpace(coding)
+	}
+}
+
 func (x *mitmRewriteExchange) skipAll(rules []*mitmRewriteRule, phase, skip string) {
 	for _, rule := range rules {
 		x.record(rule, phase, "body", skip)
@@ -323,43 +328,18 @@ func mitmTextContent(contentType string) bool {
 
 var errMitmRewriteBodyTooLarge = errors.New("decoded body over the rewrite limit")
 
-// Undoes a content coding for rewriting, within limit. ok is false when the
-// coding is not one Flash undoes (an unsupported coding is not an error).
+// Undoes a Content-Encoding list last first; supported is false for an unknown coding.
 func mitmDecodeContent(data []byte, coding string, limit int64) (decoded []byte, supported bool, err error) {
-	var reader io.Reader
-	switch strings.ToLower(strings.TrimSpace(coding)) {
-	case "", "identity":
-		return data, true, nil
-	case "gzip", "x-gzip":
-		zr, err := gzip.NewReader(bytes.NewReader(data))
-		if err != nil {
-			return nil, true, err
-		}
-		defer zr.Close()
-		reader = zr
-	case "deflate":
-		if zr, err := zlib.NewReader(bytes.NewReader(data)); err == nil {
-			defer zr.Close()
-			reader = zr
-		} else {
-			fr := flate.NewReader(bytes.NewReader(data))
-			defer fr.Close()
-			reader = fr
-		}
-	case "br":
-		reader = brotli.NewReader(bytes.NewReader(data))
-	default:
+	codings, ok := mitmParseContentCodings(coding)
+	if !ok {
 		return nil, false, nil
 	}
-	var out bytes.Buffer
-	n, err := io.Copy(&out, io.LimitReader(reader, limit+1))
-	if err != nil {
-		return nil, true, err
+	for i := len(codings) - 1; i >= 0; i-- {
+		if data, err = mitmDecodeLayer(data, codings[i], limit); err != nil {
+			return nil, true, err
+		}
 	}
-	if n > limit {
-		return nil, true, errMitmRewriteBodyTooLarge
-	}
-	return out.Bytes(), true, nil
+	return data, true, nil
 }
 
 // The outcome of a body rewrite.
@@ -414,10 +394,12 @@ func (x *mitmRewriteExchange) rewriteBody(rules []*mitmRewriteRule, header http.
 		x.skipAll(rules, phase, mitmSkipOversize)
 		return mitmBodyResult{body: io.MultiReader(bytes.NewReader(raw), body)}
 	}
-	text, supported, err := mitmDecodeContent(raw, header.Get("Content-Encoding"), limit)
+	coding := mitmContentCodings(header)
+	text, supported, err := mitmDecodeContent(raw, coding, limit)
 	switch {
 	case !supported:
 		x.skipAll(rules, phase, mitmSkipEncoding)
+		x.noteCoding(len(rules), coding)
 		return original
 	case errors.Is(err, errMitmRewriteBodyTooLarge):
 		x.skipAll(rules, phase, mitmSkipOversize)
