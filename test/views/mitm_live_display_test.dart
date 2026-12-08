@@ -134,6 +134,38 @@ void main() {
     await teardownView(tester);
   });
 
+  testWidgets('a read and a report held through one route gesture both '
+      'land once it settles', (tester) async {
+    await pumpLive(tester);
+    expect(find.byType(TrackerInfoTableRow), findsNWidgets(2));
+    final navigator = Navigator.of(tester.element(find.byType(RequestsView)));
+
+    navigator.didStartUserGesture();
+    await tester.pump();
+    final before = reads;
+    live = [...live, _tracker('c')];
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(reads, before + 1);
+    requests().setMitmOutcome('a', 'decrypted');
+    await tester.pump(renderThrottleDuration);
+    await tester.pump();
+    expect(reads, before + 1);
+    expect(find.byType(TrackerInfoTableRow), findsNWidgets(2));
+    expect(badgeOf('a'), findsNothing);
+
+    navigator.didStopUserGesture();
+    await tester.pump();
+    await tester.pump();
+
+    expect(reads, before + 1);
+    expect(find.byType(TrackerInfoTableRow), findsNWidgets(3));
+    expect(badgeOf('a'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await teardownView(tester);
+  });
+
   testWidgets('the mark outlives the request leaving the request list while '
       'the connection stays open', (tester) async {
     final notifier = requests();

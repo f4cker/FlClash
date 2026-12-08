@@ -214,6 +214,83 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
+  testWidgets('a poll and a report held through one route gesture both '
+      'land once it settles', (tester) async {
+    final core = _MockCore();
+    var live = [_connection(1, network: 'tcp')];
+    var reads = 0;
+    whenConnections<({List<TrackerInfo> next, int tcp})>(core, () async {
+      reads++;
+      return live;
+    });
+    final connections = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(TestProfiles.new),
+        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
+      ],
+    );
+    addTearDown(connections.dispose);
+    globalState.container = connections;
+    const size = Size(1000, 700);
+    connections.read(viewSizeProvider.notifier).value = size;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: connections,
+        child: const TestApp(
+          child: HostScaffold(
+            body: SizedBox(
+              width: 960,
+              height: 600,
+              child: DashboardDensityScope(
+                density: DashboardDensity.standard,
+                scale: 1,
+                child: ConnectionsTableCard(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('host-1.test'), findsOneWidget);
+    final navigator = Navigator.of(
+      tester.element(find.byType(ConnectionsTableCard)),
+    );
+
+    navigator.didStartUserGesture();
+    await tester.pump();
+    final before = reads;
+    live = [...live, _connection(2, network: 'udp')];
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(reads, before + 1);
+    connections
+        .read(requestsProvider.notifier)
+        .setMitmOutcome('1', 'decrypted');
+    await tester.pump(renderThrottleDuration);
+    await tester.pump();
+    expect(reads, before + 1);
+    expect(find.text('host-2.test'), findsNothing);
+
+    navigator.didStopUserGesture();
+    await tester.pump();
+    await tester.pump();
+
+    expect(reads, before + 1);
+    expect(find.text('host-1.test'), findsOneWidget);
+    expect(find.text('host-2.test'), findsOneWidget);
+    expect(find.text('UDP 1'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('a page pushed over the table and popped rebuilds none of it', (
     tester,
   ) async {

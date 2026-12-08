@@ -28,6 +28,9 @@ const searchThrottle = Duration(milliseconds: 150);
 /// How long a snapshot stands for the running count before a re-read.
 const _freshSnapshot = Duration(seconds: 3);
 
+/// What the live feed holds through a route transition, one update per kind.
+enum _LiveHeld { read, mitm }
+
 class RequestsView extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
   final RequestFeed? initialFeed;
@@ -582,7 +585,7 @@ class _LiveFeedState extends ConsumerState<_LiveFeed>
     _mitmRefresh ??= Timer(renderThrottleDuration, () {
       _mitmRefresh = null;
       if (!mounted) return;
-      updateWhenRouteSettled(() => _showSnapshot());
+      updateWhenRouteSettled(_showSnapshot, key: _LiveHeld.mitm);
     });
   }
 
@@ -697,13 +700,13 @@ class _LiveFeedState extends ConsumerState<_LiveFeed>
         // A failed read must not leave the controller's list from the last visit.
         _applyConnections(read.trackerInfos ?? const []);
         _applyFailure(read.failed);
-      });
+      }, key: _LiveHeld.read);
       return;
     }
     updateWhenRouteSettled(() {
       _applyConnections(read.trackerInfos);
       _applyFailure(read.failed);
-    });
+    }, key: _LiveHeld.read);
   }
 
   void _applyConnections(List<TrackerInfo>? trackerInfos) {

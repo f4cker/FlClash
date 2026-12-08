@@ -29,6 +29,9 @@ const _tableGap = 12.0;
 const _headerHeight = 32.0;
 const _minRows = 3;
 
+/// What a dashboard card holds through a route transition, one per kind.
+enum _Held { connections, snapshot }
+
 double _tabHeightOf(DashboardDensity density) => density.isCompact ? 32 : 36;
 
 double _rowHeightOf(DashboardDensity density) => density.isCompact ? 32 : 34;
@@ -114,6 +117,7 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
             tcpCount = 0;
             udpCount = 0;
           }),
+          key: _Held.connections,
         );
       }
       return;
@@ -123,13 +127,15 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
         final (:next, :tcp) = await _core.getConnectionsWith(_newestFirst);
         if (!isCurrent()) return;
         connectionCount.value = next.length;
-        updateWhenRouteSettled(
-          () => setState(() {
+        updateWhenRouteSettled(() {
+          // A feed switched away while this was held has cleared the list.
+          if (!pollsConnections) return;
+          setState(() {
             connections = next;
             tcpCount = tcp;
             udpCount = next.length - tcp;
-          }),
-        );
+          });
+        }, key: _Held.connections);
       } else {
         final count = await _core.getConnectionCount();
         if (!isCurrent()) return;
@@ -267,7 +273,12 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
     if (feed != _feed) return;
     _snapshot ??= Timer(renderThrottleDuration, () {
       _snapshot = null;
-      if (mounted) updateWhenRouteSettled(() => setState(_takeSnapshot));
+      if (mounted) {
+        updateWhenRouteSettled(
+          () => setState(_takeSnapshot),
+          key: _Held.snapshot,
+        );
+      }
     });
   }
 
