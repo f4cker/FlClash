@@ -184,6 +184,21 @@ func command[P any](run func(P) error) methodHandler {
 	}
 }
 
+func withOptionalArguments[P any](run func(P)) methodHandler {
+	return func(call *MethodCall) (any, error) {
+		var params P
+		if len(call.Arguments) > 0 && string(call.Arguments) != "null" {
+			decoded, err := decodeArguments[P](call)
+			if err != nil {
+				return nil, err
+			}
+			params = decoded
+		}
+		run(params)
+		return nil, nil
+	}
+}
+
 func action(run func()) methodHandler {
 	return func(*MethodCall) (any, error) {
 		run()
@@ -244,7 +259,7 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	connectionCloseAllMethod: action(handleCloseConnections),
 	connectionResetMethod:    action(handleResetConnections),
 	dnsClearCacheMethod:      action(handleClearDnsCache),
-	networkChangedMethod:     action(handleNetworkChanged),
+	networkChangedMethod:     withOptionalArguments(handleNetworkChanged),
 
 	logStartMethod:      action(handleStartLog),
 	logStopMethod:       action(handleStopLog),

@@ -463,7 +463,13 @@ abstract class CoreHandlerInterface {
 
   Future<void> clearDnsCache() => _command(CoreMethod.dnsClearCache);
 
-  Future<void> reportNetworkChange() => _command(CoreMethod.networkChanged);
+  Future<void> reportNetworkChange({bool wake = false, Duration? slept}) =>
+      _command(
+        CoreMethod.networkChanged,
+        arguments: wake
+            ? {'wake': true, 'slept-ms': ?slept?.inMilliseconds}
+            : null,
+      );
 
   Future<void> startLog() => _commandUnobserved(CoreMethod.logStart);
 

@@ -77,6 +77,7 @@ class MainFlutterWindow: NSWindow {
         ProcessAppChannel.register(messenger: flutterViewController.engine.binaryMessenger)
         MitmSignerChannel.register(messenger: flutterViewController.engine.binaryMessenger)
         ScriptNotificationChannel.register(messenger: flutterViewController.engine.binaryMessenger)
+        SystemWakeChannel.register(messenger: flutterViewController.engine.binaryMessenger)
         UpdaterChannel.register(messenger: flutterViewController.engine.binaryMessenger)
         RegisterGeneratedPlugins(registry: flutterViewController)
     }

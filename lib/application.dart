@@ -60,6 +60,12 @@ class Application extends ConsumerStatefulWidget {
 class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
   bool _preHasVpn = false;
+  late final _networkChanges = NetworkChangeReporter(
+    ({wake = false, slept}) => ref
+        .read(coreActionProvider.notifier)
+        .reportNetworkChange(wake: wake, slept: slept),
+  );
+  StreamSubscription<Duration?>? _wakes;
   // Windows can only watch SIGINT and SIGHUP.
   final _terminateSignals = system.isDesktop && !system.isWindows
       ? ProcessSignal.sigterm.watch()
@@ -69,6 +75,12 @@ class ApplicationState extends ConsumerState<Application> {
   void initState() {
     super.initState();
     SystemNavigator.setFrameworkHandlesBack(true);
+    if (system.isMacOS) {
+      _wakes = SystemWake().wakes.listen(_handleWake);
+    }
+    ref.listenManual(coreStatusProvider, (_, status) {
+      if (status == CoreStatus.connected) _networkChanges.coreConnected();
+    });
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       if (globalState.navigatorKey.currentContext != null) {
         await bootstrap.attach();
@@ -141,14 +153,15 @@ class ApplicationState extends ConsumerState<Application> {
       ref.read(routeTrackerProvider.notifier).bumpHostEpoch();
       // Android's NetworkObserver tells the Core about a new network itself.
       if (system.isDesktop) {
-        debouncer.call(
-          FunctionTag.networkChange,
-          ref.read(coreActionProvider.notifier).reportNetworkChange,
-          duration: const Duration(milliseconds: 200),
-        );
+        _networkChanges.networkChanged();
       }
     }
     _preHasVpn = hasVpn;
+  }
+
+  void _handleWake(Duration? slept) {
+    commonPrint.log('system woke, slept: ${slept?.inSeconds}s');
+    _networkChanges.woke(slept);
   }
 
   @override
@@ -226,6 +239,8 @@ class ApplicationState extends ConsumerState<Application> {
   void dispose() {
     linkManager.destroy();
     _autoUpdateProfilesTaskTimer?.cancel();
+    unawaited(_wakes?.cancel());
+    _networkChanges.dispose();
     super.dispose();
   }
 }

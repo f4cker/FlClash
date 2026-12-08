@@ -34,6 +34,7 @@ func handleInit(params *InitParams) error {
 	clearSpilledResponses()
 	if !isInit.Load() {
 		clearMountNodes()
+		observeNetwork()
 	}
 	isInit.Store(true)
 	return nil

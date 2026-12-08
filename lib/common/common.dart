@@ -37,6 +37,7 @@ export 'mac_update.dart';
 export 'mixin.dart';
 export 'mount_reason.dart';
 export 'network.dart';
+export 'network_change.dart';
 export 'network_error.dart';
 export 'num.dart';
 export 'package.dart';
