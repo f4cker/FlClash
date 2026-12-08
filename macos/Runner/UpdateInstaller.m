@@ -42,7 +42,7 @@ static uint64_t FCUpdateNow(void) {
 
 // One line per step with its milliseconds, read with `log show --predicate 'subsystem == "com.layoute.flash"'`.
 static void FCUpdateLogStep(const char *step, uint64_t start, NSDictionary *answer) {
-    os_log(FCUpdaterLog(), "step=%{public}s ms=%llu code=%{public}@ detail=%{public}@", step,
+    os_log(FCUpdaterLog(), "step=%{public}s ms=%llu code=%{public}@ detail=%{private}@", step,
         (unsigned long long)((FCUpdateNow() - start) / 1000000), answer[@"code"] ?: @"ok", answer[@"detail"] ?: @"");
 }
 

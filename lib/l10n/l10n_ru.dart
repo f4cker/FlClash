@@ -9355,7 +9355,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trayCoreProcessing => 'Обработка';
 
   @override
-  String get updateStepChecking => 'Проверка последней версии…';
+  String get updateStepChecking => 'Проверка обновлений…';
 
   @override
   String updateStepDownloading(String progress) {
@@ -9363,7 +9363,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get updateStepVerifying => 'Проверка файла…';
+  String get updateStepVerifying => 'Проверка загруженного файла…';
 
   @override
   String get updateStepPreparing => 'Подготовка к установке…';
@@ -9375,51 +9375,59 @@ class AppLocalizationsRu extends AppLocalizations {
   String get updateStepInstalling => 'Установка…';
 
   @override
-  String get updateStepRelaunching => 'Скоро перезапуск';
+  String get updateStepRelaunching => 'Flash скоро перезапустится';
+
+  @override
+  String get updateStepRestarting => 'Перезапуск Flash…';
+
+  @override
+  String get updateStepCancelling => 'Отмена…';
 
   @override
   String get updateCancel => 'Отменить обновление';
 
   @override
-  String updateFailedStatus(String reason) {
-    return 'Не удалось обновить: $reason';
-  }
+  String get updateFailureNetwork =>
+      'Не удалось обновить: нет соединения с сетью';
 
   @override
-  String get updateFailureNetwork => 'нет соединения';
+  String get updateFailureVerification =>
+      'Не удалось обновить: загруженный файл не прошёл проверку';
 
   @override
-  String get updateFailureVerification => 'файл не прошёл проверку';
+  String get updateFailureInstall =>
+      'Не удалось обновить: установка не завершилась';
 
   @override
-  String get updateFailureInstall => 'установка не завершена';
+  String get updateFailureCoreStop =>
+      'Не удалось обновить: не получилось остановить ядро';
 
   @override
-  String get updateFailureCoreStop => 'не удалось остановить ядро';
+  String get updateFailureWithdrawn =>
+      'Не удалось обновить: эта версия больше недоступна';
 
   @override
-  String get updateFailureWithdrawn => 'выпуск отозван';
+  String get updateFailureUnavailable =>
+      'Не удалось обновить: нет версии для установки';
 
   @override
-  String get updateFailureUnavailable => 'нечего устанавливать';
+  String get updateFailureManualInstall =>
+      'Обновление нужно установить вручную';
 
   @override
-  String get updateFailureManualInstall => 'нужна ручная установка';
-
-  @override
-  String get updateFailureOther => 'произошла ошибка';
+  String get updateFailureOther => 'Не удалось обновить: произошла ошибка';
 
   @override
   String get openDownloadPage => 'Открыть страницу загрузки';
 
   @override
   String updateSwitchedToNewer(String version) {
-    return 'Выбрана более новая $version';
+    return 'Переключено на $version';
   }
 
   @override
   String updateWithdrawnMessage(String version) {
-    return '$version больше не предлагается, Flash остаётся на текущей версии.';
+    return '$version больше не доступна. Flash остаётся на текущей версии.';
   }
 
   @override

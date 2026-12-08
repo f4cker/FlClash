@@ -264,4 +264,107 @@ extendedKeyUsage=serverAuth
     expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
     expect(ranges, hasLength(1));
   });
+
+  int rangeStart(String range) => int.parse(range.split('=')[1].split('-')[0]);
+
+  test('a partial answer from the wrong offset starts over', () async {
+    var attempt = 0;
+    answer = (http, range) async {
+      if (attempt == 0) {
+        attempt++;
+        return cut(http, 20000);
+      }
+      if (attempt++ == 1) return partial(http, rangeStart(range) - 100);
+      return range.isEmpty
+          ? full(http, asset)
+          : partial(http, rangeStart(range));
+    };
+    final path = await download();
+    expect(ranges, hasLength(3));
+    expect(ranges[2], '', reason: 'the bad .part was dropped');
+    expect(File(path).readAsBytesSync(), asset);
+  });
+
+  test('a range the host cannot satisfy starts over', () async {
+    var attempt = 0;
+    answer = (http, range) async {
+      if (attempt++ == 0) return cut(http, 20000);
+      if (range.isNotEmpty) {
+        http.response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+        await http.response.close();
+        return;
+      }
+      return full(http, asset);
+    };
+    final path = await download();
+    expect(ranges, hasLength(3));
+    expect(ranges[1], startsWith('bytes='));
+    expect(ranges[2], '');
+    expect(File(path).readAsBytesSync(), asset);
+  });
+
+  test('a body longer than the signed size is refused at once', () async {
+    answer = (http, _) => full(http, [...asset, 1, 2, 3]);
+    await expectLater(download(), throwsA(isA<ReleaseNotVerifiedException>()));
+    expect(ranges, hasLength(1));
+  });
+
+  test('a resumed file that fails its digest is fetched once whole', () async {
+    final tampered = [...asset]..[30000] ^= 1;
+    var attempt = 0;
+    answer = (http, range) async {
+      if (attempt++ == 0) return cut(http, 20000);
+      if (range.isNotEmpty) {
+        final from = rangeStart(range);
+        http.response
+          ..statusCode = HttpStatus.partialContent
+          ..contentLength = asset.length - from
+          ..headers.set(
+            HttpHeaders.contentRangeHeader,
+            'bytes $from-${asset.length - 1}/${asset.length}',
+          )
+          ..add(tampered.sublist(from));
+        await http.response.close();
+        return;
+      }
+      return full(http, asset);
+    };
+    final retries = <int>[];
+    final path = await request.downloadMacUpdate(
+      asset: assetOf(asset),
+      directory: dir.path,
+      onRetry: retries.add,
+    );
+    expect(ranges, hasLength(3));
+    expect(ranges.last, '');
+    expect(retries, [1, 0]);
+    expect(File(path).readAsBytesSync(), asset);
+  });
+
+  test(
+    'a whole file that fails its digest twice is not fetched again',
+    () async {
+      final tampered = [...asset]..[30000] ^= 1;
+      var attempt = 0;
+      answer = (http, range) async {
+        if (attempt++ == 0) return cut(http, 20000);
+        if (range.isEmpty) return full(http, tampered);
+        final from = rangeStart(range);
+        http.response
+          ..statusCode = HttpStatus.partialContent
+          ..contentLength = asset.length - from
+          ..headers.set(
+            HttpHeaders.contentRangeHeader,
+            'bytes $from-${asset.length - 1}/${asset.length}',
+          )
+          ..add(tampered.sublist(from));
+        await http.response.close();
+      };
+      await expectLater(
+        download(),
+        throwsA(isA<ReleaseNotVerifiedException>()),
+      );
+      expect(ranges, hasLength(3));
+    },
+  );
 }

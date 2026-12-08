@@ -46,7 +46,7 @@ final class UpdaterChannel {
         let reply = answer as? [AnyHashable: Any]
         let code = reply?["code"] as? String ?? (answer == nil ? "unimplemented" : "ok")
         let detail = reply?["detail"] as? String ?? ""
-        log.log("step=\(method, privacy: .public) ms=\(ms) code=\(code, privacy: .public) detail=\(detail, privacy: .public)")
+        log.log("step=\(method, privacy: .public) ms=\(ms) code=\(code, privacy: .public) detail=\(detail, privacy: .private)")
     }
 
     private var target: String? {

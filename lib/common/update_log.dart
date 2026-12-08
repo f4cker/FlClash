@@ -6,10 +6,6 @@ import 'package:path/path.dart' show join;
 import 'path.dart';
 import 'print.dart';
 
-/// A host and path, never the query: release-asset redirects carry signed
-/// tokens there.
-String updateLogUrl(Uri uri) => '${uri.host}${uri.path}';
-
 /// The update steps with their timings, kept in `logs/update.log` under the
 /// app's data directory so they survive a quit and can be sent in.
 class UpdateLog {
@@ -44,7 +40,9 @@ class UpdateLog {
           if (value != null) '$key=${_value(value)}',
       ].join(' '),
     );
-    if (mirror) commonPrint.log('update: $line');
+    // One line per manifest would crowd the Core's lines out of the in-app
+    // log; the file keeps them.
+    if (mirror && step != 'manifest') commonPrint.log('update: $line');
     final path = _path;
     if (path == null) return _pending;
     final stamped = '${_now().toUtc().toIso8601String()} $line\n';

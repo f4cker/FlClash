@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -77,7 +78,10 @@ class _CountingAction extends CommonAction {
   UpdateCheck answer = const UpdateUpToDate();
 
   @override
-  Future<UpdateCheck> checkForAppUpdate({bool automatic = false}) async {
+  Future<UpdateCheck> checkForAppUpdate({
+    bool automatic = false,
+    CancelToken? cancelToken,
+  }) async {
     checks++;
     return answer;
   }

@@ -33,7 +33,10 @@ class _CheckAction extends CommonAction {
   int checks = 0;
 
   @override
-  Future<UpdateCheck> checkForAppUpdate({bool automatic = false}) async {
+  Future<UpdateCheck> checkForAppUpdate({
+    bool automatic = false,
+    CancelToken? cancelToken,
+  }) async {
     checks++;
     await checkHold?.future;
     ref.read(availableUpdateStateProvider.notifier).value =
@@ -52,9 +55,11 @@ class _Exit extends SystemAction {
 
 class _Restart extends CoreAction {
   int restarts = 0;
+  final flows = <UpdateFlow?>[];
   @override
   Future<bool> restartCore() async {
     restarts++;
+    flows.add(ref.read(updateFlowStateProvider));
     return true;
   }
 }
@@ -922,32 +927,175 @@ void main() {
       expect(container.read(updateFlowStateProvider), isNull);
     });
 
-    testWidgets(
-      'a stale row does nothing; a newer build is installed instead',
-      (tester) async {
+    testWidgets('a stale row installs the build the tray holds now', (
+      tester,
+    ) async {
+      await pump(tester);
+      final operation = action.updateFromTray(candidate());
+      await settleUntil(tester, () => exit.exits == 1);
+      await operation;
+      expect(calls, ['prepare', 'stop', 'install', 'relaunch']);
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('a newer build found meanwhile is installed instead, once', (
+      tester,
+    ) async {
+      await pump(tester);
+      final expected = action.answer as UpdateAvailable;
+      action.answer = candidate(build: 2026111903);
+      final flows = <UpdateFlow?>[];
+      container.listen(updateFlowStateProvider, (_, next) => flows.add(next));
+      final operation = action.updateFromTray(expected);
+      await settleUntil(tester, () => exit.exits == 1);
+      await operation;
+      expect(action.checks, 1);
+      expect(calls, ['prepare', 'stop', 'install', 'relaunch']);
+      final running = flows.whereType<UpdateFlowRunning>();
+      expect(running.first.step, UpdateStep.downloading);
+      expect(running.first.version, '1.0.0+2026111902');
+      final switched = running.firstWhere((flow) => flow.notice != null);
+      expect(switched.notice, '已切换到 1.0.0 (2026111903)');
+      expect(switched.version, '1.0.0+2026111903');
+      expect(
+        running.map((flow) => flow.step),
+        containsAllInOrder([
+          UpdateStep.preparing,
+          UpdateStep.stoppingCore,
+          UpdateStep.installing,
+          UpdateStep.relaunching,
+          UpdateStep.restarting,
+        ]),
+      );
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('the download shows as a download, not as a check', (
+      tester,
+    ) async {
+      await pump(tester);
+      action.checkHold = Completer<void>();
+      final flows = <UpdateFlow?>[];
+      container.listen(updateFlowStateProvider, (_, next) => flows.add(next));
+      final operation = action.updateFromTray(action.answer as UpdateAvailable);
+      await settleUntil(
+        tester,
+        () => flows.whereType<UpdateFlowRunning>().any(
+          (flow) => flow.step == UpdateStep.checking,
+        ),
+      );
+      final running = flows.whereType<UpdateFlowRunning>().toList();
+      expect(running.first.step, UpdateStep.downloading);
+      expect(
+        running.where((flow) => flow.step == UpdateStep.downloading),
+        isNotEmpty,
+      );
+      expect(running.last.step, UpdateStep.checking);
+      expect(calls, isEmpty, reason: 'nothing is prepared before the verdict');
+      action.checkHold!.complete();
+      await settleUntil(tester, () => exit.exits == 1);
+      await operation;
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    for (final verdict in ['withdrawn', 'conflict']) {
+      testWidgets('cancel while the check is pending ends quietly ($verdict)', (
+        tester,
+      ) async {
         await pump(tester);
-        await action.updateFromTray(candidate());
-        expect(action.checks, 0);
-        final expected = action.answer as UpdateAvailable;
-        action.answer = candidate(build: 2026111903);
+        action.checkHold = Completer<void>();
         final flows = <UpdateFlow?>[];
         container.listen(updateFlowStateProvider, (_, next) => flows.add(next));
-        final operation = action.updateFromTray(expected);
-        await settleUntil(tester, () => exit.exits == 1);
+        final operation = action.updateFromTray(
+          action.answer as UpdateAvailable,
+        );
+        await settleUntil(
+          tester,
+          () => switch (container.read(updateFlowStateProvider)) {
+            UpdateFlowRunning(step: UpdateStep.checking) => true,
+            _ => false,
+          },
+        );
+        await tester.runAsync(action.cancelUpdate);
+        await settleUntil(
+          tester,
+          () => !container.read(updateInstallBusyProvider),
+        );
         await operation;
-        expect(action.checks, 1);
-        expect(calls, ['prepare', 'stop', 'install', 'relaunch']);
-        expect(
-          flows.whereType<UpdateFlowRunning>().map((flow) => flow.notice),
-          contains('已改为更新的 1.0.0 (2026111903)'),
-        );
-        expect(
-          flows.whereType<UpdateFlowRunning>().last.version,
-          '1.0.0+2026111903',
-        );
-        await tester.pump(const Duration(seconds: 10));
-      },
-    );
+        action.answer = verdict == 'withdrawn'
+            ? const UpdateUpToDate()
+            : const UpdateCheckFailed(MacReleaseConflictException());
+        action.checkHold!.complete();
+        await tester.pumpAndSettle();
+        expect(flows.whereType<UpdateFlowFailed>(), isEmpty);
+        expect(container.read(updateFlowStateProvider), isNull);
+        expect(find.text('更新失败'), findsNothing);
+        expect(calls, ['cleanup']);
+        expect(exit.exits, 0);
+      });
+    }
+
+    testWidgets('a conflicting release found meanwhile stops the update', (
+      tester,
+    ) async {
+      await pump(tester);
+      action.answer = const UpdateCheckFailed(MacReleaseConflictException());
+      final operation = action.updateFromTray(
+        container.read(availableUpdateStateProvider)!,
+      );
+      await settleUntil(
+        tester,
+        () => container.read(updateFlowStateProvider) is UpdateFlowFailed,
+      );
+      await operation;
+      await tester.pumpAndSettle();
+      expect(
+        (container.read(updateFlowStateProvider) as UpdateFlowFailed).reason,
+        UpdateFailureReason.verification,
+      );
+      expect(calls, ['cleanup']);
+      expect(exit.exits, 0);
+      await closeFailure(tester);
+    });
+
+    testWidgets('cancel at the Core stop reads 正在取消 until it restarts', (
+      tester,
+    ) async {
+      await pump(tester);
+      final stop = Completer<CoreLifecycleResult>();
+      when(() => core.stop()).thenAnswer((_) {
+        calls.add('stop');
+        return stop.future;
+      });
+      final operation = action.updateFromTray(action.answer as UpdateAvailable);
+      await settleUntil(tester, () => calls.contains('stop'));
+      await tester.runAsync(action.cancelUpdate);
+      expect(
+        (container.read(updateFlowStateProvider) as UpdateFlowRunning).step,
+        UpdateStep.cancelling,
+      );
+      expect(container.read(updateInstallBusyProvider), isTrue);
+      stop.complete(
+        const CoreLifecycleResult(
+          revision: 1,
+          outcome: CoreLifecycleOutcome.applied,
+        ),
+      );
+      await settleUntil(
+        tester,
+        () => !container.read(updateInstallBusyProvider),
+      );
+      await operation;
+      expect(restart.restarts, 1);
+      expect(
+        (restart.flows.single as UpdateFlowRunning).step,
+        UpdateStep.cancelling,
+      );
+      expect(container.read(updateFlowStateProvider), isNull);
+      expect(calls, isNot(contains('install')));
+      expect(exit.exits, 0);
+      await tester.pump(const Duration(seconds: 10));
+    });
 
     testWidgets('a failure releases busy while its dialog is still open', (
       tester,

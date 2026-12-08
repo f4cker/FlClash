@@ -9376,7 +9376,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trayCoreProcessing => 'Procesando';
 
   @override
-  String get updateStepChecking => 'Buscando la versión más reciente…';
+  String get updateStepChecking => 'Buscando actualizaciones…';
 
   @override
   String updateStepDownloading(String progress) {
@@ -9384,7 +9384,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get updateStepVerifying => 'Verificando el archivo…';
+  String get updateStepVerifying => 'Verificando la descarga…';
 
   @override
   String get updateStepPreparing => 'Preparando la instalación…';
@@ -9396,51 +9396,60 @@ class AppLocalizationsEs extends AppLocalizations {
   String get updateStepInstalling => 'Instalando…';
 
   @override
-  String get updateStepRelaunching => 'Reinicio inminente';
+  String get updateStepRelaunching => 'Flash se reiniciará en breve';
+
+  @override
+  String get updateStepRestarting => 'Reiniciando Flash…';
+
+  @override
+  String get updateStepCancelling => 'Cancelando…';
 
   @override
   String get updateCancel => 'Cancelar actualización';
 
   @override
-  String updateFailedStatus(String reason) {
-    return 'Error al actualizar: $reason';
-  }
+  String get updateFailureNetwork =>
+      'No se pudo actualizar porque falló la conexión';
 
   @override
-  String get updateFailureNetwork => 'sin conexión';
+  String get updateFailureVerification =>
+      'No se pudo actualizar porque la descarga no se pudo verificar';
 
   @override
-  String get updateFailureVerification => 'el archivo no se pudo verificar';
+  String get updateFailureInstall =>
+      'No se pudo actualizar porque la instalación no terminó';
 
   @override
-  String get updateFailureInstall => 'la instalación no terminó';
+  String get updateFailureCoreStop =>
+      'No se pudo actualizar porque no se pudo detener el núcleo';
 
   @override
-  String get updateFailureCoreStop => 'no se pudo detener el núcleo';
+  String get updateFailureWithdrawn =>
+      'No se pudo actualizar porque esta versión ya no está disponible';
 
   @override
-  String get updateFailureWithdrawn => 'versión retirada';
+  String get updateFailureUnavailable =>
+      'No se pudo actualizar porque no hay ninguna versión para instalar';
 
   @override
-  String get updateFailureUnavailable => 'nada que instalar';
+  String get updateFailureManualInstall =>
+      'La actualización debe instalarse manualmente';
 
   @override
-  String get updateFailureManualInstall => 'requiere instalación manual';
-
-  @override
-  String get updateFailureOther => 'se produjo un error';
+  String get updateFailureOther =>
+      'No se pudo actualizar porque se produjo un error';
 
   @override
   String get openDownloadPage => 'Abrir la página de descarga';
 
   @override
   String updateSwitchedToNewer(String version) {
-    return 'Se cambió a la más reciente $version';
+    return 'Se cambió a $version';
   }
 
   @override
   String updateWithdrawnMessage(String version) {
-    return '$version ya no está disponible; Flash se mantiene en la versión actual.';
+    return '$version ya no está disponible. Flash se mantiene en la versión actual.';
   }
 
   @override

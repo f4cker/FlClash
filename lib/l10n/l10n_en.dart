@@ -9308,7 +9308,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trayCoreProcessing => 'Processing';
 
   @override
-  String get updateStepChecking => 'Checking for the latest version…';
+  String get updateStepChecking => 'Checking for updates…';
 
   @override
   String updateStepDownloading(String progress) {
@@ -9328,51 +9328,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateStepInstalling => 'Installing…';
 
   @override
-  String get updateStepRelaunching => 'Restarting shortly';
+  String get updateStepRelaunching => 'Flash will restart shortly';
+
+  @override
+  String get updateStepRestarting => 'Restarting Flash…';
+
+  @override
+  String get updateStepCancelling => 'Cancelling…';
 
   @override
   String get updateCancel => 'Cancel update';
 
   @override
-  String updateFailedStatus(String reason) {
-    return 'Update failed: $reason';
-  }
+  String get updateFailureNetwork => 'Update failed: connection failed';
 
   @override
-  String get updateFailureNetwork => 'connection failed';
+  String get updateFailureVerification =>
+      'Update failed: the download could not be verified';
 
   @override
-  String get updateFailureVerification => 'the file didn\'t verify';
+  String get updateFailureInstall =>
+      'Update failed: installation did not finish';
 
   @override
-  String get updateFailureInstall => 'installation didn\'t finish';
+  String get updateFailureCoreStop => 'Update failed: could not stop the core';
 
   @override
-  String get updateFailureCoreStop => 'couldn\'t stop the core';
+  String get updateFailureWithdrawn =>
+      'Update failed: this version is no longer available';
 
   @override
-  String get updateFailureWithdrawn => 'release withdrawn';
+  String get updateFailureUnavailable =>
+      'Update failed: no version is available to install';
 
   @override
-  String get updateFailureUnavailable => 'nothing to install';
+  String get updateFailureManualInstall =>
+      'Update failed: manual installation is required';
 
   @override
-  String get updateFailureManualInstall => 'install it manually';
-
-  @override
-  String get updateFailureOther => 'something went wrong';
+  String get updateFailureOther => 'Update failed: something went wrong';
 
   @override
   String get openDownloadPage => 'Open download page';
 
   @override
   String updateSwitchedToNewer(String version) {
-    return 'Switched to newer $version';
+    return 'Switched to $version';
   }
 
   @override
   String updateWithdrawnMessage(String version) {
-    return '$version is no longer offered, so Flash stays on the current version.';
+    return '$version is no longer available. Flash remains on the current version.';
   }
 
   @override

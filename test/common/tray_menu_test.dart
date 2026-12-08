@@ -261,16 +261,20 @@ void main() {
         .toList();
     const version = '1.0.0+2026111902';
     final expected = {
-      UpdateStep.checking: 'Checking for the latest version…',
+      UpdateStep.checking: 'Checking for updates…',
       UpdateStep.downloading: 'Downloading 37% · 23.1/62.4 MB · 2.1 MB/s',
       UpdateStep.verifying: 'Verifying the download…',
       UpdateStep.preparing: 'Preparing to install…',
       UpdateStep.stoppingCore: 'Stopping the core…',
       UpdateStep.installing: 'Installing…',
-      UpdateStep.relaunching: 'Restarting shortly',
+      UpdateStep.relaunching: 'Flash will restart shortly',
+      UpdateStep.restarting: 'Restarting Flash…',
+      UpdateStep.cancelling: 'Cancelling…',
     };
     for (final MapEntry(key: step, value: label) in expected.entries) {
-      final committed = step.index >= UpdateStep.installing.index;
+      final committed =
+          step.index >= UpdateStep.installing.index &&
+          step != UpdateStep.cancelling;
       container.read(updateInstallCommittedProvider.notifier).value = committed;
       flow.value = UpdateFlowRunning(
         version,
@@ -284,7 +288,7 @@ void main() {
       expect(rows.first['label'], label, reason: step.name);
       expect(rows.first['enabled'], isFalse);
       expect(rows.map((row) => row['label']), isNot(contains('Update now')));
-      if (committed) {
+      if (committed || step == UpdateStep.cancelling) {
         expect(rows, hasLength(1), reason: step.name);
       } else {
         expect(rows.last['label'], 'Cancel update', reason: step.name);
@@ -296,12 +300,12 @@ void main() {
     flow.value = const UpdateFlowRunning(
       version,
       UpdateStep.downloading,
-      notice: 'Switched to newer 1.0.1 (2026111903)',
+      notice: 'Switched to 1.0.1 (2026111903)',
     );
     await update(_trayState());
     expect(updateRows().map((row) => row['label']), [
       'Downloading',
-      'Switched to newer 1.0.1 (2026111903)',
+      'Switched to 1.0.1 (2026111903)',
       'Cancel update',
     ]);
     flow.value = const UpdateFlowFailed(
@@ -317,17 +321,23 @@ void main() {
       'Open download page',
     ]);
     expect(
-      failed.first['accessibilityLabel'],
-      'The update could not be downloaded.',
+      failed[1]['detail'],
+      isNull,
+      reason: 'no held build, so the retry names none',
     );
-    expect(failed[1]['detail'], '1.0.0');
+    flow.value = const UpdateFlowFailed(version, UpdateFailureReason.withdrawn);
+    await update(_trayState());
+    expect(updateRows().map((row) => row['label']), [
+      'Update failed: this version is no longer available',
+      'Open download page',
+    ]);
     flow.value = const UpdateFlowFailed(
       version,
       UpdateFailureReason.manualInstall,
     );
     await update(_trayState());
     expect(updateRows().map((row) => row['label']), [
-      'Update failed: install it manually',
+      'Update failed: manual installation is required',
       'Open download page',
     ]);
     flow.value = null;

@@ -15266,7 +15266,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateStepChecking.
   ///
   /// In en, this message translates to:
-  /// **'Checking for the latest version…'**
+  /// **'Checking for updates…'**
   String get updateStepChecking;
 
   /// Tray status while the update downloads; progress reads like "37% · 23.1/62.4 MB · 2.1 MB/s".
@@ -15302,8 +15302,20 @@ abstract class AppLocalizations {
   /// No description provided for @updateStepRelaunching.
   ///
   /// In en, this message translates to:
-  /// **'Restarting shortly'**
+  /// **'Flash will restart shortly'**
   String get updateStepRelaunching;
+
+  /// No description provided for @updateStepRestarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Restarting Flash…'**
+  String get updateStepRestarting;
+
+  /// No description provided for @updateStepCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get updateStepCancelling;
 
   /// No description provided for @updateCancel.
   ///
@@ -15311,58 +15323,52 @@ abstract class AppLocalizations {
   /// **'Cancel update'**
   String get updateCancel;
 
-  /// Tray status row; reason is one of the updateFailure* phrases.
-  ///
-  /// In en, this message translates to:
-  /// **'Update failed: {reason}'**
-  String updateFailedStatus(String reason);
-
   /// No description provided for @updateFailureNetwork.
   ///
   /// In en, this message translates to:
-  /// **'connection failed'**
+  /// **'Update failed: connection failed'**
   String get updateFailureNetwork;
 
   /// No description provided for @updateFailureVerification.
   ///
   /// In en, this message translates to:
-  /// **'the file didn\'t verify'**
+  /// **'Update failed: the download could not be verified'**
   String get updateFailureVerification;
 
   /// No description provided for @updateFailureInstall.
   ///
   /// In en, this message translates to:
-  /// **'installation didn\'t finish'**
+  /// **'Update failed: installation did not finish'**
   String get updateFailureInstall;
 
   /// No description provided for @updateFailureCoreStop.
   ///
   /// In en, this message translates to:
-  /// **'couldn\'t stop the core'**
+  /// **'Update failed: could not stop the core'**
   String get updateFailureCoreStop;
 
   /// No description provided for @updateFailureWithdrawn.
   ///
   /// In en, this message translates to:
-  /// **'release withdrawn'**
+  /// **'Update failed: this version is no longer available'**
   String get updateFailureWithdrawn;
 
   /// No description provided for @updateFailureUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'nothing to install'**
+  /// **'Update failed: no version is available to install'**
   String get updateFailureUnavailable;
 
   /// No description provided for @updateFailureManualInstall.
   ///
   /// In en, this message translates to:
-  /// **'install it manually'**
+  /// **'Update failed: manual installation is required'**
   String get updateFailureManualInstall;
 
   /// No description provided for @updateFailureOther.
   ///
   /// In en, this message translates to:
-  /// **'something went wrong'**
+  /// **'Update failed: something went wrong'**
   String get updateFailureOther;
 
   /// No description provided for @openDownloadPage.
@@ -15371,16 +15377,16 @@ abstract class AppLocalizations {
   /// **'Open download page'**
   String get openDownloadPage;
 
-  /// Tray note when a newer release turned up while the update ran.
+  /// Tray note once the update has moved to a newer release it found while running.
   ///
   /// In en, this message translates to:
-  /// **'Switched to newer {version}'**
+  /// **'Switched to {version}'**
   String updateSwitchedToNewer(String version);
 
   /// No description provided for @updateWithdrawnMessage.
   ///
   /// In en, this message translates to:
-  /// **'{version} is no longer offered, so Flash stays on the current version.'**
+  /// **'{version} is no longer available. Flash remains on the current version.'**
   String updateWithdrawnMessage(String version);
 
   /// No description provided for @trayUpdateAvailable.

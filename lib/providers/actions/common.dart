@@ -5,6 +5,7 @@ class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   bool _isUpdatingTraffic = false;
   CancelToken? _updateCancelToken;
+  CancelToken? _trayCancelToken;
   _MacStagedUpdate? _macStaged;
   MacUpdateManifest? _macActiveManifest;
   int _updateCheckRevision = 0;
@@ -264,17 +265,20 @@ class CommonAction extends _$CommonAction {
 
   /// macOS reads the signed manifest and compares build numbers; elsewhere
   /// the latest GitHub release and its version are compared.
-  Future<UpdateCheck> checkForAppUpdate({bool automatic = false}) async {
-    if (automatic) return _checkForAppUpdate();
+  Future<UpdateCheck> checkForAppUpdate({
+    bool automatic = false,
+    CancelToken? cancelToken,
+  }) async {
+    if (automatic) return _checkForAppUpdate(cancelToken);
     _userUpdateChecks++;
     try {
-      return await _checkForAppUpdate();
+      return await _checkForAppUpdate(cancelToken);
     } finally {
       _userUpdateChecks--;
     }
   }
 
-  Future<UpdateCheck> _checkForAppUpdate() async {
+  Future<UpdateCheck> _checkForAppUpdate([CancelToken? cancelToken]) async {
     final revision = ++_updateCheckRevision;
     final allowBeta = _allowBeta;
     final identity = system.isMacOS
@@ -295,12 +299,14 @@ class CommonAction extends _$CommonAction {
                 installedVersion: installedVersion,
                 allowBeta: allowBeta,
                 arch: macUpdateArch(Abi.current()),
+                cancelToken: cancelToken,
               )
         : await request.checkForUpdate(
             version: globalState.packageInfo.version,
             assetSuffix: releaseAssetSuffix,
           );
     if (revision != _updateCheckRevision ||
+        cancelToken?.isCancelled == true ||
         (system.isMacOS && allowBeta != _allowBeta)) {
       return const UpdateCheckSuperseded();
     }
@@ -333,31 +339,49 @@ class CommonAction extends _$CommonAction {
 
   /// The tray installs the build its row names straight away. A check runs
   /// beside the download; should it find a newer build before this one is
-  /// prepared, the update moves to that build and says so.
+  /// prepared, the update moves to that build once and says so.
   Future<void> updateFromTray(UpdateAvailable expected) async {
     final busy = ref.read(updateInstallBusyProvider.notifier);
     if (busy.value ||
         _isInstallingUpdate ||
-        ref.read(updateDownloadStateProvider) is UpdateDownloading ||
-        !identical(ref.read(availableUpdateStateProvider), expected)) {
+        ref.read(updateDownloadStateProvider) is UpdateDownloading) {
+      unawaited(updateLog.write('tray.ignored', fields: {'busy': true}));
       return;
+    }
+    final current = ref.read(availableUpdateStateProvider);
+    if (current == null) {
+      unawaited(updateLog.write('tray.stale', fields: {'available': 'none'}));
+      return;
+    }
+    if (!identical(current, expected)) {
+      unawaited(
+        updateLog.write(
+          'tray.stale',
+          fields: {
+            'clicked': expected.manifest?.fullVersion,
+            'now': current.manifest?.fullVersion,
+          },
+        ),
+      );
     }
     _trayUpdateReserved = true;
     busy.value = true;
+    final flowToken = CancelToken();
+    _trayCancelToken = flowToken;
     final span = UpdateLogSpan('tray', fields: {'from': _currentVersionLabel});
     try {
       await discardUpdate();
-      final freshness = _freshnessCheck();
-      var manifest = expected.manifest;
+      final freshness = _freshnessCheck(flowToken);
+      var manifest = current.manifest;
       String? notice;
-      for (var round = 0; round < 3; round++) {
+      for (var switched = false; !flowToken.isCancelled; switched = true) {
         final arch = macUpdateArch(Abi.current()) ?? '';
         final asset = manifest?.assetFor(arch);
         if (manifest == null || asset == null || !_manifestAllowed(manifest)) {
           _reportUpdateFailure(
             currentAppLocalizations.updateNoReleaseFound,
             reason: UpdateFailureReason.unavailable,
-            version: expected.versionLabel,
+            version: manifest?.fullVersion ?? current.versionLabel,
           );
           break;
         }
@@ -369,6 +393,15 @@ class CommonAction extends _$CommonAction {
           notice: notice,
         );
         if (newer == null) break;
+        // The capped check answers once, so a second switch has no source.
+        if (switched) {
+          _reportUpdateFailure(
+            currentAppLocalizations.updateFailureOther,
+            reason: UpdateFailureReason.other,
+            version: newer.fullVersion,
+          );
+          break;
+        }
         unawaited(
           updateLog.write(
             'tray.switch',
@@ -382,15 +415,17 @@ class CommonAction extends _$CommonAction {
       }
       span.end({'flow': ref.read(updateFlowStateProvider)?.runtimeType});
     } finally {
+      flowToken.cancel();
+      if (identical(_trayCancelToken, flowToken)) _trayCancelToken = null;
       _trayUpdateReserved = false;
       busy.value = _isInstallingUpdate;
     }
   }
 
   /// Settles within [_freshnessCap]; null when the check did not answer.
-  Future<UpdateCheck?> _freshnessCheck() {
+  Future<UpdateCheck?> _freshnessCheck(CancelToken token) {
     final span = UpdateLogSpan('freshness');
-    return checkForAppUpdate()
+    return checkForAppUpdate(cancelToken: token)
         .timeout(_freshnessCap)
         .then<UpdateCheck?>(
           (result) {
@@ -402,6 +437,7 @@ class CommonAction extends _$CommonAction {
             return result;
           },
           onError: (Object error) {
+            token.cancel();
             span.fail(error);
             return null;
           },
@@ -413,13 +449,22 @@ class CommonAction extends _$CommonAction {
   Future<MacUpdateManifest?> _freshVerdict(
     Future<UpdateCheck?> freshness,
     MacUpdateManifest current,
+    CancelToken cancelToken,
   ) async {
-    switch (await freshness) {
+    final result = await Future.any<UpdateCheck?>([
+      freshness,
+      cancelToken.whenCancel.then((_) => null),
+    ]);
+    if (cancelToken.cancelError case final cancelled?) throw cancelled;
+    switch (result) {
       case UpdateAvailable(:final manifest?, :final discoveryIncomplete):
         if (listEquals(manifest.envelope, current.envelope)) return null;
+        if (manifest.build == current.build) {
+          throw const MacReleaseConflictException();
+        }
         if (manifest.build < current.build) {
           if (discoveryIncomplete) return null;
-          throw const _UpdateWithdrawn();
+          return _confirmWithdrawn(current, cancelToken);
         }
         if (!_manifestAllowed(manifest) ||
             manifest.assetFor(macUpdateArch(Abi.current()) ?? '') == null) {
@@ -427,7 +472,7 @@ class CommonAction extends _$CommonAction {
         }
         return manifest;
       case UpdateUpToDate() || UpdateNoRelease():
-        throw const _UpdateWithdrawn();
+        return _confirmWithdrawn(current, cancelToken);
       case UpdateCheckFailed(error: final MacReleaseConflictException error):
         throw error;
       case _:
@@ -435,24 +480,47 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  /// A beta found in the paged release list is fetched by its tag before it
+  /// counts as gone; the stable endpoint names its release outright.
+  Future<MacUpdateManifest?> _confirmWithdrawn(
+    MacUpdateManifest current,
+    CancelToken cancelToken,
+  ) async {
+    if (current.channel == ReleaseChannel.beta &&
+        await ref
+            .read(appUpdateRequestProvider)
+            .macReleaseStillPublished(current, cancelToken: cancelToken)) {
+      return null;
+    }
+    throw const _UpdateWithdrawn();
+  }
+
   /// The tray's 取消更新: stops whichever step runs until the install is
-  /// committed.
+  /// committed. A step that cannot stop at once (prepare, the Core's stop)
+  /// shows 正在取消… until it returns.
   Future<void> cancelUpdate() async {
     if (ref.read(updateInstallCommittedProvider)) return;
+    final flow = _flow.value;
     unawaited(
       updateLog.write(
         'cancel',
         fields: {
-          'step': switch (_flow.value) {
+          'step': switch (flow) {
             UpdateFlowRunning(:final step) => step.name,
             _ => null,
           },
         },
       ),
     );
-    _updateCancelToken?.cancel();
+    final token = _updateCancelToken;
+    if (flow is UpdateFlowRunning) {
+      _flow.value = token != null && !token.isCancelled
+          ? flow.copyWith(step: UpdateStep.cancelling)
+          : null;
+    }
+    _trayCancelToken?.cancel();
+    token?.cancel();
     await discardUpdate();
-    if (_flow.value is UpdateFlowRunning) _flow.value = null;
   }
 
   /// The tray's 重试 after a failure: the build the tray holds, or a fresh
@@ -528,9 +596,12 @@ class CommonAction extends _$CommonAction {
         const ScriptNotifier()
             .post(
               ScriptNotification(
-                script: 'update',
-                title: currentAppLocalizations.updateFailed,
-                body: message,
+                script: appName,
+                thread: 'flash.update',
+                title: appName,
+                body: reason == UpdateFailureReason.withdrawn
+                    ? message
+                    : updateFailureLabel(reason, currentAppLocalizations),
               ),
             )
             .catchError((Object error) {
@@ -542,12 +613,18 @@ class CommonAction extends _$CommonAction {
             }),
       );
     }
+    // One failure dialog at a time: the tray already names the latest.
+    if (_failureDialogOpen) return;
+    _failureDialogOpen = true;
     unawaited(
       _showUpdateFailure(message, details: details).whenComplete(() {
-        if (identical(_flow.value, failed)) _flow.value = null;
+        _failureDialogOpen = false;
+        if (_flow.value is UpdateFlowFailed) _flow.value = null;
       }),
     );
   }
+
+  bool _failureDialogOpen = false;
 
   static UpdateFailureReason _failureReason(Object error) => switch (error) {
     ReleaseNotVerifiedException() ||
@@ -760,6 +837,17 @@ class CommonAction extends _$CommonAction {
         download.value != null ||
         _updateCancelToken != null ||
         !_manifestAllowed(manifest)) {
+      unawaited(
+        updateLog.write(
+          'download.ignored',
+          fields: {
+            'updater': updater != null,
+            'download': download.value?.runtimeType,
+            'running': _updateCancelToken != null,
+            'allowed': _manifestAllowed(manifest),
+          },
+        ),
+      );
       return null;
     }
     _macActiveManifest = manifest;
@@ -770,7 +858,7 @@ class CommonAction extends _$CommonAction {
     final version = manifest.fullVersion;
     var running = UpdateFlowRunning(
       version,
-      freshness == null ? UpdateStep.downloading : UpdateStep.checking,
+      UpdateStep.downloading,
       total: asset.size,
       notice: notice,
     );
@@ -784,6 +872,8 @@ class CommonAction extends _$CommonAction {
       _flow.value = running;
     }
 
+    var freshnessSettled = false;
+    unawaited(freshness?.whenComplete(() => freshnessSettled = true));
     _flow.value = running;
     download.value = UpdateDownloading(tag, total: asset.size);
     dialogs.showBanner(currentAppLocalizations.updateDownloadStarted);
@@ -791,16 +881,22 @@ class CommonAction extends _$CommonAction {
       final directory = await appPath.updateDirPath;
       await clearUpdateDownloads();
       await Directory(directory).create(recursive: true);
-      var shown = 0;
+      int? shown;
       final meter = UpdateRateMeter();
       final path = await request.downloadMacUpdate(
         asset: asset,
         directory: directory,
         cancelToken: cancelToken,
+        onRetry: (_) {
+          shown = null;
+          meter.reset();
+          show(UpdateStep.downloading, bytesPerSecond: 0);
+        },
         onReceiveProgress: (received, total) {
           if (cancelToken.isCancelled || !_manifestAllowed(manifest)) return;
           final rate = meter.add(received);
-          if ((received - shown).abs() < total / 100 && received != total) {
+          if (shown case final last?
+              when (received - last).abs() < total / 100 && received != total) {
             return;
           }
           shown = received;
@@ -821,8 +917,8 @@ class CommonAction extends _$CommonAction {
         throw cancelToken.cancelError!;
       }
       if (freshness != null) {
-        show(UpdateStep.checking);
-        final newer = await _freshVerdict(freshness, manifest);
+        if (!freshnessSettled) show(UpdateStep.checking);
+        final newer = await _freshVerdict(freshness, manifest, cancelToken);
         if (cancelToken.isCancelled || !_manifestAllowed(manifest)) {
           cancelToken.cancel();
           throw cancelToken.cancelError!;
@@ -890,7 +986,9 @@ class CommonAction extends _$CommonAction {
       _macStaged = null;
       await clearUpdateDownloads();
       unawaited(updater.cleanup());
-      if (error is DioException && CancelToken.isCancel(error)) {
+      if (cancelToken.isCancelled ||
+          (error is DioException && CancelToken.isCancel(error))) {
+        unawaited(updateLog.write('cancelled', fields: {'version': version}));
         if (_flow.value case UpdateFlowRunning(
           version: final shown,
         ) when shown == version) {
@@ -902,21 +1000,28 @@ class CommonAction extends _$CommonAction {
         'Update download failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
+      final reason = _failureReason(error);
+      final message = switch (error) {
+        _MacUpdateFailure(:final result) => macUpdateMessage(
+          result,
+          currentAppLocalizations,
+        ),
+        _UpdateWithdrawn() => currentAppLocalizations.updateWithdrawnMessage(
+          displayVersionLabel(version),
+        ),
+        MacReleaseConflictException() =>
+          currentAppLocalizations.updateNotVerified,
+        _ => userFacingErrorMessage(error, currentAppLocalizations),
+      };
+      final raw = message == error.toString();
       _reportUpdateFailure(
-        switch (error) {
-          _MacUpdateFailure(:final result) => macUpdateMessage(
-            result,
-            currentAppLocalizations,
-          ),
-          _UpdateWithdrawn() => currentAppLocalizations.updateWithdrawnMessage(
-            displayVersionLabel(version),
-          ),
-          MacReleaseConflictException() =>
-            currentAppLocalizations.updateNotVerified,
-          _ => userFacingErrorMessage(error, currentAppLocalizations),
+        raw ? updateFailureLabel(reason, currentAppLocalizations) : message,
+        details: switch (error) {
+          _MacUpdateFailure(:final result) => result.details,
+          _ when raw => compactError(error),
+          _ => null,
         },
-        details: error is _MacUpdateFailure ? error.result.details : null,
-        reason: _failureReason(error),
+        reason: reason,
         version: version,
       );
     } finally {
@@ -1005,6 +1110,10 @@ class CommonAction extends _$CommonAction {
         logLevel: LogLevel.warning,
       );
       await _restartAfterFailedMacUpdate();
+      if (_updateCancelToken?.isCancelled == true) {
+        clear();
+        return;
+      }
       _reportUpdateFailure(
         currentAppLocalizations.macUpdateCoreStopFailed,
         details: compactError(error),
@@ -1018,8 +1127,8 @@ class CommonAction extends _$CommonAction {
         !identical(ref.read(updateDownloadStateProvider), download) ||
         _updateCancelToken?.isCancelled == true) {
       unawaited(updateLog.write('install.withdrawn'));
-      clear();
       await _restartAfterFailedMacUpdate();
+      clear();
       return;
     }
     ref.read(updateInstallCommittedProvider.notifier).value = true;
@@ -1038,6 +1147,7 @@ class CommonAction extends _$CommonAction {
       ref.read(availableUpdateStateProvider.notifier).value = null;
       await updater.relaunchAfterExit();
       unawaited(updateLog.write('relaunch'));
+      show(UpdateStep.restarting);
       await ref.read(systemActionProvider.notifier).handleExit();
       return;
     }

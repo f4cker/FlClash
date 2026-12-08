@@ -9124,7 +9124,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trayCoreProcessing => '처리 중';
 
   @override
-  String get updateStepChecking => '최신 버전 확인 중…';
+  String get updateStepChecking => '업데이트 확인 중…';
 
   @override
   String updateStepDownloading(String progress) {
@@ -9132,7 +9132,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get updateStepVerifying => '파일 확인 중…';
+  String get updateStepVerifying => '다운로드한 파일 확인 중…';
 
   @override
   String get updateStepPreparing => '설치 준비 중…';
@@ -9144,46 +9144,47 @@ class AppLocalizationsKo extends AppLocalizations {
   String get updateStepInstalling => '설치 중…';
 
   @override
-  String get updateStepRelaunching => '곧 다시 시작';
+  String get updateStepRelaunching => '곧 Flash를 다시 시작합니다';
+
+  @override
+  String get updateStepRestarting => 'Flash 다시 시작 중…';
+
+  @override
+  String get updateStepCancelling => '취소 중…';
 
   @override
   String get updateCancel => '업데이트 취소';
 
   @override
-  String updateFailedStatus(String reason) {
-    return '업데이트 실패: $reason';
-  }
+  String get updateFailureNetwork => '네트워크에 연결할 수 없어 업데이트하지 못했습니다';
 
   @override
-  String get updateFailureNetwork => '연결 실패';
+  String get updateFailureVerification => '다운로드한 파일을 확인할 수 없어 업데이트하지 못했습니다';
 
   @override
-  String get updateFailureVerification => '파일 확인 실패';
+  String get updateFailureInstall => '설치가 완료되지 않아 업데이트하지 못했습니다';
 
   @override
-  String get updateFailureInstall => '설치 미완료';
+  String get updateFailureCoreStop => '코어를 중지할 수 없어 업데이트하지 못했습니다';
 
   @override
-  String get updateFailureCoreStop => '코어를 중지할 수 없음';
+  String get updateFailureWithdrawn => '이 버전은 더 이상 제공되지 않아 업데이트하지 못했습니다';
 
   @override
-  String get updateFailureWithdrawn => '릴리스 철회됨';
+  String get updateFailureUnavailable => '설치할 수 있는 버전이 없어 업데이트하지 못했습니다';
 
   @override
-  String get updateFailureUnavailable => '설치할 버전 없음';
+  String get updateFailureManualInstall => '업데이트를 수동으로 설치해야 합니다';
 
   @override
-  String get updateFailureManualInstall => '수동 설치 필요';
-
-  @override
-  String get updateFailureOther => '오류 발생';
+  String get updateFailureOther => '오류가 발생해 업데이트하지 못했습니다';
 
   @override
   String get openDownloadPage => '다운로드 페이지 열기';
 
   @override
   String updateSwitchedToNewer(String version) {
-    return '더 새로운 $version(으)로 전환함';
+    return '$version(으)로 전환했습니다';
   }
 
   @override

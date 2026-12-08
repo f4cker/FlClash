@@ -8564,7 +8564,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trayCoreProcessing => '处理中';
 
   @override
-  String get updateStepChecking => '检查最新版本…';
+  String get updateStepChecking => '检查中…';
 
   @override
   String updateStepDownloading(String progress) {
@@ -8572,58 +8572,59 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get updateStepVerifying => '校验文件…';
+  String get updateStepVerifying => '正在校验下载文件…';
 
   @override
   String get updateStepPreparing => '准备安装…';
 
   @override
-  String get updateStepStoppingCore => '停止内核…';
+  String get updateStepStoppingCore => '正在停止内核…';
 
   @override
   String get updateStepInstalling => '正在安装…';
 
   @override
-  String get updateStepRelaunching => '即将重启';
+  String get updateStepRelaunching => '即将重启 Flash';
+
+  @override
+  String get updateStepRestarting => '正在重启 Flash…';
+
+  @override
+  String get updateStepCancelling => '正在取消…';
 
   @override
   String get updateCancel => '取消更新';
 
   @override
-  String updateFailedStatus(String reason) {
-    return '更新失败：$reason';
-  }
+  String get updateFailureNetwork => '更新失败：网络连接失败';
 
   @override
-  String get updateFailureNetwork => '网络连接失败';
+  String get updateFailureVerification => '更新失败：文件校验未通过';
 
   @override
-  String get updateFailureVerification => '文件校验未通过';
+  String get updateFailureInstall => '更新失败：安装未完成';
 
   @override
-  String get updateFailureInstall => '安装未完成';
+  String get updateFailureCoreStop => '更新失败：无法停止内核';
 
   @override
-  String get updateFailureCoreStop => '无法停止内核';
+  String get updateFailureWithdrawn => '更新失败：该版本不再提供';
 
   @override
-  String get updateFailureWithdrawn => '该版本已撤回';
+  String get updateFailureUnavailable => '更新失败：没有可安装的版本';
 
   @override
-  String get updateFailureUnavailable => '没有可安装的版本';
+  String get updateFailureManualInstall => '更新失败：需要手动安装';
 
   @override
-  String get updateFailureManualInstall => '需要手动安装';
-
-  @override
-  String get updateFailureOther => '出现错误';
+  String get updateFailureOther => '更新失败：出现错误';
 
   @override
   String get openDownloadPage => '打开下载页';
 
   @override
   String updateSwitchedToNewer(String version) {
-    return '已改为更新的 $version';
+    return '已切换到 $version';
   }
 
   @override

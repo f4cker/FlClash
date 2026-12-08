@@ -215,12 +215,14 @@ class Request {
     Iterable<String> publicKeys = macUpdatePublicKeys,
     int pageLimit = 5,
     String? systemVersion,
+    CancelToken? cancelToken,
   }) async {
     final token = CancelToken();
     final deadline = Timer(
       const Duration(seconds: 60),
       () => token.cancel('discovery deadline'),
     );
+    unawaited(cancelToken?.whenCancel.then((_) => token.cancel('cancelled')));
     try {
       if (!macUpdateKeysPinned(publicKeys)) {
         throw const MacUpdateManifestException(
@@ -315,7 +317,11 @@ class Request {
       }
     }
 
-    Future<MacUpdateManifest> fetch(Uri uri, String cacheKey) async {
+    Future<MacUpdateManifest> fetch(
+      Uri uri,
+      String cacheKey,
+      void Function(MacUpdateManifest) accept,
+    ) async {
       final watch = Stopwatch()..start();
       final cached =
           _macManifestCache[uri] ??
@@ -337,16 +343,20 @@ class Request {
             fields: {'key': cacheKey, 'status': 304},
           ),
         );
-        return openMacManifest(
+        final manifest = openMacManifest(
           cached.manifest.envelope,
           publicKeys: publicKeys,
         );
+        accept(manifest);
+        _macManifestCache[uri] = (etag: cached.etag, manifest: manifest);
+        return manifest;
       }
       final bytes = await _boundedBody(
         response.data!,
         macUpdateManifestMaxBytes,
       );
       final manifest = openMacManifest(bytes, publicKeys: publicKeys);
+      accept(manifest);
       final etag = response.headers.value('etag');
       _macManifestCache[uri] = (etag: etag, manifest: manifest);
       if (etag != null) unawaited(_writeCachedManifest(cacheKey, etag, bytes));
@@ -376,10 +386,11 @@ class Request {
     }
 
     try {
-      final stable = await fetch(Uri.parse(url), 'latest');
-      if (stable.channel == ReleaseChannel.beta) {
-        throw const FormatException('Beta at the stable endpoint');
-      }
+      final stable = await fetch(Uri.parse(url), 'latest', (manifest) {
+        if (manifest.channel == ReleaseChannel.beta) {
+          throw const FormatException('Beta at the stable endpoint');
+        }
+      });
       consider(stable);
     } catch (error) {
       failure = error;
@@ -429,14 +440,18 @@ class Request {
               final manifest = await fetch(
                 macReleaseAssetUri(tag, 'manifest.json'),
                 'tag-$tag',
+                (manifest) {
+                  if (manifest.channel != null &&
+                      (manifest.releaseTag != tag ||
+                          (manifest.channel == ReleaseChannel.beta) !=
+                              prerelease)) {
+                    throw const FormatException(
+                      'Signed release identity disagrees with locator',
+                    );
+                  }
+                },
               );
               if (manifest.channel == null) return;
-              if (manifest.releaseTag != tag ||
-                  (manifest.channel == ReleaseChannel.beta) != prerelease) {
-                throw const FormatException(
-                  'Signed release identity disagrees with locator',
-                );
-              }
               consider(manifest);
             } catch (error) {
               failure = error;
@@ -540,7 +555,14 @@ class Request {
       unawaited(
         updateLog.write(
           'manifest.cache',
-          fields: {'key': key, 'dropped': compactError(error)},
+          fields: {
+            'key': key,
+            'dropped': switch (error) {
+              FileSystemException(:final osError?) =>
+                'errno ${osError.errorCode}',
+              _ => error.runtimeType,
+            },
+          },
         ),
       );
     }
@@ -556,7 +578,7 @@ class Request {
       final file = await _cachedManifestFile(key);
       if (file == null) return;
       await file.parent.create(recursive: true);
-      final temp = File('${file.path}.tmp');
+      final temp = File('${file.path}.$pid.${_cacheWrites++}.tmp');
       await temp.writeAsString(
         jsonEncode({'etag': etag, 'envelope': base64.encode(envelope)}),
         flush: true,
@@ -565,6 +587,48 @@ class Request {
     } on FileSystemException {
       // Only a later launch is slower without it.
     }
+  }
+
+  var _cacheWrites = 0;
+
+  /// Whether [manifest]'s own release still serves it byte for byte: a
+  /// listing paged by an unstable order can miss a release that is there.
+  Future<bool> macReleaseStillPublished(
+    MacUpdateManifest manifest, {
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final bytes = await _boundedReleaseBytes(
+        macReleaseAssetUri(manifest.tag, 'manifest.json'),
+        macUpdateManifestMaxBytes,
+        cancelToken ?? CancelToken(),
+      );
+      final published = _sameBytes(bytes, manifest.envelope);
+      unawaited(
+        updateLog.write(
+          'manifest.recheck',
+          fields: {'tag': manifest.tag, 'published': published},
+        ),
+      );
+      return published;
+    } catch (error) {
+      if (error is DioException && CancelToken.isCancel(error)) rethrow;
+      unawaited(
+        updateLog.write(
+          'manifest.recheck',
+          fields: {'tag': manifest.tag, 'error': compactError(error)},
+        ),
+      );
+      return false;
+    }
+  }
+
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   /// Keeps only the manifests of [wanted]: a tag withdrawn or now older than
@@ -577,6 +641,12 @@ class Request {
       if (!await directory.exists()) return;
       await for (final entry in directory.list()) {
         final name = entry.uri.pathSegments.last;
+        if (name.endsWith('.tmp')) {
+          // A fresh one may be a write still under way.
+          final age = DateTime.now().difference((await entry.stat()).modified);
+          if (age > const Duration(minutes: 5)) await entry.delete();
+          continue;
+        }
         if (!name.startsWith('tag-') || !name.endsWith('.json')) continue;
         final tag = name.substring(4, name.length - 5);
         if (!wanted.contains(tag)) await entry.delete();
@@ -617,6 +687,7 @@ class Request {
   ///
   /// A stall of [idleTimeout] or a dropped connection is retried up to
   /// [retries] times, resuming by `Range` from the bytes already written.
+  /// Should a resumed file fail its digest, it is fetched once more whole.
   Future<String> downloadMacUpdate({
     required MacUpdateAsset asset,
     required String directory,
@@ -624,6 +695,7 @@ class Request {
     CancelToken? cancelToken,
     int retries = 3,
     Duration idleTimeout = const Duration(seconds: 30),
+    void Function(int attempt)? onRetry,
   }) async {
     final path = join(directory, asset.name);
     final partial = File('$path.part');
@@ -632,48 +704,28 @@ class Request {
       fields: {'asset': asset.name, 'size': asset.size},
     );
     try {
-      for (var attempt = 0; ; attempt++) {
-        try {
-          await _downloadAttempt(
-            asset,
-            partial,
-            idleTimeout: idleTimeout,
-            cancelToken: cancelToken,
-            onReceiveProgress: onReceiveProgress,
-          );
+      for (var whole = false; ; whole = true) {
+        final resumed = await _downloadWithRetries(
+          asset,
+          partial,
+          span: span,
+          retries: retries,
+          idleTimeout: idleTimeout,
+          cancelToken: cancelToken,
+          onReceiveProgress: onReceiveProgress,
+          onRetry: onRetry,
+        );
+        final verify = UpdateLogSpan('verify');
+        if (await partial.length() == asset.size &&
+            await fileSha256(partial.path) == asset.sha256) {
+          verify.end();
           break;
-        } catch (error) {
-          if (attempt >= retries ||
-              cancelToken?.isCancelled == true ||
-              !_retryableDownloadError(error)) {
-            rethrow;
-          }
-          final wait = downloadBackoff(attempt + 1);
-          unawaited(
-            updateLog.write(
-              'download.retry',
-              elapsed: span.elapsed,
-              fields: {
-                'attempt': attempt + 1,
-                'wait': wait.inMilliseconds,
-                'error': compactError(error),
-              },
-            ),
-          );
-          await Future.any([
-            Future<void>.delayed(wait),
-            if (cancelToken != null) cancelToken.whenCancel,
-          ]);
-          if (cancelToken?.cancelError case final cancelled?) throw cancelled;
         }
-      }
-      final verify = UpdateLogSpan('verify');
-      if (await partial.length() != asset.size ||
-          await fileSha256(partial.path) != asset.sha256) {
         verify.fail(ReleaseNotVerifiedException(asset.name));
-        throw ReleaseNotVerifiedException(asset.name);
+        if (!resumed || whole) throw ReleaseNotVerifiedException(asset.name);
+        await partial.delete();
+        onRetry?.call(0);
       }
-      verify.end();
       await partial.rename(path);
       span.end({'bytes': asset.size});
     } catch (error) {
@@ -685,7 +737,58 @@ class Request {
     return path;
   }
 
-  Future<void> _downloadAttempt(
+  /// Whether any attempt appended to bytes an earlier one had written.
+  Future<bool> _downloadWithRetries(
+    MacUpdateAsset asset,
+    File partial, {
+    required UpdateLogSpan span,
+    required int retries,
+    required Duration idleTimeout,
+    CancelToken? cancelToken,
+    ProgressCallback? onReceiveProgress,
+    void Function(int attempt)? onRetry,
+  }) async {
+    var resumed = false;
+    for (var attempt = 0; ; attempt++) {
+      try {
+        resumed |= await _downloadAttempt(
+          asset,
+          partial,
+          idleTimeout: idleTimeout,
+          cancelToken: cancelToken,
+          onReceiveProgress: onReceiveProgress,
+        );
+        return resumed;
+      } catch (error) {
+        if (attempt >= retries ||
+            cancelToken?.isCancelled == true ||
+            !_retryableDownloadError(error)) {
+          rethrow;
+        }
+        final wait = downloadBackoff(attempt + 1);
+        unawaited(
+          updateLog.write(
+            'download.retry',
+            elapsed: span.elapsed,
+            fields: {
+              'attempt': attempt + 1,
+              'wait': wait.inMilliseconds,
+              'error': compactError(error),
+            },
+          ),
+        );
+        await Future.any([
+          Future<void>.delayed(wait),
+          if (cancelToken != null) cancelToken.whenCancel,
+        ]);
+        if (cancelToken?.cancelError case final cancelled?) throw cancelled;
+        onRetry?.call(attempt + 1);
+      }
+    }
+  }
+
+  /// Whether the bytes were appended to ones already on disk.
+  Future<bool> _downloadAttempt(
     MacUpdateAsset asset,
     File partial, {
     required Duration idleTimeout,
@@ -697,7 +800,7 @@ class Request {
       await partial.delete();
       offset = 0;
     }
-    if (offset == asset.size && offset > 0) return;
+    if (offset == asset.size && offset > 0) return true;
     final response = await _getHttps<ResponseBody>(
       asset.url,
       ResponseType.stream,
@@ -705,11 +808,16 @@ class Request {
       range: offset > 0 ? offset : null,
       receiveTimeout: idleTimeout,
     );
+    if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable) {
+      await response.data?.stream.drain<void>().catchError((_) {});
+      await partial.delete();
+      throw const HttpException('Range not satisfiable');
+    }
     final resumed =
         offset > 0 &&
         response.statusCode == HttpStatus.partialContent &&
-        _rangeStart(response.headers.value(HttpHeaders.contentRangeHeader)) ==
-            offset;
+        _contentRange(response.headers.value(HttpHeaders.contentRangeHeader)) ==
+            (offset, asset.size);
     if (response.statusCode == HttpStatus.partialContent && !resumed) {
       await response.data?.stream.drain<void>().catchError((_) {});
       await partial.delete();
@@ -745,13 +853,18 @@ class Request {
     if (received != asset.size) {
       throw const HttpException('Connection closed before the full asset');
     }
+    return resumed;
   }
 
-  static int? _rangeStart(String? contentRange) {
+  /// The start and the total of a `bytes start-end/total` range.
+  static (int, int)? _contentRange(String? contentRange) {
     final match = RegExp(
-      r'^bytes (\d+)-\d+/(\d+|\*)$',
+      r'^bytes (\d+)-\d+/(\d+)$',
     ).firstMatch(contentRange?.trim() ?? '');
-    return match == null ? null : int.tryParse(match[1]!);
+    if (match == null) return null;
+    final start = int.tryParse(match[1]!);
+    final total = int.tryParse(match[2]!);
+    return start == null || total == null ? null : (start, total);
   }
 
   static bool _retryableDownloadError(Object error) => switch (error) {
@@ -762,6 +875,7 @@ class Request {
         null => false,
       },
     DioException(type: DioExceptionType.badCertificate) => false,
+    DioException(error: TlsException()) => false,
     DioException() => true,
     TimeoutException() || SocketException() || HttpException() => true,
     _ => false,
@@ -793,7 +907,9 @@ class Request {
           validateStatus: (status) =>
               status == HttpStatus.ok ||
               (etag != null && status == HttpStatus.notModified) ||
-              (range != null && status == HttpStatus.partialContent) ||
+              (range != null &&
+                  (status == HttpStatus.partialContent ||
+                      status == HttpStatus.requestedRangeNotSatisfiable)) ||
               _redirect(status),
         ),
         cancelToken: cancelToken,

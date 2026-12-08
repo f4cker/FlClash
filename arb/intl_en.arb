@@ -3913,7 +3913,7 @@
   "trayStartCore": "Start core",
   "trayStopCore": "Stop core",
   "trayCoreProcessing": "Processing",
-  "updateStepChecking": "Checking for the latest version…",
+  "updateStepChecking": "Checking for updates…",
   "updateStepDownloading": "Downloading {progress}",
   "@updateStepDownloading": {
     "description": "Tray status while the update downloads; progress reads like \"37% · 23.1/62.4 MB · 2.1 MB/s\".",
@@ -3927,36 +3927,29 @@
   "updateStepPreparing": "Preparing to install…",
   "updateStepStoppingCore": "Stopping the core…",
   "updateStepInstalling": "Installing…",
-  "updateStepRelaunching": "Restarting shortly",
+  "updateStepRelaunching": "Flash will restart shortly",
+  "updateStepRestarting": "Restarting Flash…",
+  "updateStepCancelling": "Cancelling…",
   "updateCancel": "Cancel update",
-  "updateFailedStatus": "Update failed: {reason}",
-  "@updateFailedStatus": {
-    "description": "Tray status row; reason is one of the updateFailure* phrases.",
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
-  "updateFailureNetwork": "connection failed",
-  "updateFailureVerification": "the file didn't verify",
-  "updateFailureInstall": "installation didn't finish",
-  "updateFailureCoreStop": "couldn't stop the core",
-  "updateFailureWithdrawn": "release withdrawn",
-  "updateFailureUnavailable": "nothing to install",
-  "updateFailureManualInstall": "install it manually",
-  "updateFailureOther": "something went wrong",
+  "updateFailureNetwork": "Update failed: connection failed",
+  "updateFailureVerification": "Update failed: the download could not be verified",
+  "updateFailureInstall": "Update failed: installation did not finish",
+  "updateFailureCoreStop": "Update failed: could not stop the core",
+  "updateFailureWithdrawn": "Update failed: this version is no longer available",
+  "updateFailureUnavailable": "Update failed: no version is available to install",
+  "updateFailureManualInstall": "Update failed: manual installation is required",
+  "updateFailureOther": "Update failed: something went wrong",
   "openDownloadPage": "Open download page",
-  "updateSwitchedToNewer": "Switched to newer {version}",
+  "updateSwitchedToNewer": "Switched to {version}",
   "@updateSwitchedToNewer": {
-    "description": "Tray note when a newer release turned up while the update ran.",
+    "description": "Tray note once the update has moved to a newer release it found while running.",
     "placeholders": {
       "version": {
         "type": "String"
       }
     }
   },
-  "updateWithdrawnMessage": "{version} is no longer offered, so Flash stays on the current version.",
+  "updateWithdrawnMessage": "{version} is no longer available. Flash remains on the current version.",
   "@updateWithdrawnMessage": {
     "placeholders": {
       "version": {

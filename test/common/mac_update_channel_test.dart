@@ -506,6 +506,84 @@ void main() {
         });
       },
     );
+    group('a cached entry that no longer fits is not used', () {
+      late Directory dir;
+      late List<String?> conditional;
+      setUp(() async {
+        dir = await Directory.systemTemp.createTemp('manifest-cache-');
+        conditional = [];
+      });
+      tearDown(() => dir.delete(recursive: true));
+      void store(String key, Object payload) =>
+          File('${dir.path}/$key.json').writeAsStringSync(
+            jsonEncode({
+              'etag': '"cached"',
+              'envelope': base64.encode(utf8.encode(jsonEncode(payload))),
+            }),
+          );
+      void serve(ResponseBody Function(RequestOptions) fresh) {
+        use((o) {
+          if (o.uri.host == 'api.github.com') {
+            return jsonBody([locator('v1.1.0-beta.1', beta: true)]);
+          }
+          final etag = o.headers[HttpHeaders.ifNoneMatchHeader] as String?;
+          conditional.add(etag);
+          return etag == null ? fresh(o) : ResponseBody.fromString('', 304);
+        });
+        request.manifestCacheDir = () async => dir.path;
+      }
+
+      test('one that fails authentication is fetched afresh', () async {
+        store('latest', {...stable, 'product': 'other'});
+        serve((_) => jsonBody(stable));
+        expect(await check(allowBeta: false), isA<UpdateAvailable>());
+        expect(conditional, [null]);
+      });
+
+      test('another tag stored under this one fails its locator', () async {
+        store(
+          'tag-v1.1.0-beta.1',
+          releasePayload(
+            channel: 'beta',
+            build: 2026111909,
+            version: '1.1.0-beta.2',
+          ),
+        );
+        serve((o) => jsonBody(o.uri.path.contains('/latest/') ? stable : beta));
+        final result = await check() as UpdateAvailable;
+        expect(conditional, contains('"cached"'));
+        expect(result.manifest!.channel, ReleaseChannel.stable);
+        expect(result.discoveryIncomplete, isTrue);
+      });
+
+      test('a beta kept as the stable endpoint is refused', () async {
+        store('latest', beta);
+        serve((_) => jsonBody(stable));
+        expect(conditional, isEmpty);
+        expect(await check(allowBeta: false), isA<UpdateCheckFailed>());
+        expect(conditional, ['"cached"']);
+      });
+    });
+    test('a release counts as published only while it serves the same '
+        'manifest', () async {
+      final manifest = releaseManifest(
+        channel: 'beta',
+        build: 2026111903,
+        version: '1.1.0-beta.1',
+      );
+      final answers = <ResponseBody Function()>[
+        () => ResponseBody.fromBytes(manifest.envelope, 200),
+        () => ResponseBody.fromString('{}', 200),
+        () => ResponseBody.fromString('', 404),
+      ];
+      use((o) {
+        expect(o.uri, macReleaseAssetUri(manifest.tag, 'manifest.json'));
+        return answers.removeAt(0)();
+      });
+      expect(await request.macReleaseStillPublished(manifest), isTrue);
+      expect(await request.macReleaseStillPublished(manifest), isFalse);
+      expect(await request.macReleaseStillPublished(manifest), isFalse);
+    });
     test('response bytes are capped before parsing', () async {
       use(
         (_) => ResponseBody.fromBytes(

@@ -9049,7 +9049,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trayCoreProcessing => '処理中';
 
   @override
-  String get updateStepChecking => '最新バージョンを確認中…';
+  String get updateStepChecking => 'アップデートを確認中…';
 
   @override
   String updateStepDownloading(String progress) {
@@ -9057,7 +9057,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get updateStepVerifying => 'ファイルを検証中…';
+  String get updateStepVerifying => 'ダウンロードしたファイルを検証中…';
 
   @override
   String get updateStepPreparing => 'インストールの準備中…';
@@ -9069,46 +9069,48 @@ class AppLocalizationsJa extends AppLocalizations {
   String get updateStepInstalling => 'インストール中…';
 
   @override
-  String get updateStepRelaunching => 'まもなく再起動';
+  String get updateStepRelaunching => 'まもなく Flash を再起動します';
+
+  @override
+  String get updateStepRestarting => 'Flash を再起動中…';
+
+  @override
+  String get updateStepCancelling => 'キャンセル中…';
 
   @override
   String get updateCancel => 'アップデートをキャンセル';
 
   @override
-  String updateFailedStatus(String reason) {
-    return '更新に失敗：$reason';
-  }
+  String get updateFailureNetwork => 'ネットワークに接続できないため、アップデートできませんでした';
 
   @override
-  String get updateFailureNetwork => '接続できません';
+  String get updateFailureVerification =>
+      'ダウンロードしたファイルを検証できないため、アップデートできませんでした';
 
   @override
-  String get updateFailureVerification => 'ファイルを検証できません';
+  String get updateFailureInstall => 'インストールが完了しなかったため、アップデートできませんでした';
 
   @override
-  String get updateFailureInstall => 'インストールが完了しません';
+  String get updateFailureCoreStop => 'コアを停止できないため、アップデートできませんでした';
 
   @override
-  String get updateFailureCoreStop => 'コアを停止できません';
+  String get updateFailureWithdrawn => 'このバージョンは提供されなくなったため、アップデートできませんでした';
 
   @override
-  String get updateFailureWithdrawn => 'リリースが取り下げられました';
+  String get updateFailureUnavailable => 'インストールできるバージョンがないため、アップデートできませんでした';
 
   @override
-  String get updateFailureUnavailable => 'インストールできる版がありません';
+  String get updateFailureManualInstall => 'アップデートは手動でインストールする必要があります';
 
   @override
-  String get updateFailureManualInstall => '手動でインストールしてください';
-
-  @override
-  String get updateFailureOther => 'エラーが発生しました';
+  String get updateFailureOther => 'エラーが発生したため、アップデートできませんでした';
 
   @override
   String get openDownloadPage => 'ダウンロードページを開く';
 
   @override
   String updateSwitchedToNewer(String version) {
-    return 'より新しい $version に切り替えました';
+    return '$version に切り替えました';
   }
 
   @override

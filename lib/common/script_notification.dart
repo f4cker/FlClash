@@ -10,11 +10,15 @@ class ScriptNotification {
   final String subtitle;
   final String body;
 
+  /// Groups the notification; a script's own default to `script.<name>`.
+  final String? thread;
+
   const ScriptNotification({
     required this.script,
     required this.title,
     this.subtitle = '',
     this.body = '',
+    this.thread,
   });
 
   static ScriptNotification? fromData(Object? data) {
@@ -43,6 +47,7 @@ class ScriptNotification {
     'title': title.isEmpty ? script : title,
     'subtitle': subtitle,
     'body': body,
+    'thread': ?thread,
   };
 }
 

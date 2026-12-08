@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:fl_clash/common/tray.dart';
+import 'package:dio/dio.dart';
+import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/update_flow.dart';
 import 'package:fl_clash/common/update_log.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -48,14 +49,40 @@ void main() {
       );
     });
 
-    test('only installing and relaunching cannot be cancelled', () {
+    test('nothing past the install, nor a cancel, can be cancelled', () {
+      const fixed = {
+        UpdateStep.installing,
+        UpdateStep.relaunching,
+        UpdateStep.restarting,
+        UpdateStep.cancelling,
+      };
       for (final step in UpdateStep.values) {
         expect(
           UpdateFlowRunning('v', step).cancellable,
-          step != UpdateStep.installing && step != UpdateStep.relaunching,
+          !fixed.contains(step),
           reason: step.name,
         );
       }
+    });
+
+    test('a download names no share before bytes, nor a total it lacks', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      String label(int received, int total, [int rate = 0]) => updateStepLabel(
+        UpdateFlowRunning(
+          'v',
+          UpdateStep.downloading,
+          received: received,
+          total: total,
+          bytesPerSecond: rate,
+        ),
+        l10n,
+      );
+      expect(label(0, 100 * 1024 * 1024), 'Downloading');
+      expect(label(5 * 1024 * 1024, 0), 'Downloading 5.0 MB');
+      expect(
+        label(5 * 1024 * 1024, 0, 1024 * 1024),
+        'Downloading 5.0 MB · 1.0 MB/s',
+      );
     });
 
     test('copyWith keeps the version and notice', () {
@@ -75,7 +102,9 @@ void main() {
       var now = DateTime(2026);
       final meter = UpdateRateMeter(now: () => now);
       expect(meter.add(0), 0);
-      now = now.add(const Duration(seconds: 1));
+      now = now.add(const Duration(milliseconds: 500));
+      expect(meter.add(400), 0, reason: 'no rate before a second has passed');
+      now = now.add(const Duration(milliseconds: 500));
       expect(meter.add(1000), 1000);
       now = now.add(const Duration(seconds: 1));
       expect(meter.add(3000), 1500);
@@ -108,7 +137,16 @@ void main() {
           if (step != UpdateStep.downloading)
             updateStepLabel(UpdateFlowRunning('1.0.0', step), l10n),
       ],
-      ['检查最新版本…', '校验文件…', '准备安装…', '停止内核…', '正在安装…', '即将重启'],
+      [
+        '检查中…',
+        '正在校验下载文件…',
+        '准备安装…',
+        '正在停止内核…',
+        '正在安装…',
+        '即将重启 Flash',
+        '正在重启 Flash…',
+        '正在取消…',
+      ],
     );
     for (final reason in UpdateFailureReason.values) {
       expect(updateFailureLabel(reason, l10n), isNotEmpty);
@@ -120,7 +158,7 @@ void main() {
     setUp(() => dir = Directory.systemTemp.createTempSync('update-log-'));
     tearDown(() => dir.deleteSync(recursive: true));
 
-    test('writes timed steps without query strings', () async {
+    test('writes timed steps without signed query strings', () async {
       final path = '${dir.path}/logs/update.log';
       final log = UpdateLog(
         path: () async => path,
@@ -128,21 +166,32 @@ void main() {
         mirror: false,
       );
       final signed = Uri.parse(
-        'https://release-assets.example/a/Flash.zip?sig=secret&token=t',
+        'https://release-assets.githubusercontent.com/github-production-'
+        'release-asset/1/2?X-Amz-Algorithm=AWS4-HMAC-SHA256'
+        '&X-Amz-Credential=secret&X-Amz-Signature=deadbeef&token=t',
+      );
+      final error = DioException(
+        requestOptions: RequestOptions(path: signed.toString()),
+        type: DioExceptionType.connectionError,
+        message: 'Connection failed for $signed',
       );
       await log.write(
         'download.retry',
         elapsed: const Duration(milliseconds: 1234),
-        fields: {'url': updateLogUrl(signed), 'attempt': 1, 'skip': null},
+        fields: {'attempt': 1, 'error': compactError(error), 'skip': null},
       );
       await log.flush();
       final text = File(path).readAsStringSync();
       expect(
         text,
-        '2026-12-08T01:02:03.000Z step=download.retry ms=1234 '
-        'url=release-assets.example/a/Flash.zip attempt=1\n',
+        startsWith(
+          '2026-12-08T01:02:03.000Z step=download.retry ms=1234 attempt=1 ',
+        ),
       );
-      expect(text, isNot(contains('secret')));
+      expect(text, isNot(contains('skip')));
+      for (final secret in ['?', 'X-Amz', 'token', 'secret', 'deadbeef']) {
+        expect(text, isNot(contains(secret)), reason: secret);
+      }
     });
 
     test('rotates past its size and keeps one older file', () async {

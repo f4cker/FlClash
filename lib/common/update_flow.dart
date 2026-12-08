@@ -1,3 +1,5 @@
+import 'package:fl_clash/l10n/l10n.dart';
+
 /// Where an update the user started stands, for the tray's status row.
 enum UpdateStep {
   checking,
@@ -7,6 +9,8 @@ enum UpdateStep {
   stoppingCore,
   installing,
   relaunching,
+  restarting,
+  cancelling,
 }
 
 enum UpdateFailureReason {
@@ -47,7 +51,10 @@ final class UpdateFlowRunning extends UpdateFlow {
 
   /// Whether cancelling can still keep the installed app as it is.
   bool get cancellable => switch (step) {
-    UpdateStep.installing || UpdateStep.relaunching => false,
+    UpdateStep.installing ||
+    UpdateStep.relaunching ||
+    UpdateStep.restarting ||
+    UpdateStep.cancelling => false,
     _ => true,
   };
 
@@ -84,16 +91,20 @@ final class UpdateFlowFailed extends UpdateFlow {
 }
 
 /// The download rate over the last [window], so one slow chunk does not
-/// swing the figure.
+/// swing the figure; 0 until [settle] has passed, as a first burst is no rate.
 class UpdateRateMeter {
   UpdateRateMeter({
     this.window = const Duration(seconds: 3),
+    this.settle = const Duration(seconds: 1),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   final Duration window;
+  final Duration settle;
   final DateTime Function() _now;
   final _samples = <(DateTime, int)>[];
+
+  void reset() => _samples.clear();
 
   int add(int received) {
     final now = _now();
@@ -104,7 +115,7 @@ class UpdateRateMeter {
     }
     final (start, from) = _samples.first;
     final micros = now.difference(start).inMicroseconds;
-    if (micros <= 0) return 0;
+    if (micros <= 0 || micros < settle.inMicroseconds) return 0;
     return ((received - from) * Duration.microsecondsPerSecond / micros)
         .round();
   }
@@ -144,3 +155,40 @@ String updateRate(int bytesPerSecond) {
   final unit = _unitOf(bytesPerSecond);
   return '${_inUnit(bytesPerSecond, unit)} ${_byteUnits[unit]}/s';
 }
+
+/// The update's step as the tray's status row reads it.
+String updateStepLabel(UpdateFlowRunning flow, AppLocalizations l10n) =>
+    switch (flow.step) {
+      UpdateStep.checking => l10n.updateStepChecking,
+      UpdateStep.downloading =>
+        l10n
+            .updateStepDownloading(
+              [
+                if (flow.received > 0) ...[
+                  if (flow.percent case final percent?) '$percent%',
+                  updateProgressSizes(flow.received, flow.total),
+                ],
+                if (flow.bytesPerSecond > 0) updateRate(flow.bytesPerSecond),
+              ].join(' · '),
+            )
+            .trim(),
+      UpdateStep.verifying => l10n.updateStepVerifying,
+      UpdateStep.preparing => l10n.updateStepPreparing,
+      UpdateStep.stoppingCore => l10n.updateStepStoppingCore,
+      UpdateStep.installing => l10n.updateStepInstalling,
+      UpdateStep.relaunching => l10n.updateStepRelaunching,
+      UpdateStep.restarting => l10n.updateStepRestarting,
+      UpdateStep.cancelling => l10n.updateStepCancelling,
+    };
+
+String updateFailureLabel(UpdateFailureReason reason, AppLocalizations l10n) =>
+    switch (reason) {
+      UpdateFailureReason.network => l10n.updateFailureNetwork,
+      UpdateFailureReason.verification => l10n.updateFailureVerification,
+      UpdateFailureReason.install => l10n.updateFailureInstall,
+      UpdateFailureReason.coreStop => l10n.updateFailureCoreStop,
+      UpdateFailureReason.withdrawn => l10n.updateFailureWithdrawn,
+      UpdateFailureReason.unavailable => l10n.updateFailureUnavailable,
+      UpdateFailureReason.manualInstall => l10n.updateFailureManualInstall,
+      UpdateFailureReason.other => l10n.updateFailureOther,
+    };

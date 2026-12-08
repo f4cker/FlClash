@@ -31,7 +31,9 @@ final class ScriptNotificationChannel: NSObject, UNUserNotificationCenterDelegat
             content.title = title
             content.subtitle = arguments["subtitle"] as? String ?? ""
             content.body = arguments["body"] as? String ?? ""
-            content.threadIdentifier = "script." + (arguments["script"] as? String ?? "")
+            content.threadIdentifier =
+                arguments["thread"] as? String
+                ?? "script." + (arguments["script"] as? String ?? "")
             self?.post(
                 UNNotificationRequest(
                     identifier: UUID().uuidString, content: content, trigger: nil))

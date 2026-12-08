@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/tray_menu.dart';
@@ -323,20 +322,19 @@ class AppTray implements TrayPort {
             ),
         ];
       case final UpdateFlowFailed failed:
+        final target = read(availableUpdateStateProvider)?.manifest;
         return [
           TrayMenuAction.status(
             statusKey: 'update',
-            label: appLocalizations.updateFailedStatus(
-              updateFailureLabel(failed.reason, appLocalizations),
-            ),
-            accessibilityLabel: failed.message.isEmpty ? null : failed.message,
+            label: updateFailureLabel(failed.reason, appLocalizations),
           ),
-          if (failed.reason != UpdateFailureReason.manualInstall)
+          if (failed.reason != UpdateFailureReason.manualInstall &&
+              failed.reason != UpdateFailureReason.withdrawn)
             TrayMenuAction(
               label: appLocalizations.retry,
-              detail: failed.version.isEmpty
+              detail: target == null
                   ? null
-                  : versionLabelParts(failed.version).version,
+                  : versionLabelParts(target.fullVersion).version,
               enabled: !read(updateInstallBusyProvider),
               keepsMenuOpen: true,
               onSelected: () => _observe(commonAction.retryUpdate()),
@@ -883,37 +881,3 @@ TrayDot? mitmTrayDot(MitmIndicator? indicator) => switch (indicator?.kind) {
     breathing: false,
   ),
 };
-
-/// The update's step as the tray's status row reads it.
-String updateStepLabel(UpdateFlowRunning flow, AppLocalizations l10n) =>
-    switch (flow.step) {
-      UpdateStep.checking => l10n.updateStepChecking,
-      UpdateStep.downloading =>
-        l10n
-            .updateStepDownloading(
-              [
-                if (flow.percent case final percent?) '$percent%',
-                if (flow.received > 0 || flow.total > 0)
-                  updateProgressSizes(flow.received, flow.total),
-                if (flow.bytesPerSecond > 0) updateRate(flow.bytesPerSecond),
-              ].join(' · '),
-            )
-            .trim(),
-      UpdateStep.verifying => l10n.updateStepVerifying,
-      UpdateStep.preparing => l10n.updateStepPreparing,
-      UpdateStep.stoppingCore => l10n.updateStepStoppingCore,
-      UpdateStep.installing => l10n.updateStepInstalling,
-      UpdateStep.relaunching => l10n.updateStepRelaunching,
-    };
-
-String updateFailureLabel(UpdateFailureReason reason, AppLocalizations l10n) =>
-    switch (reason) {
-      UpdateFailureReason.network => l10n.updateFailureNetwork,
-      UpdateFailureReason.verification => l10n.updateFailureVerification,
-      UpdateFailureReason.install => l10n.updateFailureInstall,
-      UpdateFailureReason.coreStop => l10n.updateFailureCoreStop,
-      UpdateFailureReason.withdrawn => l10n.updateFailureWithdrawn,
-      UpdateFailureReason.unavailable => l10n.updateFailureUnavailable,
-      UpdateFailureReason.manualInstall => l10n.updateFailureManualInstall,
-      UpdateFailureReason.other => l10n.updateFailureOther,
-    };
