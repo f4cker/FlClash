@@ -387,11 +387,22 @@ List<TailscaleDevice> filterTailscaleDevices(
   ];
 }
 
-/// The exit node as the instance runs it, else as configured.
+bool tailscaleExitIsAuto(TailscaleNode node, TailscaleStatus? status) {
+  if (status?.prefs case final prefs?) {
+    return prefs.autoExitNode.isNotEmpty;
+  }
+  return tailscaleIsAutoExit(node.settings.exitNode.value);
+}
+
+/// The exit node as the instance runs it, else as configured; never the
+/// device auto picked.
 TailscalePeer? tailscaleCurrentExitPeer(
   TailscaleNode node,
   TailscaleStatus? status,
 ) {
+  if (tailscaleExitIsAuto(node, status)) {
+    return null;
+  }
   final peers = status?.peers ?? const <TailscalePeer>[];
   if (status?.prefs case final prefs?) {
     if (prefs.exitNodeId.isNotEmpty) {
@@ -418,6 +429,9 @@ TailscalePeer? tailscaleCurrentExitPeer(
 
 /// The exit node's name when no peer matches it: the raw configured value.
 String? tailscaleExitValue(TailscaleNode node, TailscaleStatus? status) {
+  if (tailscaleExitIsAuto(node, status)) {
+    return null;
+  }
   if (status?.prefs case final prefs?) {
     final value = prefs.exitNodeIp.isNotEmpty
         ? prefs.exitNodeIp
@@ -426,6 +440,69 @@ String? tailscaleExitValue(TailscaleNode node, TailscaleStatus? status) {
   }
   final value = node.settings.exitNode.value;
   return value.isEmpty ? null : value;
+}
+
+sealed class TailscaleAutoExitView {
+  const TailscaleAutoExitView();
+}
+
+class TailscaleAutoExitUsing extends TailscaleAutoExitView {
+  const TailscaleAutoExitUsing(this.name, {this.online = true});
+
+  final String name;
+  final bool online;
+}
+
+class TailscaleAutoExitNone extends TailscaleAutoExitView {
+  const TailscaleAutoExitNone();
+}
+
+class TailscaleAutoExitUnconfirmed extends TailscaleAutoExitView {
+  const TailscaleAutoExitUnconfirmed();
+}
+
+TailscaleAutoExitView tailscaleAutoExitViewOf(TailscaleStatus? status) {
+  final auto = status?.autoExit;
+  if (status == null || auto == null) {
+    return const TailscaleAutoExitUnconfirmed();
+  }
+  if (auto.peerId.isNotEmpty) {
+    final peer = status.peers.firstWhereOrNull(
+      (peer) => peer.id == auto.peerId,
+    );
+    final name =
+        (peer == null ? null : tailscalePeerName(peer)) ??
+        (auto.hostName.isEmpty ? null : auto.hostName);
+    return name == null
+        ? const TailscaleAutoExitUnconfirmed()
+        : TailscaleAutoExitUsing(name, online: auto.online);
+  }
+  final candidates = status.peers.any(
+    (peer) => peer.exitNodeOption && peer.online,
+  );
+  return candidates
+      ? const TailscaleAutoExitUnconfirmed()
+      : const TailscaleAutoExitNone();
+}
+
+/// How long the path a test found stands in for the one the device reports.
+const tailscalePingPathFor = Duration(minutes: 5);
+
+/// A home relay region alone is no evidence of the path.
+TailscalePath? tailscalePathOf(
+  TailscalePeer peer,
+  TailscalePeerPing? ping, {
+  DateTime? now,
+}) {
+  final result = ping?.result;
+  final at = result?.at;
+  final fresh =
+      at == null ||
+      (now ?? DateTime.now()).difference(at) < tailscalePingPathFor;
+  return peer.path ??
+      (result?.outcome == TailscalePingOutcome.ok && fresh
+          ? result?.path
+          : null);
 }
 
 bool tailscaleAcceptsRoutes(TailscaleNode node, TailscaleStatus? status) =>

@@ -9358,4 +9358,115 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get filterByNode => '按节点筛选';
+
+  @override
+  String get tsExitAuto => '自动选择';
+
+  @override
+  String get tsExitAutoTip => '由 Tailscale 选择出口节点';
+
+  @override
+  String tsExitAutoUsing(Object device) {
+    return '当前使用：$device';
+  }
+
+  @override
+  String get tsExitAutoNone => '暂无可用出口';
+
+  @override
+  String get tsExitAutoUnconfirmed => '当前出口未确认';
+
+  @override
+  String get tsPathDirect => '直连';
+
+  @override
+  String get tsPathRelay => '中继';
+
+  @override
+  String tsLatency(Object ms) {
+    return '延迟 $ms';
+  }
+
+  @override
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: '延迟 $ms 毫秒',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsNoConnectionData => '暂无连接数据';
+
+  @override
+  String get tsPingTimeout => '超时';
+
+  @override
+  String get tsPingFailed => '未测得';
+
+  @override
+  String get tsPing => '测延迟';
+
+  @override
+  String get tsPinging => '测量中';
+
+  @override
+  String get tsPingAgain => '再测';
+
+  @override
+  String tsPingOf(Object device) {
+    return '测量 $device 的延迟';
+  }
+
+  @override
+  String tsHealthMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '另有 $count 项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsHealthMoreSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '展开另外 $count 项提醒',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsHealthUnknown => 'Tailscale 报告了一个问题';
+
+  @override
+  String get tsHealthNetwork => '网络不可用';
+
+  @override
+  String get tsHealthControl => '无法连接协调服务器';
+
+  @override
+  String get tsHealthRelay => '中继服务器连接异常';
+
+  @override
+  String get tsHealthTls => '与服务器的安全连接失败';
+
+  @override
+  String get tsHealthDns => 'DNS 服务器无响应';
+
+  @override
+  String get tsHealthUdp => 'UDP 数据接收出错，直连可能受影响';
+
+  @override
+  String get tsLatencyUnder1Spoken => '延迟不到 1 毫秒';
+
+  @override
+  String get tsHealthLess => '收起';
+
+  @override
+  String get tsHealthLessSpoken => '收起提醒';
 }

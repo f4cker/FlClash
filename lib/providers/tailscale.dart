@@ -9,6 +9,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'app.dart';
 import 'config.dart';
 import 'core.dart';
+import 'route_state.dart';
 import 'state.dart';
 
 part 'generated/tailscale.g.dart';
@@ -218,6 +219,81 @@ class TailscalePanelNodes extends _$TailscalePanelNodes
   }
 }
 
+/// A network change drops the tests measured on the old one.
+@Riverpod(keepAlive: true)
+class TailscalePings extends _$TailscalePings with AutoDisposeNotifierMixin {
+  String? _account;
+
+  @override
+  TailscalePingBoard build() {
+    ref.listen(
+      routeTrackerProvider.select((route) => route.hostEpoch),
+      (_, _) => clear(),
+    );
+    ref.listen(tailscalePanelNodesProvider, (_, panels) {
+      final key = state.key;
+      final status = key == null ? null : panels[key]?.status;
+      if (state.peers.isEmpty ||
+          status == null ||
+          status.node.generation != state.generation) {
+        return;
+      }
+      if (status.node.backendState != TailscaleBackendState.running ||
+          _accountOf(status) != _account) {
+        clear();
+      }
+    });
+    return const TailscalePingBoard();
+  }
+
+  static String _accountOf(TailscaleStatus? status) =>
+      '${status?.loginUser?.id}\n${status?.tailnet?.name}';
+
+  void clear() {
+    if (state.peers.isNotEmpty) {
+      value = const TailscalePingBoard();
+    }
+  }
+
+  bool begin(TailscaleNode node, String peerId) {
+    final board = state.owns(node)
+        ? state
+        : TailscalePingBoard(key: node.key, generation: node.generation);
+    if (board.busy) {
+      return false;
+    }
+    final current = board.peers[peerId];
+    if (board.peers.isEmpty) {
+      _account = _accountOf(
+        ref.read(tailscalePanelNodesProvider)[node.key]?.status,
+      );
+    }
+    value = board.copyWith(
+      peers: {
+        ...board.peers,
+        peerId: (current ?? const TailscalePeerPing()).copyWith(
+          measuring: true,
+        ),
+      },
+    );
+    return true;
+  }
+
+  /// Dropped when the board moved to another node or was cleared meanwhile.
+  void finish(TailscaleNode node, String peerId, TailscalePingResult? result) {
+    final current = state.owns(node) ? state.peers[peerId] : null;
+    if (current == null) {
+      return;
+    }
+    value = state.copyWith(
+      peers: {
+        ...state.peers,
+        peerId: TailscalePeerPing(result: result ?? current.result),
+      },
+    );
+  }
+}
+
 @riverpod
 TailscaleSetup? tailscaleSetup(Ref ref) {
   final profile = ref.watch(
@@ -247,6 +323,7 @@ TailscaleSetup? tailscaleSetup(Ref ref) {
         if (record.profileId == profile.id)
           record.setupWith(
             shared: tailscaleExitShared(managed ?? const [], profile.id),
+            autoName: _exitAutoName(ref),
           ),
     ],
     managedUnknown: managed == null,
@@ -262,6 +339,13 @@ String? _exitGroupName(Ref ref) {
     return null;
   }
   return currentAppLocalizations.tsExitGroupName;
+}
+
+String? _exitAutoName(Ref ref) {
+  if (ref.watch(loadedLocaleProvider) == null) {
+    return null;
+  }
+  return currentAppLocalizations.tsExitAuto;
 }
 
 /// Read back after every groups read; null without a panel-added account.

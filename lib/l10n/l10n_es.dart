@@ -10225,4 +10225,118 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get filterByNode => 'Filter by node';
+
+  @override
+  String get tsExitAuto => 'Automático';
+
+  @override
+  String get tsExitAutoTip => 'Tailscale elige el nodo de salida';
+
+  @override
+  String tsExitAutoUsing(Object device) {
+    return 'En uso: $device';
+  }
+
+  @override
+  String get tsExitAutoNone => 'No hay ningún nodo de salida disponible';
+
+  @override
+  String get tsExitAutoUnconfirmed => 'Nodo de salida actual sin confirmar';
+
+  @override
+  String get tsPathDirect => 'Directa';
+
+  @override
+  String get tsPathRelay => 'Por retransmisión';
+
+  @override
+  String tsLatency(Object ms) {
+    return 'Latencia: $ms';
+  }
+
+  @override
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: 'Latencia en milisegundos: $ms',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsNoConnectionData => 'Aún no hay datos de conexión';
+
+  @override
+  String get tsPingTimeout => 'Tiempo de espera agotado';
+
+  @override
+  String get tsPingFailed => 'No se ha medido';
+
+  @override
+  String get tsPing => 'Medir latencia';
+
+  @override
+  String get tsPinging => 'Midiendo';
+
+  @override
+  String get tsPingAgain => 'Medir de nuevo';
+
+  @override
+  String tsPingOf(Object device) {
+    return 'Medir la latencia de $device';
+  }
+
+  @override
+  String tsHealthMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Más: $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsHealthMoreSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mostrar más advertencias: $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsHealthUnknown => 'Tailscale ha informado de un problema';
+
+  @override
+  String get tsHealthNetwork => 'Red no disponible';
+
+  @override
+  String get tsHealthControl =>
+      'No se puede conectar con el servidor de coordinación';
+
+  @override
+  String get tsHealthRelay =>
+      'Problema de conexión con el servidor de retransmisión';
+
+  @override
+  String get tsHealthTls => 'Falló la conexión segura con el servidor';
+
+  @override
+  String get tsHealthDns => 'Los servidores DNS no responden';
+
+  @override
+  String get tsHealthUdp =>
+      'Se produjo un error al recibir paquetes UDP; las conexiones directas pueden verse afectadas';
+
+  @override
+  String get tsLatencyUnder1Spoken => 'Latencia inferior a 1 milisegundo';
+
+  @override
+  String get tsHealthLess => 'Mostrar menos';
+
+  @override
+  String get tsHealthLessSpoken => 'Ocultar advertencias';
 }

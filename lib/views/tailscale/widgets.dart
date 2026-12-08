@@ -36,8 +36,19 @@ class TailscaleBanner extends StatelessWidget {
     this.title,
     this.glyph,
     this.actionLabel,
+    this.actionSemanticLabel,
+    this.actionTrailing,
+    this.actionExpanded,
+    this.lines,
     this.onAction,
   });
+
+  /// Separate entries in place of [text], each wrapping on its own.
+  final List<String>? lines;
+  final Widget? actionTrailing;
+
+  /// Whether what the action shows is open, for an action that toggles.
+  final bool? actionExpanded;
 
   final TailscaleBannerLevel level;
   final String text;
@@ -46,6 +57,9 @@ class TailscaleBanner extends StatelessWidget {
   final String? title;
   final Glyph? glyph;
   final String? actionLabel;
+
+  /// What a screen reader says for the action instead of its label.
+  final String? actionSemanticLabel;
   final VoidCallback? onAction;
 
   @override
@@ -74,6 +88,7 @@ class TailscaleBanner extends StatelessWidget {
         };
     final actionLabel = this.actionLabel;
     final title = this.title;
+    final lines = this.lines;
     final style = AppTextStyle.footnote.of(context).copyWith(color: foreground);
     return DecoratedBox(
       decoration: ShapeDecoration(
@@ -84,10 +99,21 @@ class TailscaleBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           spacing: 10,
+          crossAxisAlignment: lines == null
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
             GlyphIcon(glyph, size: 16, color: foreground),
             Expanded(
-              child: title == null
+              child: lines != null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [
+                        for (final line in lines) Text(line, style: style),
+                      ],
+                    )
+                  : title == null
                   ? Text(text, style: style)
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,13 +130,25 @@ class TailscaleBanner extends StatelessWidget {
                     ),
             ),
             if (actionLabel != null)
-              TextButton(
-                onPressed: onAction,
-                style: ButtonStyle.from(
-                  foregroundColor: foreground,
-                  minimumSize: const Size(0, 32),
+              MergeSemantics(
+                child: Semantics(
+                  expanded: actionExpanded,
+                  child: TextButton(
+                    onPressed: onAction,
+                    style: ButtonStyle.from(
+                      foregroundColor: foreground,
+                      minimumSize: const Size(0, 32),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        Text(actionLabel, semanticsLabel: actionSemanticLabel),
+                        ?actionTrailing,
+                      ],
+                    ),
+                  ),
                 ),
-                child: Text(actionLabel),
               ),
           ],
         ),
@@ -185,7 +223,7 @@ class TailscaleTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     return Container(
-      height: 20,
+      constraints: const BoxConstraints(minHeight: 20),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: ShapeDecoration(
         color: warn
@@ -196,6 +234,7 @@ class TailscaleTag extends StatelessWidget {
       // As wide as its label, also in a Wrap that offers the full row.
       child: Center(
         widthFactor: 1,
+        heightFactor: 1,
         child: Text(
           label,
           maxLines: 1,

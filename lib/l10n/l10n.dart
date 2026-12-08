@@ -16611,6 +16611,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Filter by node'**
   String get filterByNode;
+
+  /// No description provided for @tsExitAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get tsExitAuto;
+
+  /// No description provided for @tsExitAutoTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale picks the exit node'**
+  String get tsExitAutoTip;
+
+  /// No description provided for @tsExitAutoUsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Now using: {device}'**
+  String tsExitAutoUsing(Object device);
+
+  /// No description provided for @tsExitAutoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No exit node available'**
+  String get tsExitAutoNone;
+
+  /// No description provided for @tsExitAutoUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Current exit node not confirmed'**
+  String get tsExitAutoUnconfirmed;
+
+  /// No description provided for @tsPathDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get tsPathDirect;
+
+  /// No description provided for @tsPathRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relayed'**
+  String get tsPathRelay;
+
+  /// No description provided for @tsLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency {ms}'**
+  String tsLatency(Object ms);
+
+  /// No description provided for @tsLatencySpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{ms, plural, =1{latency 1 millisecond} other{latency {ms} milliseconds}}'**
+  String tsLatencySpoken(int ms);
+
+  /// No description provided for @tsNoConnectionData.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection data yet'**
+  String get tsNoConnectionData;
+
+  /// No description provided for @tsPingTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed out'**
+  String get tsPingTimeout;
+
+  /// No description provided for @tsPingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not measured'**
+  String get tsPingFailed;
+
+  /// No description provided for @tsPing.
+  ///
+  /// In en, this message translates to:
+  /// **'Test latency'**
+  String get tsPing;
+
+  /// No description provided for @tsPinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring'**
+  String get tsPinging;
+
+  /// No description provided for @tsPingAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Test again'**
+  String get tsPingAgain;
+
+  /// No description provided for @tsPingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Test the latency of {device}'**
+  String tsPingOf(Object device);
+
+  /// No description provided for @tsHealthMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} more}}'**
+  String tsHealthMore(int count);
+
+  /// No description provided for @tsHealthMoreSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 more warning} other{Show {count} more warnings}}'**
+  String tsHealthMoreSpoken(int count);
+
+  /// No description provided for @tsHealthUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale reported a problem'**
+  String get tsHealthUnknown;
+
+  /// No description provided for @tsHealthNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network unavailable'**
+  String get tsHealthNetwork;
+
+  /// No description provided for @tsHealthControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the coordination server'**
+  String get tsHealthControl;
+
+  /// No description provided for @tsHealthRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay server connection problem'**
+  String get tsHealthRelay;
+
+  /// No description provided for @tsHealthTls.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure connection to the server failed'**
+  String get tsHealthTls;
+
+  /// No description provided for @tsHealthDns.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS servers are not responding'**
+  String get tsHealthDns;
+
+  /// No description provided for @tsHealthUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'An error occurred receiving UDP packets; direct connections may be affected'**
+  String get tsHealthUdp;
+
+  /// Read out only when a test measured under one millisecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency under 1 millisecond'**
+  String get tsLatencyUnder1Spoken;
+
+  /// No description provided for @tsHealthLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get tsHealthLess;
+
+  /// No description provided for @tsHealthLessSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide warnings'**
+  String get tsHealthLessSpoken;
 }
 
 class _AppLocalizationsDelegate

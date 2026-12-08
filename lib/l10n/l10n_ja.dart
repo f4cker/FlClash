@@ -9880,4 +9880,115 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get filterByNode => 'Filter by node';
+
+  @override
+  String get tsExitAuto => '自動選択';
+
+  @override
+  String get tsExitAutoTip => 'Tailscale が出口ノードを選択します';
+
+  @override
+  String tsExitAutoUsing(Object device) {
+    return '現在使用中：$device';
+  }
+
+  @override
+  String get tsExitAutoNone => '利用可能な出口ノードがありません';
+
+  @override
+  String get tsExitAutoUnconfirmed => '現在の出口ノードは未確認です';
+
+  @override
+  String get tsPathDirect => '直接接続';
+
+  @override
+  String get tsPathRelay => 'リレー経由';
+
+  @override
+  String tsLatency(Object ms) {
+    return '遅延 $ms';
+  }
+
+  @override
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: '遅延 $ms ミリ秒',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsNoConnectionData => '接続データはまだありません';
+
+  @override
+  String get tsPingTimeout => 'タイムアウト';
+
+  @override
+  String get tsPingFailed => '測定できませんでした';
+
+  @override
+  String get tsPing => '遅延を測定';
+
+  @override
+  String get tsPinging => '測定中';
+
+  @override
+  String get tsPingAgain => '再測定';
+
+  @override
+  String tsPingOf(Object device) {
+    return '$device の遅延を測定';
+  }
+
+  @override
+  String tsHealthMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '他 $count 件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsHealthMoreSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '他の警告 $count 件を表示',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsHealthUnknown => 'Tailscale が問題を報告しました';
+
+  @override
+  String get tsHealthNetwork => 'ネットワークを利用できません';
+
+  @override
+  String get tsHealthControl => '調整サーバーに接続できません';
+
+  @override
+  String get tsHealthRelay => 'リレーサーバーへの接続に問題があります';
+
+  @override
+  String get tsHealthTls => 'サーバーとの安全な接続に失敗しました';
+
+  @override
+  String get tsHealthDns => 'DNS サーバーが応答していません';
+
+  @override
+  String get tsHealthUdp => 'UDP パケットの受信中にエラーが発生しました。直接接続に影響する可能性があります';
+
+  @override
+  String get tsLatencyUnder1Spoken => '遅延は1ミリ秒未満';
+
+  @override
+  String get tsHealthLess => '折りたたむ';
+
+  @override
+  String get tsHealthLessSpoken => '警告を折りたたむ';
 }

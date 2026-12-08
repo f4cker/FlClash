@@ -936,6 +936,19 @@ abstract class CoreHandlerInterface {
     );
   }
 
+  /// One latency test of [peerId], only ever on the user's tap.
+  Future<TailscalePingResult> pingTailscale(
+    TailscaleNodeRef node,
+    String peerId,
+  ) {
+    return _query(
+      CoreMethod.tailscalePing,
+      _model(TailscalePingResult.fromJson),
+      arguments: {...node.toJson(), 'peer-id': peerId},
+      timeout: tailscaleCoreGuard,
+    );
+  }
+
   /// Read only: the exit group and its parents as the running config holds them.
   Future<TailscaleExitReport> getTailscaleExit(int profileId) {
     return _query(

@@ -10234,4 +10234,117 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get filterByNode => 'Filter by node';
+
+  @override
+  String get tsExitAuto => 'Automatique';
+
+  @override
+  String get tsExitAutoTip => 'Tailscale choisit le nœud de sortie';
+
+  @override
+  String tsExitAutoUsing(Object device) {
+    return 'Utilisé actuellement : $device';
+  }
+
+  @override
+  String get tsExitAutoNone => 'Aucun nœud de sortie disponible';
+
+  @override
+  String get tsExitAutoUnconfirmed => 'Nœud de sortie actuel non confirmé';
+
+  @override
+  String get tsPathDirect => 'Directe';
+
+  @override
+  String get tsPathRelay => 'Via un relais';
+
+  @override
+  String tsLatency(Object ms) {
+    return 'Latence : $ms';
+  }
+
+  @override
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: 'Latence en millisecondes : $ms',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsNoConnectionData => 'Aucune donnée de connexion pour le moment';
+
+  @override
+  String get tsPingTimeout => 'Délai dépassé';
+
+  @override
+  String get tsPingFailed => 'Non mesurée';
+
+  @override
+  String get tsPing => 'Mesurer la latence';
+
+  @override
+  String get tsPinging => 'Mesure en cours';
+
+  @override
+  String get tsPingAgain => 'Mesurer à nouveau';
+
+  @override
+  String tsPingOf(Object device) {
+    return 'Mesurer la latence de $device';
+  }
+
+  @override
+  String tsHealthMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Autres éléments : $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsHealthMoreSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Afficher les autres avertissements : $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsHealthUnknown => 'Tailscale a signalé un problème';
+
+  @override
+  String get tsHealthNetwork => 'Réseau indisponible';
+
+  @override
+  String get tsHealthControl =>
+      'Impossible de joindre le serveur de coordination';
+
+  @override
+  String get tsHealthRelay => 'Problème de connexion au serveur relais';
+
+  @override
+  String get tsHealthTls => 'Échec de la connexion sécurisée au serveur';
+
+  @override
+  String get tsHealthDns => 'Les serveurs DNS ne répondent pas';
+
+  @override
+  String get tsHealthUdp =>
+      'Une erreur s’est produite lors de la réception de paquets UDP ; les connexions directes peuvent être affectées';
+
+  @override
+  String get tsLatencyUnder1Spoken => 'Latence inférieure à 1 milliseconde';
+
+  @override
+  String get tsHealthLess => 'Réduire';
+
+  @override
+  String get tsHealthLessSpoken => 'Masquer les avertissements';
 }

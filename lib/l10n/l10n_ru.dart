@@ -10207,4 +10207,117 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get filterByNode => 'Filter by node';
+
+  @override
+  String get tsExitAuto => 'Автоматически';
+
+  @override
+  String get tsExitAutoTip => 'Tailscale выбирает выходной узел';
+
+  @override
+  String tsExitAutoUsing(Object device) {
+    return 'Сейчас используется: $device';
+  }
+
+  @override
+  String get tsExitAutoNone => 'Нет доступных выходных узлов';
+
+  @override
+  String get tsExitAutoUnconfirmed => 'Текущий выходной узел не подтверждён';
+
+  @override
+  String get tsPathDirect => 'Напрямую';
+
+  @override
+  String get tsPathRelay => 'Через ретранслятор';
+
+  @override
+  String tsLatency(Object ms) {
+    return 'Задержка: $ms';
+  }
+
+  @override
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: 'Задержка в миллисекундах: $ms',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsNoConnectionData => 'Данных о соединении пока нет';
+
+  @override
+  String get tsPingTimeout => 'Время ожидания истекло';
+
+  @override
+  String get tsPingFailed => 'Не измерено';
+
+  @override
+  String get tsPing => 'Измерить задержку';
+
+  @override
+  String get tsPinging => 'Измерение';
+
+  @override
+  String get tsPingAgain => 'Измерить снова';
+
+  @override
+  String tsPingOf(Object device) {
+    return 'Измерить задержку для $device';
+  }
+
+  @override
+  String tsHealthMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ещё: $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsHealthMoreSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Показать остальные предупреждения: $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsHealthUnknown => 'Tailscale сообщил о проблеме';
+
+  @override
+  String get tsHealthNetwork => 'Сеть недоступна';
+
+  @override
+  String get tsHealthControl => 'Не удаётся подключиться к серверу координации';
+
+  @override
+  String get tsHealthRelay => 'Проблема с подключением к серверу ретрансляции';
+
+  @override
+  String get tsHealthTls =>
+      'Не удалось установить защищённое соединение с сервером';
+
+  @override
+  String get tsHealthDns => 'DNS-серверы не отвечают';
+
+  @override
+  String get tsHealthUdp =>
+      'Произошла ошибка при получении UDP-пакетов; прямые соединения могут работать некорректно';
+
+  @override
+  String get tsLatencyUnder1Spoken => 'Задержка менее 1 миллисекунды';
+
+  @override
+  String get tsHealthLess => 'Свернуть';
+
+  @override
+  String get tsHealthLessSpoken => 'Свернуть предупреждения';
 }

@@ -9956,4 +9956,115 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get filterByNode => 'Filter by node';
+
+  @override
+  String get tsExitAuto => '자동 선택';
+
+  @override
+  String get tsExitAutoTip => 'Tailscale이 출구 노드를 선택합니다';
+
+  @override
+  String tsExitAutoUsing(Object device) {
+    return '현재 사용 중: $device';
+  }
+
+  @override
+  String get tsExitAutoNone => '사용 가능한 출구 노드가 없습니다';
+
+  @override
+  String get tsExitAutoUnconfirmed => '현재 출구 노드가 확인되지 않았습니다';
+
+  @override
+  String get tsPathDirect => '직접 연결';
+
+  @override
+  String get tsPathRelay => '릴레이 경유';
+
+  @override
+  String tsLatency(Object ms) {
+    return '지연 시간 $ms';
+  }
+
+  @override
+  String tsLatencySpoken(int ms) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ms,
+      locale: localeName,
+      other: '지연 시간 $ms밀리초',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsNoConnectionData => '아직 연결 데이터가 없습니다';
+
+  @override
+  String get tsPingTimeout => '시간 초과';
+
+  @override
+  String get tsPingFailed => '측정되지 않음';
+
+  @override
+  String get tsPing => '지연 시간 측정';
+
+  @override
+  String get tsPinging => '측정 중';
+
+  @override
+  String get tsPingAgain => '다시 측정';
+
+  @override
+  String tsPingOf(Object device) {
+    return '$device의 지연 시간 측정';
+  }
+
+  @override
+  String tsHealthMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '추가 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tsHealthMoreSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '추가 경고 $count개 표시',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tsHealthUnknown => 'Tailscale이 문제를 보고했습니다';
+
+  @override
+  String get tsHealthNetwork => '네트워크를 사용할 수 없습니다';
+
+  @override
+  String get tsHealthControl => '조정 서버에 연결할 수 없습니다';
+
+  @override
+  String get tsHealthRelay => '릴레이 서버 연결에 문제가 있습니다';
+
+  @override
+  String get tsHealthTls => '서버와의 보안 연결에 실패했습니다';
+
+  @override
+  String get tsHealthDns => 'DNS 서버가 응답하지 않습니다';
+
+  @override
+  String get tsHealthUdp => 'UDP 패킷을 수신하는 중 오류가 발생했습니다. 직접 연결에 영향을 줄 수 있습니다';
+
+  @override
+  String get tsLatencyUnder1Spoken => '지연 시간 1밀리초 미만';
+
+  @override
+  String get tsHealthLess => '접기';
+
+  @override
+  String get tsHealthLessSpoken => '경고 접기';
 }

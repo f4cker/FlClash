@@ -11,6 +11,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/app_glyphs.dart';
 import 'package:fl_clash/views/tailscale/tailscale.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
+import 'package:fl_clash/views/tailscale/device_list.dart';
 import 'package:fl_clash/views/tailscale/device_card.dart';
 import 'package:fl_clash/views/tailscale/rules_view.dart';
 import 'package:fl_clash/views/tailscale/settings_cards.dart';
@@ -1770,6 +1771,37 @@ void main() {
     });
   });
 
+  group('polling', () {
+    testWidgets('a connected page reads quietly, and only while shown', (
+      tester,
+    ) async {
+      serve([tsConnectedNode], tsConnectedStatus());
+      await pumpPanel(tester);
+      clearInteractions(core);
+      final key = tsConnectedNode.key;
+      final reading = <bool>[];
+      container.listen(
+        tailscalePanelNodesProvider.select((panels) => panels[key]?.reading),
+        (_, next) => reading.add(next ?? false),
+      );
+
+      await tester.pump(tailscalePollInterval);
+      await tester.pump(const Duration(milliseconds: 100));
+      verify(() => core.getTailscaleStatus(any())).called(1);
+      expect(reading, isNot(contains(true)), reason: 'no reading flash');
+
+      container.read(appVisibleProvider.notifier).value = false;
+      await tester.pump(tailscalePollInterval * 3);
+      verifyNever(() => core.getTailscaleStatus(any()));
+
+      container.read(appVisibleProvider.notifier).value = true;
+      await tester.pump(tailscalePollInterval);
+      await tester.pump(const Duration(milliseconds: 100));
+      verify(() => core.getTailscaleStatus(any())).called(1);
+      await teardownView(tester);
+    });
+  });
+
   group('login and logout', () {
     testWidgets('a login URL opens once and the card waits for the browser', (
       tester,
@@ -1932,6 +1964,40 @@ void main() {
       ).called(1);
       expect(find.text('出口节点的更改结果待确认，请重新读取当前设置。'), findsOneWidget);
       expect(find.text('重新读取设置'), findsOneWidget);
+      await teardownView(tester);
+    });
+
+    testWidgets('auto goes through the same confirmation and write', (
+      tester,
+    ) async {
+      serve([tsConnectedNode], tsConnectedStatus());
+      when(
+        () => core.setTailscalePrefs(
+          any(),
+          exitNode: any(named: 'exitNode'),
+          acceptRoutes: any(named: 'acceptRoutes'),
+        ),
+      ).thenAnswer(
+        (_) async => const TailscalePrefsResult(
+          generation: 3,
+          outcome: TailscalePrefsOutcome.unknown,
+        ),
+      );
+      await pumpPanel(tester);
+      await tester.tap(find.text('不使用出口节点').first);
+      await settle(tester);
+      await tester.tap(find.text('自动选择'));
+      await settle(tester);
+
+      expect(find.text('更改出口节点？'), findsOneWidget);
+      expect(find.textContaining('auto:any'), findsNothing);
+      await tester.tap(find.text('更改出口节点'));
+      await settle(tester);
+
+      verify(
+        () => core.setTailscalePrefs(any(), exitNode: 'auto:any'),
+      ).called(1);
+      expect(find.text('出口节点的更改结果待确认，请重新读取当前设置。'), findsOneWidget);
       await teardownView(tester);
     });
 
@@ -2523,7 +2589,7 @@ void main() {
       final table = tester.getRect(
         find
             .ancestor(
-              of: find.text('Tailscale 地址'),
+              of: find.text('studio-mac'),
               matching: find.byType(TailscaleCard),
             )
             .first,
@@ -2562,8 +2628,8 @@ void main() {
       final menu = tester.getRect(find.byType(PopupMenuCard));
       final content = tester.getRect(
         find
-            .ancestor(
-              of: find.text('Tailscale 地址'),
+            .descendant(
+              of: find.byType(TailscaleDeviceSection),
               matching: find.byType(TailscaleCard),
             )
             .first,

@@ -1144,7 +1144,8 @@ $TailscaleAcceptRoutesSettingCopyWith<$Res> get acceptRoutes {
 /// @nodoc
 mixin _$TailscaleNode {
 
-@JsonKey(name: 'profile-id') int get profileId; String get name;@JsonKey(name: 'managed-id') String get managedId; bool get attached; TailscaleAccount? get account; int get generation;@JsonKey(name: 'control-url') String get controlUrl; String get hostname;@JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) TailscaleStateDirMode get stateDirMode; bool get started;@JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) TailscaleBackendState get backendState;@JsonKey(name: 'logged-out') bool get loggedOut;@JsonKey(name: 'has-identity') bool get hasIdentity;@JsonKey(name: 'auth-key') bool get authKey; bool get ephemeral; bool get overridable;@JsonKey(name: 'start-error') TailscaleError? get startError; TailscaleSettings get settings; List<String> get warnings; TailscaleLegacyIdentity? get legacy;
+@JsonKey(name: 'profile-id') int get profileId; String get name;@JsonKey(name: 'managed-id') String get managedId; bool get attached; TailscaleAccount? get account; int get generation;@JsonKey(name: 'control-url') String get controlUrl; String get hostname;@JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) TailscaleStateDirMode get stateDirMode; bool get started;@JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) TailscaleBackendState get backendState;@JsonKey(name: 'logged-out') bool get loggedOut;@JsonKey(name: 'has-identity') bool get hasIdentity;@JsonKey(name: 'auth-key') bool get authKey; bool get ephemeral; bool get overridable;@JsonKey(name: 'start-error') TailscaleError? get startError; TailscaleSettings get settings; List<String> get warnings; TailscaleLegacyIdentity? get legacy;/// Without it an empty [healthWarnings] says nothing about health.
+@JsonKey(name: 'health-known') bool get healthKnown;@JsonKey(name: 'health-warnings') List<TailscaleHealthWarning> get healthWarnings;
 /// Create a copy of TailscaleNode
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1158,20 +1159,20 @@ $TailscaleNodeCopyWith<TailscaleNode> get copyWith => _$TailscaleNodeCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as TailscaleNode;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleNode&&(identical(other.profileId, _this.profileId) || other.profileId == _this.profileId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.managedId, _this.managedId) || other.managedId == _this.managedId)&&(identical(other.attached, _this.attached) || other.attached == _this.attached)&&(identical(other.account, _this.account) || other.account == _this.account)&&(identical(other.generation, _this.generation) || other.generation == _this.generation)&&(identical(other.controlUrl, _this.controlUrl) || other.controlUrl == _this.controlUrl)&&(identical(other.hostname, _this.hostname) || other.hostname == _this.hostname)&&(identical(other.stateDirMode, _this.stateDirMode) || other.stateDirMode == _this.stateDirMode)&&(identical(other.started, _this.started) || other.started == _this.started)&&(identical(other.backendState, _this.backendState) || other.backendState == _this.backendState)&&(identical(other.loggedOut, _this.loggedOut) || other.loggedOut == _this.loggedOut)&&(identical(other.hasIdentity, _this.hasIdentity) || other.hasIdentity == _this.hasIdentity)&&(identical(other.authKey, _this.authKey) || other.authKey == _this.authKey)&&(identical(other.ephemeral, _this.ephemeral) || other.ephemeral == _this.ephemeral)&&(identical(other.overridable, _this.overridable) || other.overridable == _this.overridable)&&(identical(other.startError, _this.startError) || other.startError == _this.startError)&&(identical(other.settings, _this.settings) || other.settings == _this.settings)&&const DeepCollectionEquality().equals(other.warnings, _this.warnings)&&(identical(other.legacy, _this.legacy) || other.legacy == _this.legacy));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleNode&&(identical(other.profileId, _this.profileId) || other.profileId == _this.profileId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.managedId, _this.managedId) || other.managedId == _this.managedId)&&(identical(other.attached, _this.attached) || other.attached == _this.attached)&&(identical(other.account, _this.account) || other.account == _this.account)&&(identical(other.generation, _this.generation) || other.generation == _this.generation)&&(identical(other.controlUrl, _this.controlUrl) || other.controlUrl == _this.controlUrl)&&(identical(other.hostname, _this.hostname) || other.hostname == _this.hostname)&&(identical(other.stateDirMode, _this.stateDirMode) || other.stateDirMode == _this.stateDirMode)&&(identical(other.started, _this.started) || other.started == _this.started)&&(identical(other.backendState, _this.backendState) || other.backendState == _this.backendState)&&(identical(other.loggedOut, _this.loggedOut) || other.loggedOut == _this.loggedOut)&&(identical(other.hasIdentity, _this.hasIdentity) || other.hasIdentity == _this.hasIdentity)&&(identical(other.authKey, _this.authKey) || other.authKey == _this.authKey)&&(identical(other.ephemeral, _this.ephemeral) || other.ephemeral == _this.ephemeral)&&(identical(other.overridable, _this.overridable) || other.overridable == _this.overridable)&&(identical(other.startError, _this.startError) || other.startError == _this.startError)&&(identical(other.settings, _this.settings) || other.settings == _this.settings)&&const DeepCollectionEquality().equals(other.warnings, _this.warnings)&&(identical(other.legacy, _this.legacy) || other.legacy == _this.legacy)&&(identical(other.healthKnown, _this.healthKnown) || other.healthKnown == _this.healthKnown)&&const DeepCollectionEquality().equals(other.healthWarnings, _this.healthWarnings));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TailscaleNode;
-  return Object.hashAll([runtimeType,_this.profileId,_this.name,_this.managedId,_this.attached,_this.account,_this.generation,_this.controlUrl,_this.hostname,_this.stateDirMode,_this.started,_this.backendState,_this.loggedOut,_this.hasIdentity,_this.authKey,_this.ephemeral,_this.overridable,_this.startError,_this.settings,const DeepCollectionEquality().hash(_this.warnings),_this.legacy]);
+  return Object.hashAll([runtimeType,_this.profileId,_this.name,_this.managedId,_this.attached,_this.account,_this.generation,_this.controlUrl,_this.hostname,_this.stateDirMode,_this.started,_this.backendState,_this.loggedOut,_this.hasIdentity,_this.authKey,_this.ephemeral,_this.overridable,_this.startError,_this.settings,const DeepCollectionEquality().hash(_this.warnings),_this.legacy,_this.healthKnown,const DeepCollectionEquality().hash(_this.healthWarnings)]);
 }
 
 @override
 String toString() {
   final _this = this as TailscaleNode;
-  return 'TailscaleNode(profileId: ${_this.profileId}, name: ${_this.name}, managedId: ${_this.managedId}, attached: ${_this.attached}, account: ${_this.account}, generation: ${_this.generation}, controlUrl: ${_this.controlUrl}, hostname: ${_this.hostname}, stateDirMode: ${_this.stateDirMode}, started: ${_this.started}, backendState: ${_this.backendState}, loggedOut: ${_this.loggedOut}, hasIdentity: ${_this.hasIdentity}, authKey: ${_this.authKey}, ephemeral: ${_this.ephemeral}, overridable: ${_this.overridable}, startError: ${_this.startError}, settings: ${_this.settings}, warnings: ${_this.warnings}, legacy: ${_this.legacy})';
+  return 'TailscaleNode(profileId: ${_this.profileId}, name: ${_this.name}, managedId: ${_this.managedId}, attached: ${_this.attached}, account: ${_this.account}, generation: ${_this.generation}, controlUrl: ${_this.controlUrl}, hostname: ${_this.hostname}, stateDirMode: ${_this.stateDirMode}, started: ${_this.started}, backendState: ${_this.backendState}, loggedOut: ${_this.loggedOut}, hasIdentity: ${_this.hasIdentity}, authKey: ${_this.authKey}, ephemeral: ${_this.ephemeral}, overridable: ${_this.overridable}, startError: ${_this.startError}, settings: ${_this.settings}, warnings: ${_this.warnings}, legacy: ${_this.legacy}, healthKnown: ${_this.healthKnown}, healthWarnings: ${_this.healthWarnings})';
 }
 
 
@@ -1182,7 +1183,7 @@ abstract mixin class $TailscaleNodeCopyWith<$Res>  {
   factory $TailscaleNodeCopyWith(TailscaleNode value, $Res Function(TailscaleNode) _then) = _$TailscaleNodeCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'profile-id') int profileId, String name,@JsonKey(name: 'managed-id') String managedId, bool attached, TailscaleAccount? account, int generation,@JsonKey(name: 'control-url') String controlUrl, String hostname,@JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) TailscaleStateDirMode stateDirMode, bool started,@JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) TailscaleBackendState backendState,@JsonKey(name: 'logged-out') bool loggedOut,@JsonKey(name: 'has-identity') bool hasIdentity,@JsonKey(name: 'auth-key') bool authKey, bool ephemeral, bool overridable,@JsonKey(name: 'start-error') TailscaleError? startError, TailscaleSettings settings, List<String> warnings, TailscaleLegacyIdentity? legacy
+@JsonKey(name: 'profile-id') int profileId, String name,@JsonKey(name: 'managed-id') String managedId, bool attached, TailscaleAccount? account, int generation,@JsonKey(name: 'control-url') String controlUrl, String hostname,@JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) TailscaleStateDirMode stateDirMode, bool started,@JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) TailscaleBackendState backendState,@JsonKey(name: 'logged-out') bool loggedOut,@JsonKey(name: 'has-identity') bool hasIdentity,@JsonKey(name: 'auth-key') bool authKey, bool ephemeral, bool overridable,@JsonKey(name: 'start-error') TailscaleError? startError, TailscaleSettings settings, List<String> warnings, TailscaleLegacyIdentity? legacy,@JsonKey(name: 'health-known') bool healthKnown,@JsonKey(name: 'health-warnings') List<TailscaleHealthWarning> healthWarnings
 });
 
 
@@ -1199,7 +1200,7 @@ class _$TailscaleNodeCopyWithImpl<$Res>
 
 /// Create a copy of TailscaleNode
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? profileId = null,Object? name = null,Object? managedId = null,Object? attached = null,Object? account = freezed,Object? generation = null,Object? controlUrl = null,Object? hostname = null,Object? stateDirMode = null,Object? started = null,Object? backendState = null,Object? loggedOut = null,Object? hasIdentity = null,Object? authKey = null,Object? ephemeral = null,Object? overridable = null,Object? startError = freezed,Object? settings = null,Object? warnings = null,Object? legacy = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? profileId = null,Object? name = null,Object? managedId = null,Object? attached = null,Object? account = freezed,Object? generation = null,Object? controlUrl = null,Object? hostname = null,Object? stateDirMode = null,Object? started = null,Object? backendState = null,Object? loggedOut = null,Object? hasIdentity = null,Object? authKey = null,Object? ephemeral = null,Object? overridable = null,Object? startError = freezed,Object? settings = null,Object? warnings = null,Object? legacy = freezed,Object? healthKnown = null,Object? healthWarnings = null,}) {
   return _then(TailscaleNode(
 profileId: null == profileId ? _self.profileId : profileId // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -1221,7 +1222,9 @@ as bool,startError: freezed == startError ? _self.startError : startError // ign
 as TailscaleError?,settings: null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
 as TailscaleSettings,warnings: null == warnings ? _self.warnings : warnings // ignore: cast_nullable_to_non_nullable
 as List<String>,legacy: freezed == legacy ? _self.legacy : legacy // ignore: cast_nullable_to_non_nullable
-as TailscaleLegacyIdentity?,
+as TailscaleLegacyIdentity?,healthKnown: null == healthKnown ? _self.healthKnown : healthKnown // ignore: cast_nullable_to_non_nullable
+as bool,healthWarnings: null == healthWarnings ? _self.healthWarnings : healthWarnings // ignore: cast_nullable_to_non_nullable
+as List<TailscaleHealthWarning>,
   ));
 }
 /// Create a copy of TailscaleNode
@@ -1351,10 +1354,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'profile-id')  int profileId,  String name, @JsonKey(name: 'managed-id')  String managedId,  bool attached,  TailscaleAccount? account,  int generation, @JsonKey(name: 'control-url')  String controlUrl,  String hostname, @JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared)  TailscaleStateDirMode stateDirMode,  bool started, @JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown)  TailscaleBackendState backendState, @JsonKey(name: 'logged-out')  bool loggedOut, @JsonKey(name: 'has-identity')  bool hasIdentity, @JsonKey(name: 'auth-key')  bool authKey,  bool ephemeral,  bool overridable, @JsonKey(name: 'start-error')  TailscaleError? startError,  TailscaleSettings settings,  List<String> warnings,  TailscaleLegacyIdentity? legacy)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'profile-id')  int profileId,  String name, @JsonKey(name: 'managed-id')  String managedId,  bool attached,  TailscaleAccount? account,  int generation, @JsonKey(name: 'control-url')  String controlUrl,  String hostname, @JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared)  TailscaleStateDirMode stateDirMode,  bool started, @JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown)  TailscaleBackendState backendState, @JsonKey(name: 'logged-out')  bool loggedOut, @JsonKey(name: 'has-identity')  bool hasIdentity, @JsonKey(name: 'auth-key')  bool authKey,  bool ephemeral,  bool overridable, @JsonKey(name: 'start-error')  TailscaleError? startError,  TailscaleSettings settings,  List<String> warnings,  TailscaleLegacyIdentity? legacy, @JsonKey(name: 'health-known')  bool healthKnown, @JsonKey(name: 'health-warnings')  List<TailscaleHealthWarning> healthWarnings)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TailscaleNode() when $default != null:
-return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.account,_that.generation,_that.controlUrl,_that.hostname,_that.stateDirMode,_that.started,_that.backendState,_that.loggedOut,_that.hasIdentity,_that.authKey,_that.ephemeral,_that.overridable,_that.startError,_that.settings,_that.warnings,_that.legacy);case _:
+return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.account,_that.generation,_that.controlUrl,_that.hostname,_that.stateDirMode,_that.started,_that.backendState,_that.loggedOut,_that.hasIdentity,_that.authKey,_that.ephemeral,_that.overridable,_that.startError,_that.settings,_that.warnings,_that.legacy,_that.healthKnown,_that.healthWarnings);case _:
   return orElse();
 
 }
@@ -1372,10 +1375,10 @@ return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'profile-id')  int profileId,  String name, @JsonKey(name: 'managed-id')  String managedId,  bool attached,  TailscaleAccount? account,  int generation, @JsonKey(name: 'control-url')  String controlUrl,  String hostname, @JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared)  TailscaleStateDirMode stateDirMode,  bool started, @JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown)  TailscaleBackendState backendState, @JsonKey(name: 'logged-out')  bool loggedOut, @JsonKey(name: 'has-identity')  bool hasIdentity, @JsonKey(name: 'auth-key')  bool authKey,  bool ephemeral,  bool overridable, @JsonKey(name: 'start-error')  TailscaleError? startError,  TailscaleSettings settings,  List<String> warnings,  TailscaleLegacyIdentity? legacy)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'profile-id')  int profileId,  String name, @JsonKey(name: 'managed-id')  String managedId,  bool attached,  TailscaleAccount? account,  int generation, @JsonKey(name: 'control-url')  String controlUrl,  String hostname, @JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared)  TailscaleStateDirMode stateDirMode,  bool started, @JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown)  TailscaleBackendState backendState, @JsonKey(name: 'logged-out')  bool loggedOut, @JsonKey(name: 'has-identity')  bool hasIdentity, @JsonKey(name: 'auth-key')  bool authKey,  bool ephemeral,  bool overridable, @JsonKey(name: 'start-error')  TailscaleError? startError,  TailscaleSettings settings,  List<String> warnings,  TailscaleLegacyIdentity? legacy, @JsonKey(name: 'health-known')  bool healthKnown, @JsonKey(name: 'health-warnings')  List<TailscaleHealthWarning> healthWarnings)  $default,) {final _that = this;
 switch (_that) {
 case _TailscaleNode():
-return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.account,_that.generation,_that.controlUrl,_that.hostname,_that.stateDirMode,_that.started,_that.backendState,_that.loggedOut,_that.hasIdentity,_that.authKey,_that.ephemeral,_that.overridable,_that.startError,_that.settings,_that.warnings,_that.legacy);case _:
+return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.account,_that.generation,_that.controlUrl,_that.hostname,_that.stateDirMode,_that.started,_that.backendState,_that.loggedOut,_that.hasIdentity,_that.authKey,_that.ephemeral,_that.overridable,_that.startError,_that.settings,_that.warnings,_that.legacy,_that.healthKnown,_that.healthWarnings);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1392,10 +1395,10 @@ return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'profile-id')  int profileId,  String name, @JsonKey(name: 'managed-id')  String managedId,  bool attached,  TailscaleAccount? account,  int generation, @JsonKey(name: 'control-url')  String controlUrl,  String hostname, @JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared)  TailscaleStateDirMode stateDirMode,  bool started, @JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown)  TailscaleBackendState backendState, @JsonKey(name: 'logged-out')  bool loggedOut, @JsonKey(name: 'has-identity')  bool hasIdentity, @JsonKey(name: 'auth-key')  bool authKey,  bool ephemeral,  bool overridable, @JsonKey(name: 'start-error')  TailscaleError? startError,  TailscaleSettings settings,  List<String> warnings,  TailscaleLegacyIdentity? legacy)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'profile-id')  int profileId,  String name, @JsonKey(name: 'managed-id')  String managedId,  bool attached,  TailscaleAccount? account,  int generation, @JsonKey(name: 'control-url')  String controlUrl,  String hostname, @JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared)  TailscaleStateDirMode stateDirMode,  bool started, @JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown)  TailscaleBackendState backendState, @JsonKey(name: 'logged-out')  bool loggedOut, @JsonKey(name: 'has-identity')  bool hasIdentity, @JsonKey(name: 'auth-key')  bool authKey,  bool ephemeral,  bool overridable, @JsonKey(name: 'start-error')  TailscaleError? startError,  TailscaleSettings settings,  List<String> warnings,  TailscaleLegacyIdentity? legacy, @JsonKey(name: 'health-known')  bool healthKnown, @JsonKey(name: 'health-warnings')  List<TailscaleHealthWarning> healthWarnings)?  $default,) {final _that = this;
 switch (_that) {
 case _TailscaleNode() when $default != null:
-return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.account,_that.generation,_that.controlUrl,_that.hostname,_that.stateDirMode,_that.started,_that.backendState,_that.loggedOut,_that.hasIdentity,_that.authKey,_that.ephemeral,_that.overridable,_that.startError,_that.settings,_that.warnings,_that.legacy);case _:
+return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.account,_that.generation,_that.controlUrl,_that.hostname,_that.stateDirMode,_that.started,_that.backendState,_that.loggedOut,_that.hasIdentity,_that.authKey,_that.ephemeral,_that.overridable,_that.startError,_that.settings,_that.warnings,_that.legacy,_that.healthKnown,_that.healthWarnings);case _:
   return null;
 
 }
@@ -1407,7 +1410,7 @@ return $default(_that.profileId,_that.name,_that.managedId,_that.attached,_that.
 @JsonSerializable()
 
 class _TailscaleNode extends TailscaleNode {
-  const _TailscaleNode({@JsonKey(name: 'profile-id') this.profileId = 0, required this.name, @JsonKey(name: 'managed-id') this.managedId = '', this.attached = false, this.account, required this.generation, @JsonKey(name: 'control-url') this.controlUrl = '', this.hostname = '', @JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) this.stateDirMode = TailscaleStateDirMode.shared, this.started = false, @JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) this.backendState = TailscaleBackendState.none, @JsonKey(name: 'logged-out') this.loggedOut = false, @JsonKey(name: 'has-identity') this.hasIdentity = false, @JsonKey(name: 'auth-key') this.authKey = false, this.ephemeral = false, this.overridable = false, @JsonKey(name: 'start-error') this.startError, this.settings = const TailscaleSettings(),  List<String> warnings = const [], this.legacy}): _warnings = warnings,super._();
+  const _TailscaleNode({@JsonKey(name: 'profile-id') this.profileId = 0, required this.name, @JsonKey(name: 'managed-id') this.managedId = '', this.attached = false, this.account, required this.generation, @JsonKey(name: 'control-url') this.controlUrl = '', this.hostname = '', @JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) this.stateDirMode = TailscaleStateDirMode.shared, this.started = false, @JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) this.backendState = TailscaleBackendState.none, @JsonKey(name: 'logged-out') this.loggedOut = false, @JsonKey(name: 'has-identity') this.hasIdentity = false, @JsonKey(name: 'auth-key') this.authKey = false, this.ephemeral = false, this.overridable = false, @JsonKey(name: 'start-error') this.startError, this.settings = const TailscaleSettings(),  List<String> warnings = const [], this.legacy, @JsonKey(name: 'health-known') this.healthKnown = false, @JsonKey(name: 'health-warnings')  List<TailscaleHealthWarning> healthWarnings = const []}): _warnings = warnings,_healthWarnings = healthWarnings,super._();
   factory _TailscaleNode.fromJson(Map<String, dynamic> json) => _$TailscaleNodeFromJson(json);
 
 @override@JsonKey(name: 'profile-id') final  int profileId;
@@ -1436,6 +1439,15 @@ class _TailscaleNode extends TailscaleNode {
 }
 
 @override final  TailscaleLegacyIdentity? legacy;
+/// Without it an empty [healthWarnings] says nothing about health.
+@override@JsonKey(name: 'health-known') final  bool healthKnown;
+ final  List<TailscaleHealthWarning> _healthWarnings;
+@override@JsonKey(name: 'health-warnings') List<TailscaleHealthWarning> get healthWarnings {
+  if (_healthWarnings is EqualUnmodifiableListView) return _healthWarnings;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_healthWarnings);
+}
+
 
 /// Create a copy of TailscaleNode
 /// with the given fields replaced by the non-null parameter values.
@@ -1450,18 +1462,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleNode&&(identical(other.profileId, profileId) || other.profileId == profileId)&&(identical(other.name, name) || other.name == name)&&(identical(other.managedId, managedId) || other.managedId == managedId)&&(identical(other.attached, attached) || other.attached == attached)&&(identical(other.account, account) || other.account == account)&&(identical(other.generation, generation) || other.generation == generation)&&(identical(other.controlUrl, controlUrl) || other.controlUrl == controlUrl)&&(identical(other.hostname, hostname) || other.hostname == hostname)&&(identical(other.stateDirMode, stateDirMode) || other.stateDirMode == stateDirMode)&&(identical(other.started, started) || other.started == started)&&(identical(other.backendState, backendState) || other.backendState == backendState)&&(identical(other.loggedOut, loggedOut) || other.loggedOut == loggedOut)&&(identical(other.hasIdentity, hasIdentity) || other.hasIdentity == hasIdentity)&&(identical(other.authKey, authKey) || other.authKey == authKey)&&(identical(other.ephemeral, ephemeral) || other.ephemeral == ephemeral)&&(identical(other.overridable, overridable) || other.overridable == overridable)&&(identical(other.startError, startError) || other.startError == startError)&&(identical(other.settings, settings) || other.settings == settings)&&const DeepCollectionEquality().equals(other.warnings, _warnings)&&(identical(other.legacy, legacy) || other.legacy == legacy));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleNode&&(identical(other.profileId, profileId) || other.profileId == profileId)&&(identical(other.name, name) || other.name == name)&&(identical(other.managedId, managedId) || other.managedId == managedId)&&(identical(other.attached, attached) || other.attached == attached)&&(identical(other.account, account) || other.account == account)&&(identical(other.generation, generation) || other.generation == generation)&&(identical(other.controlUrl, controlUrl) || other.controlUrl == controlUrl)&&(identical(other.hostname, hostname) || other.hostname == hostname)&&(identical(other.stateDirMode, stateDirMode) || other.stateDirMode == stateDirMode)&&(identical(other.started, started) || other.started == started)&&(identical(other.backendState, backendState) || other.backendState == backendState)&&(identical(other.loggedOut, loggedOut) || other.loggedOut == loggedOut)&&(identical(other.hasIdentity, hasIdentity) || other.hasIdentity == hasIdentity)&&(identical(other.authKey, authKey) || other.authKey == authKey)&&(identical(other.ephemeral, ephemeral) || other.ephemeral == ephemeral)&&(identical(other.overridable, overridable) || other.overridable == overridable)&&(identical(other.startError, startError) || other.startError == startError)&&(identical(other.settings, settings) || other.settings == settings)&&const DeepCollectionEquality().equals(other.warnings, _warnings)&&(identical(other.legacy, legacy) || other.legacy == legacy)&&(identical(other.healthKnown, healthKnown) || other.healthKnown == healthKnown)&&const DeepCollectionEquality().equals(other.healthWarnings, _healthWarnings));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,profileId,name,managedId,attached,account,generation,controlUrl,hostname,stateDirMode,started,backendState,loggedOut,hasIdentity,authKey,ephemeral,overridable,startError,settings,const DeepCollectionEquality().hash(_warnings),legacy]);
+    return Object.hashAll([runtimeType,profileId,name,managedId,attached,account,generation,controlUrl,hostname,stateDirMode,started,backendState,loggedOut,hasIdentity,authKey,ephemeral,overridable,startError,settings,const DeepCollectionEquality().hash(_warnings),legacy,healthKnown,const DeepCollectionEquality().hash(_healthWarnings)]);
 }
 
 @override
 String toString() {
-    return 'TailscaleNode(profileId: $profileId, name: $name, managedId: $managedId, attached: $attached, account: $account, generation: $generation, controlUrl: $controlUrl, hostname: $hostname, stateDirMode: $stateDirMode, started: $started, backendState: $backendState, loggedOut: $loggedOut, hasIdentity: $hasIdentity, authKey: $authKey, ephemeral: $ephemeral, overridable: $overridable, startError: $startError, settings: $settings, warnings: $warnings, legacy: $legacy)';
+    return 'TailscaleNode(profileId: $profileId, name: $name, managedId: $managedId, attached: $attached, account: $account, generation: $generation, controlUrl: $controlUrl, hostname: $hostname, stateDirMode: $stateDirMode, started: $started, backendState: $backendState, loggedOut: $loggedOut, hasIdentity: $hasIdentity, authKey: $authKey, ephemeral: $ephemeral, overridable: $overridable, startError: $startError, settings: $settings, warnings: $warnings, legacy: $legacy, healthKnown: $healthKnown, healthWarnings: $healthWarnings)';
 }
 
 
@@ -1472,7 +1484,7 @@ abstract mixin class _$TailscaleNodeCopyWith<$Res> implements $TailscaleNodeCopy
   factory _$TailscaleNodeCopyWith(_TailscaleNode value, $Res Function(_TailscaleNode) _then) = __$TailscaleNodeCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'profile-id') int profileId, String name,@JsonKey(name: 'managed-id') String managedId, bool attached, TailscaleAccount? account, int generation,@JsonKey(name: 'control-url') String controlUrl, String hostname,@JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) TailscaleStateDirMode stateDirMode, bool started,@JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) TailscaleBackendState backendState,@JsonKey(name: 'logged-out') bool loggedOut,@JsonKey(name: 'has-identity') bool hasIdentity,@JsonKey(name: 'auth-key') bool authKey, bool ephemeral, bool overridable,@JsonKey(name: 'start-error') TailscaleError? startError, TailscaleSettings settings, List<String> warnings, TailscaleLegacyIdentity? legacy
+@JsonKey(name: 'profile-id') int profileId, String name,@JsonKey(name: 'managed-id') String managedId, bool attached, TailscaleAccount? account, int generation,@JsonKey(name: 'control-url') String controlUrl, String hostname,@JsonKey(name: 'state-dir-mode', unknownEnumValue: TailscaleStateDirMode.shared) TailscaleStateDirMode stateDirMode, bool started,@JsonKey(name: 'backend-state', unknownEnumValue: TailscaleBackendState.unknown) TailscaleBackendState backendState,@JsonKey(name: 'logged-out') bool loggedOut,@JsonKey(name: 'has-identity') bool hasIdentity,@JsonKey(name: 'auth-key') bool authKey, bool ephemeral, bool overridable,@JsonKey(name: 'start-error') TailscaleError? startError, TailscaleSettings settings, List<String> warnings, TailscaleLegacyIdentity? legacy,@JsonKey(name: 'health-known') bool healthKnown,@JsonKey(name: 'health-warnings') List<TailscaleHealthWarning> healthWarnings
 });
 
 
@@ -1489,7 +1501,7 @@ class __$TailscaleNodeCopyWithImpl<$Res>
 
 /// Create a copy of TailscaleNode
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? profileId = null,Object? name = null,Object? managedId = null,Object? attached = null,Object? account = freezed,Object? generation = null,Object? controlUrl = null,Object? hostname = null,Object? stateDirMode = null,Object? started = null,Object? backendState = null,Object? loggedOut = null,Object? hasIdentity = null,Object? authKey = null,Object? ephemeral = null,Object? overridable = null,Object? startError = freezed,Object? settings = null,Object? warnings = null,Object? legacy = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? profileId = null,Object? name = null,Object? managedId = null,Object? attached = null,Object? account = freezed,Object? generation = null,Object? controlUrl = null,Object? hostname = null,Object? stateDirMode = null,Object? started = null,Object? backendState = null,Object? loggedOut = null,Object? hasIdentity = null,Object? authKey = null,Object? ephemeral = null,Object? overridable = null,Object? startError = freezed,Object? settings = null,Object? warnings = null,Object? legacy = freezed,Object? healthKnown = null,Object? healthWarnings = null,}) {
   return _then(_TailscaleNode(
 profileId: null == profileId ? _self.profileId : profileId // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -1511,7 +1523,9 @@ as bool,startError: freezed == startError ? _self.startError : startError // ign
 as TailscaleError?,settings: null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
 as TailscaleSettings,warnings: null == warnings ? _self._warnings : warnings // ignore: cast_nullable_to_non_nullable
 as List<String>,legacy: freezed == legacy ? _self.legacy : legacy // ignore: cast_nullable_to_non_nullable
-as TailscaleLegacyIdentity?,
+as TailscaleLegacyIdentity?,healthKnown: null == healthKnown ? _self.healthKnown : healthKnown // ignore: cast_nullable_to_non_nullable
+as bool,healthWarnings: null == healthWarnings ? _self._healthWarnings : healthWarnings // ignore: cast_nullable_to_non_nullable
+as List<TailscaleHealthWarning>,
   ));
 }
 
@@ -3357,7 +3371,8 @@ as String,
 /// @nodoc
 mixin _$TailscalePeer {
 
- String get id;@JsonKey(name: 'host-name') String get hostName;@JsonKey(name: 'dns-name') String get dnsName; String get os;@JsonKey(name: 'user-id') String get userId;@JsonKey(name: 'alt-sharer-user-id') String? get altSharerUserId; List<String> get addresses; List<String> get tags; bool get online;@JsonKey(name: 'exit-node') bool get exitNode;@JsonKey(name: 'exit-node-option') bool get exitNodeOption;@JsonKey(name: 'sharee-node') bool get shareeNode; bool get expired;@JsonKey(name: 'key-expiry') DateTime? get keyExpiry;
+ String get id;@JsonKey(name: 'host-name') String get hostName;@JsonKey(name: 'dns-name') String get dnsName; String get os;@JsonKey(name: 'user-id') String get userId;@JsonKey(name: 'alt-sharer-user-id') String? get altSharerUserId; List<String> get addresses; List<String> get tags; bool get online;@JsonKey(name: 'exit-node') bool get exitNode;@JsonKey(name: 'exit-node-option') bool get exitNodeOption;@JsonKey(name: 'sharee-node') bool get shareeNode; bool get expired;@JsonKey(name: 'key-expiry') DateTime? get keyExpiry;@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TailscalePath? get path;@JsonKey(name: 'cur-addr') String get curAddr;/// The peer's home relay region, not proof that it is relayed.
+ String get relay;@JsonKey(name: 'peer-relay') String get peerRelay; bool get active;@JsonKey(name: 'rx-bytes') int get rxBytes;@JsonKey(name: 'tx-bytes') int get txBytes;@JsonKey(name: 'last-handshake') DateTime? get lastHandshake;@JsonKey(name: 'last-seen') DateTime? get lastSeen;
 /// Create a copy of TailscalePeer
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3371,20 +3386,20 @@ $TailscalePeerCopyWith<TailscalePeer> get copyWith => _$TailscalePeerCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as TailscalePeer;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePeer&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.hostName, _this.hostName) || other.hostName == _this.hostName)&&(identical(other.dnsName, _this.dnsName) || other.dnsName == _this.dnsName)&&(identical(other.os, _this.os) || other.os == _this.os)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.altSharerUserId, _this.altSharerUserId) || other.altSharerUserId == _this.altSharerUserId)&&const DeepCollectionEquality().equals(other.addresses, _this.addresses)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&(identical(other.online, _this.online) || other.online == _this.online)&&(identical(other.exitNode, _this.exitNode) || other.exitNode == _this.exitNode)&&(identical(other.exitNodeOption, _this.exitNodeOption) || other.exitNodeOption == _this.exitNodeOption)&&(identical(other.shareeNode, _this.shareeNode) || other.shareeNode == _this.shareeNode)&&(identical(other.expired, _this.expired) || other.expired == _this.expired)&&(identical(other.keyExpiry, _this.keyExpiry) || other.keyExpiry == _this.keyExpiry));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePeer&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.hostName, _this.hostName) || other.hostName == _this.hostName)&&(identical(other.dnsName, _this.dnsName) || other.dnsName == _this.dnsName)&&(identical(other.os, _this.os) || other.os == _this.os)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.altSharerUserId, _this.altSharerUserId) || other.altSharerUserId == _this.altSharerUserId)&&const DeepCollectionEquality().equals(other.addresses, _this.addresses)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&(identical(other.online, _this.online) || other.online == _this.online)&&(identical(other.exitNode, _this.exitNode) || other.exitNode == _this.exitNode)&&(identical(other.exitNodeOption, _this.exitNodeOption) || other.exitNodeOption == _this.exitNodeOption)&&(identical(other.shareeNode, _this.shareeNode) || other.shareeNode == _this.shareeNode)&&(identical(other.expired, _this.expired) || other.expired == _this.expired)&&(identical(other.keyExpiry, _this.keyExpiry) || other.keyExpiry == _this.keyExpiry)&&(identical(other.path, _this.path) || other.path == _this.path)&&(identical(other.curAddr, _this.curAddr) || other.curAddr == _this.curAddr)&&(identical(other.relay, _this.relay) || other.relay == _this.relay)&&(identical(other.peerRelay, _this.peerRelay) || other.peerRelay == _this.peerRelay)&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.rxBytes, _this.rxBytes) || other.rxBytes == _this.rxBytes)&&(identical(other.txBytes, _this.txBytes) || other.txBytes == _this.txBytes)&&(identical(other.lastHandshake, _this.lastHandshake) || other.lastHandshake == _this.lastHandshake)&&(identical(other.lastSeen, _this.lastSeen) || other.lastSeen == _this.lastSeen));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TailscalePeer;
-  return Object.hash(runtimeType,_this.id,_this.hostName,_this.dnsName,_this.os,_this.userId,_this.altSharerUserId,const DeepCollectionEquality().hash(_this.addresses),const DeepCollectionEquality().hash(_this.tags),_this.online,_this.exitNode,_this.exitNodeOption,_this.shareeNode,_this.expired,_this.keyExpiry);
+  return Object.hashAll([runtimeType,_this.id,_this.hostName,_this.dnsName,_this.os,_this.userId,_this.altSharerUserId,const DeepCollectionEquality().hash(_this.addresses),const DeepCollectionEquality().hash(_this.tags),_this.online,_this.exitNode,_this.exitNodeOption,_this.shareeNode,_this.expired,_this.keyExpiry,_this.path,_this.curAddr,_this.relay,_this.peerRelay,_this.active,_this.rxBytes,_this.txBytes,_this.lastHandshake,_this.lastSeen]);
 }
 
 @override
 String toString() {
   final _this = this as TailscalePeer;
-  return 'TailscalePeer(id: ${_this.id}, hostName: ${_this.hostName}, dnsName: ${_this.dnsName}, os: ${_this.os}, userId: ${_this.userId}, altSharerUserId: ${_this.altSharerUserId}, addresses: ${_this.addresses}, tags: ${_this.tags}, online: ${_this.online}, exitNode: ${_this.exitNode}, exitNodeOption: ${_this.exitNodeOption}, shareeNode: ${_this.shareeNode}, expired: ${_this.expired}, keyExpiry: ${_this.keyExpiry})';
+  return 'TailscalePeer(id: ${_this.id}, hostName: ${_this.hostName}, dnsName: ${_this.dnsName}, os: ${_this.os}, userId: ${_this.userId}, altSharerUserId: ${_this.altSharerUserId}, addresses: ${_this.addresses}, tags: ${_this.tags}, online: ${_this.online}, exitNode: ${_this.exitNode}, exitNodeOption: ${_this.exitNodeOption}, shareeNode: ${_this.shareeNode}, expired: ${_this.expired}, keyExpiry: ${_this.keyExpiry}, path: ${_this.path}, curAddr: ${_this.curAddr}, relay: ${_this.relay}, peerRelay: ${_this.peerRelay}, active: ${_this.active}, rxBytes: ${_this.rxBytes}, txBytes: ${_this.txBytes}, lastHandshake: ${_this.lastHandshake}, lastSeen: ${_this.lastSeen})';
 }
 
 
@@ -3395,7 +3410,7 @@ abstract mixin class $TailscalePeerCopyWith<$Res>  {
   factory $TailscalePeerCopyWith(TailscalePeer value, $Res Function(TailscalePeer) _then) = _$TailscalePeerCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(name: 'host-name') String hostName,@JsonKey(name: 'dns-name') String dnsName, String os,@JsonKey(name: 'user-id') String userId,@JsonKey(name: 'alt-sharer-user-id') String? altSharerUserId, List<String> addresses, List<String> tags, bool online,@JsonKey(name: 'exit-node') bool exitNode,@JsonKey(name: 'exit-node-option') bool exitNodeOption,@JsonKey(name: 'sharee-node') bool shareeNode, bool expired,@JsonKey(name: 'key-expiry') DateTime? keyExpiry
+ String id,@JsonKey(name: 'host-name') String hostName,@JsonKey(name: 'dns-name') String dnsName, String os,@JsonKey(name: 'user-id') String userId,@JsonKey(name: 'alt-sharer-user-id') String? altSharerUserId, List<String> addresses, List<String> tags, bool online,@JsonKey(name: 'exit-node') bool exitNode,@JsonKey(name: 'exit-node-option') bool exitNodeOption,@JsonKey(name: 'sharee-node') bool shareeNode, bool expired,@JsonKey(name: 'key-expiry') DateTime? keyExpiry,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TailscalePath? path,@JsonKey(name: 'cur-addr') String curAddr, String relay,@JsonKey(name: 'peer-relay') String peerRelay, bool active,@JsonKey(name: 'rx-bytes') int rxBytes,@JsonKey(name: 'tx-bytes') int txBytes,@JsonKey(name: 'last-handshake') DateTime? lastHandshake,@JsonKey(name: 'last-seen') DateTime? lastSeen
 });
 
 
@@ -3412,7 +3427,7 @@ class _$TailscalePeerCopyWithImpl<$Res>
 
 /// Create a copy of TailscalePeer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? hostName = null,Object? dnsName = null,Object? os = null,Object? userId = null,Object? altSharerUserId = freezed,Object? addresses = null,Object? tags = null,Object? online = null,Object? exitNode = null,Object? exitNodeOption = null,Object? shareeNode = null,Object? expired = null,Object? keyExpiry = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? hostName = null,Object? dnsName = null,Object? os = null,Object? userId = null,Object? altSharerUserId = freezed,Object? addresses = null,Object? tags = null,Object? online = null,Object? exitNode = null,Object? exitNodeOption = null,Object? shareeNode = null,Object? expired = null,Object? keyExpiry = freezed,Object? path = freezed,Object? curAddr = null,Object? relay = null,Object? peerRelay = null,Object? active = null,Object? rxBytes = null,Object? txBytes = null,Object? lastHandshake = freezed,Object? lastSeen = freezed,}) {
   return _then(TailscalePeer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,hostName: null == hostName ? _self.hostName : hostName // ignore: cast_nullable_to_non_nullable
@@ -3428,6 +3443,15 @@ as bool,exitNodeOption: null == exitNodeOption ? _self.exitNodeOption : exitNode
 as bool,shareeNode: null == shareeNode ? _self.shareeNode : shareeNode // ignore: cast_nullable_to_non_nullable
 as bool,expired: null == expired ? _self.expired : expired // ignore: cast_nullable_to_non_nullable
 as bool,keyExpiry: freezed == keyExpiry ? _self.keyExpiry : keyExpiry // ignore: cast_nullable_to_non_nullable
+as DateTime?,path: freezed == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as TailscalePath?,curAddr: null == curAddr ? _self.curAddr : curAddr // ignore: cast_nullable_to_non_nullable
+as String,relay: null == relay ? _self.relay : relay // ignore: cast_nullable_to_non_nullable
+as String,peerRelay: null == peerRelay ? _self.peerRelay : peerRelay // ignore: cast_nullable_to_non_nullable
+as String,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
+as bool,rxBytes: null == rxBytes ? _self.rxBytes : rxBytes // ignore: cast_nullable_to_non_nullable
+as int,txBytes: null == txBytes ? _self.txBytes : txBytes // ignore: cast_nullable_to_non_nullable
+as int,lastHandshake: freezed == lastHandshake ? _self.lastHandshake : lastHandshake // ignore: cast_nullable_to_non_nullable
+as DateTime?,lastSeen: freezed == lastSeen ? _self.lastSeen : lastSeen // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -3513,10 +3537,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  String os, @JsonKey(name: 'user-id')  String userId, @JsonKey(name: 'alt-sharer-user-id')  String? altSharerUserId,  List<String> addresses,  List<String> tags,  bool online, @JsonKey(name: 'exit-node')  bool exitNode, @JsonKey(name: 'exit-node-option')  bool exitNodeOption, @JsonKey(name: 'sharee-node')  bool shareeNode,  bool expired, @JsonKey(name: 'key-expiry')  DateTime? keyExpiry)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  String os, @JsonKey(name: 'user-id')  String userId, @JsonKey(name: 'alt-sharer-user-id')  String? altSharerUserId,  List<String> addresses,  List<String> tags,  bool online, @JsonKey(name: 'exit-node')  bool exitNode, @JsonKey(name: 'exit-node-option')  bool exitNodeOption, @JsonKey(name: 'sharee-node')  bool shareeNode,  bool expired, @JsonKey(name: 'key-expiry')  DateTime? keyExpiry, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TailscalePath? path, @JsonKey(name: 'cur-addr')  String curAddr,  String relay, @JsonKey(name: 'peer-relay')  String peerRelay,  bool active, @JsonKey(name: 'rx-bytes')  int rxBytes, @JsonKey(name: 'tx-bytes')  int txBytes, @JsonKey(name: 'last-handshake')  DateTime? lastHandshake, @JsonKey(name: 'last-seen')  DateTime? lastSeen)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TailscalePeer() when $default != null:
-return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_that.altSharerUserId,_that.addresses,_that.tags,_that.online,_that.exitNode,_that.exitNodeOption,_that.shareeNode,_that.expired,_that.keyExpiry);case _:
+return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_that.altSharerUserId,_that.addresses,_that.tags,_that.online,_that.exitNode,_that.exitNodeOption,_that.shareeNode,_that.expired,_that.keyExpiry,_that.path,_that.curAddr,_that.relay,_that.peerRelay,_that.active,_that.rxBytes,_that.txBytes,_that.lastHandshake,_that.lastSeen);case _:
   return orElse();
 
 }
@@ -3534,10 +3558,10 @@ return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  String os, @JsonKey(name: 'user-id')  String userId, @JsonKey(name: 'alt-sharer-user-id')  String? altSharerUserId,  List<String> addresses,  List<String> tags,  bool online, @JsonKey(name: 'exit-node')  bool exitNode, @JsonKey(name: 'exit-node-option')  bool exitNodeOption, @JsonKey(name: 'sharee-node')  bool shareeNode,  bool expired, @JsonKey(name: 'key-expiry')  DateTime? keyExpiry)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  String os, @JsonKey(name: 'user-id')  String userId, @JsonKey(name: 'alt-sharer-user-id')  String? altSharerUserId,  List<String> addresses,  List<String> tags,  bool online, @JsonKey(name: 'exit-node')  bool exitNode, @JsonKey(name: 'exit-node-option')  bool exitNodeOption, @JsonKey(name: 'sharee-node')  bool shareeNode,  bool expired, @JsonKey(name: 'key-expiry')  DateTime? keyExpiry, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TailscalePath? path, @JsonKey(name: 'cur-addr')  String curAddr,  String relay, @JsonKey(name: 'peer-relay')  String peerRelay,  bool active, @JsonKey(name: 'rx-bytes')  int rxBytes, @JsonKey(name: 'tx-bytes')  int txBytes, @JsonKey(name: 'last-handshake')  DateTime? lastHandshake, @JsonKey(name: 'last-seen')  DateTime? lastSeen)  $default,) {final _that = this;
 switch (_that) {
 case _TailscalePeer():
-return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_that.altSharerUserId,_that.addresses,_that.tags,_that.online,_that.exitNode,_that.exitNodeOption,_that.shareeNode,_that.expired,_that.keyExpiry);case _:
+return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_that.altSharerUserId,_that.addresses,_that.tags,_that.online,_that.exitNode,_that.exitNodeOption,_that.shareeNode,_that.expired,_that.keyExpiry,_that.path,_that.curAddr,_that.relay,_that.peerRelay,_that.active,_that.rxBytes,_that.txBytes,_that.lastHandshake,_that.lastSeen);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3554,10 +3578,10 @@ return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  String os, @JsonKey(name: 'user-id')  String userId, @JsonKey(name: 'alt-sharer-user-id')  String? altSharerUserId,  List<String> addresses,  List<String> tags,  bool online, @JsonKey(name: 'exit-node')  bool exitNode, @JsonKey(name: 'exit-node-option')  bool exitNodeOption, @JsonKey(name: 'sharee-node')  bool shareeNode,  bool expired, @JsonKey(name: 'key-expiry')  DateTime? keyExpiry)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  String os, @JsonKey(name: 'user-id')  String userId, @JsonKey(name: 'alt-sharer-user-id')  String? altSharerUserId,  List<String> addresses,  List<String> tags,  bool online, @JsonKey(name: 'exit-node')  bool exitNode, @JsonKey(name: 'exit-node-option')  bool exitNodeOption, @JsonKey(name: 'sharee-node')  bool shareeNode,  bool expired, @JsonKey(name: 'key-expiry')  DateTime? keyExpiry, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TailscalePath? path, @JsonKey(name: 'cur-addr')  String curAddr,  String relay, @JsonKey(name: 'peer-relay')  String peerRelay,  bool active, @JsonKey(name: 'rx-bytes')  int rxBytes, @JsonKey(name: 'tx-bytes')  int txBytes, @JsonKey(name: 'last-handshake')  DateTime? lastHandshake, @JsonKey(name: 'last-seen')  DateTime? lastSeen)?  $default,) {final _that = this;
 switch (_that) {
 case _TailscalePeer() when $default != null:
-return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_that.altSharerUserId,_that.addresses,_that.tags,_that.online,_that.exitNode,_that.exitNodeOption,_that.shareeNode,_that.expired,_that.keyExpiry);case _:
+return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_that.altSharerUserId,_that.addresses,_that.tags,_that.online,_that.exitNode,_that.exitNodeOption,_that.shareeNode,_that.expired,_that.keyExpiry,_that.path,_that.curAddr,_that.relay,_that.peerRelay,_that.active,_that.rxBytes,_that.txBytes,_that.lastHandshake,_that.lastSeen);case _:
   return null;
 
 }
@@ -3569,7 +3593,7 @@ return $default(_that.id,_that.hostName,_that.dnsName,_that.os,_that.userId,_tha
 @JsonSerializable()
 
 class _TailscalePeer implements TailscalePeer {
-  const _TailscalePeer({required this.id, @JsonKey(name: 'host-name') this.hostName = '', @JsonKey(name: 'dns-name') this.dnsName = '', this.os = '', @JsonKey(name: 'user-id') this.userId = '', @JsonKey(name: 'alt-sharer-user-id') this.altSharerUserId,  List<String> addresses = const [],  List<String> tags = const [], this.online = false, @JsonKey(name: 'exit-node') this.exitNode = false, @JsonKey(name: 'exit-node-option') this.exitNodeOption = false, @JsonKey(name: 'sharee-node') this.shareeNode = false, this.expired = false, @JsonKey(name: 'key-expiry') this.keyExpiry}): _addresses = addresses,_tags = tags;
+  const _TailscalePeer({required this.id, @JsonKey(name: 'host-name') this.hostName = '', @JsonKey(name: 'dns-name') this.dnsName = '', this.os = '', @JsonKey(name: 'user-id') this.userId = '', @JsonKey(name: 'alt-sharer-user-id') this.altSharerUserId,  List<String> addresses = const [],  List<String> tags = const [], this.online = false, @JsonKey(name: 'exit-node') this.exitNode = false, @JsonKey(name: 'exit-node-option') this.exitNodeOption = false, @JsonKey(name: 'sharee-node') this.shareeNode = false, this.expired = false, @JsonKey(name: 'key-expiry') this.keyExpiry, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) this.path, @JsonKey(name: 'cur-addr') this.curAddr = '', this.relay = '', @JsonKey(name: 'peer-relay') this.peerRelay = '', this.active = false, @JsonKey(name: 'rx-bytes') this.rxBytes = 0, @JsonKey(name: 'tx-bytes') this.txBytes = 0, @JsonKey(name: 'last-handshake') this.lastHandshake, @JsonKey(name: 'last-seen') this.lastSeen}): _addresses = addresses,_tags = tags;
   factory _TailscalePeer.fromJson(Map<String, dynamic> json) => _$TailscalePeerFromJson(json);
 
 @override final  String id;
@@ -3598,6 +3622,16 @@ class _TailscalePeer implements TailscalePeer {
 @override@JsonKey(name: 'sharee-node') final  bool shareeNode;
 @override@JsonKey() final  bool expired;
 @override@JsonKey(name: 'key-expiry') final  DateTime? keyExpiry;
+@override@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) final  TailscalePath? path;
+@override@JsonKey(name: 'cur-addr') final  String curAddr;
+/// The peer's home relay region, not proof that it is relayed.
+@override@JsonKey() final  String relay;
+@override@JsonKey(name: 'peer-relay') final  String peerRelay;
+@override@JsonKey() final  bool active;
+@override@JsonKey(name: 'rx-bytes') final  int rxBytes;
+@override@JsonKey(name: 'tx-bytes') final  int txBytes;
+@override@JsonKey(name: 'last-handshake') final  DateTime? lastHandshake;
+@override@JsonKey(name: 'last-seen') final  DateTime? lastSeen;
 
 /// Create a copy of TailscalePeer
 /// with the given fields replaced by the non-null parameter values.
@@ -3612,18 +3646,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePeer&&(identical(other.id, id) || other.id == id)&&(identical(other.hostName, hostName) || other.hostName == hostName)&&(identical(other.dnsName, dnsName) || other.dnsName == dnsName)&&(identical(other.os, os) || other.os == os)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.altSharerUserId, altSharerUserId) || other.altSharerUserId == altSharerUserId)&&const DeepCollectionEquality().equals(other.addresses, _addresses)&&const DeepCollectionEquality().equals(other.tags, _tags)&&(identical(other.online, online) || other.online == online)&&(identical(other.exitNode, exitNode) || other.exitNode == exitNode)&&(identical(other.exitNodeOption, exitNodeOption) || other.exitNodeOption == exitNodeOption)&&(identical(other.shareeNode, shareeNode) || other.shareeNode == shareeNode)&&(identical(other.expired, expired) || other.expired == expired)&&(identical(other.keyExpiry, keyExpiry) || other.keyExpiry == keyExpiry));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePeer&&(identical(other.id, id) || other.id == id)&&(identical(other.hostName, hostName) || other.hostName == hostName)&&(identical(other.dnsName, dnsName) || other.dnsName == dnsName)&&(identical(other.os, os) || other.os == os)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.altSharerUserId, altSharerUserId) || other.altSharerUserId == altSharerUserId)&&const DeepCollectionEquality().equals(other.addresses, _addresses)&&const DeepCollectionEquality().equals(other.tags, _tags)&&(identical(other.online, online) || other.online == online)&&(identical(other.exitNode, exitNode) || other.exitNode == exitNode)&&(identical(other.exitNodeOption, exitNodeOption) || other.exitNodeOption == exitNodeOption)&&(identical(other.shareeNode, shareeNode) || other.shareeNode == shareeNode)&&(identical(other.expired, expired) || other.expired == expired)&&(identical(other.keyExpiry, keyExpiry) || other.keyExpiry == keyExpiry)&&(identical(other.path, path) || other.path == path)&&(identical(other.curAddr, curAddr) || other.curAddr == curAddr)&&(identical(other.relay, relay) || other.relay == relay)&&(identical(other.peerRelay, peerRelay) || other.peerRelay == peerRelay)&&(identical(other.active, active) || other.active == active)&&(identical(other.rxBytes, rxBytes) || other.rxBytes == rxBytes)&&(identical(other.txBytes, txBytes) || other.txBytes == txBytes)&&(identical(other.lastHandshake, lastHandshake) || other.lastHandshake == lastHandshake)&&(identical(other.lastSeen, lastSeen) || other.lastSeen == lastSeen));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,hostName,dnsName,os,userId,altSharerUserId,const DeepCollectionEquality().hash(_addresses),const DeepCollectionEquality().hash(_tags),online,exitNode,exitNodeOption,shareeNode,expired,keyExpiry);
+    return Object.hashAll([runtimeType,id,hostName,dnsName,os,userId,altSharerUserId,const DeepCollectionEquality().hash(_addresses),const DeepCollectionEquality().hash(_tags),online,exitNode,exitNodeOption,shareeNode,expired,keyExpiry,path,curAddr,relay,peerRelay,active,rxBytes,txBytes,lastHandshake,lastSeen]);
 }
 
 @override
 String toString() {
-    return 'TailscalePeer(id: $id, hostName: $hostName, dnsName: $dnsName, os: $os, userId: $userId, altSharerUserId: $altSharerUserId, addresses: $addresses, tags: $tags, online: $online, exitNode: $exitNode, exitNodeOption: $exitNodeOption, shareeNode: $shareeNode, expired: $expired, keyExpiry: $keyExpiry)';
+    return 'TailscalePeer(id: $id, hostName: $hostName, dnsName: $dnsName, os: $os, userId: $userId, altSharerUserId: $altSharerUserId, addresses: $addresses, tags: $tags, online: $online, exitNode: $exitNode, exitNodeOption: $exitNodeOption, shareeNode: $shareeNode, expired: $expired, keyExpiry: $keyExpiry, path: $path, curAddr: $curAddr, relay: $relay, peerRelay: $peerRelay, active: $active, rxBytes: $rxBytes, txBytes: $txBytes, lastHandshake: $lastHandshake, lastSeen: $lastSeen)';
 }
 
 
@@ -3634,7 +3668,7 @@ abstract mixin class _$TailscalePeerCopyWith<$Res> implements $TailscalePeerCopy
   factory _$TailscalePeerCopyWith(_TailscalePeer value, $Res Function(_TailscalePeer) _then) = __$TailscalePeerCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(name: 'host-name') String hostName,@JsonKey(name: 'dns-name') String dnsName, String os,@JsonKey(name: 'user-id') String userId,@JsonKey(name: 'alt-sharer-user-id') String? altSharerUserId, List<String> addresses, List<String> tags, bool online,@JsonKey(name: 'exit-node') bool exitNode,@JsonKey(name: 'exit-node-option') bool exitNodeOption,@JsonKey(name: 'sharee-node') bool shareeNode, bool expired,@JsonKey(name: 'key-expiry') DateTime? keyExpiry
+ String id,@JsonKey(name: 'host-name') String hostName,@JsonKey(name: 'dns-name') String dnsName, String os,@JsonKey(name: 'user-id') String userId,@JsonKey(name: 'alt-sharer-user-id') String? altSharerUserId, List<String> addresses, List<String> tags, bool online,@JsonKey(name: 'exit-node') bool exitNode,@JsonKey(name: 'exit-node-option') bool exitNodeOption,@JsonKey(name: 'sharee-node') bool shareeNode, bool expired,@JsonKey(name: 'key-expiry') DateTime? keyExpiry,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TailscalePath? path,@JsonKey(name: 'cur-addr') String curAddr, String relay,@JsonKey(name: 'peer-relay') String peerRelay, bool active,@JsonKey(name: 'rx-bytes') int rxBytes,@JsonKey(name: 'tx-bytes') int txBytes,@JsonKey(name: 'last-handshake') DateTime? lastHandshake,@JsonKey(name: 'last-seen') DateTime? lastSeen
 });
 
 
@@ -3651,7 +3685,7 @@ class __$TailscalePeerCopyWithImpl<$Res>
 
 /// Create a copy of TailscalePeer
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? hostName = null,Object? dnsName = null,Object? os = null,Object? userId = null,Object? altSharerUserId = freezed,Object? addresses = null,Object? tags = null,Object? online = null,Object? exitNode = null,Object? exitNodeOption = null,Object? shareeNode = null,Object? expired = null,Object? keyExpiry = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? hostName = null,Object? dnsName = null,Object? os = null,Object? userId = null,Object? altSharerUserId = freezed,Object? addresses = null,Object? tags = null,Object? online = null,Object? exitNode = null,Object? exitNodeOption = null,Object? shareeNode = null,Object? expired = null,Object? keyExpiry = freezed,Object? path = freezed,Object? curAddr = null,Object? relay = null,Object? peerRelay = null,Object? active = null,Object? rxBytes = null,Object? txBytes = null,Object? lastHandshake = freezed,Object? lastSeen = freezed,}) {
   return _then(_TailscalePeer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,hostName: null == hostName ? _self.hostName : hostName // ignore: cast_nullable_to_non_nullable
@@ -3667,7 +3701,1441 @@ as bool,exitNodeOption: null == exitNodeOption ? _self.exitNodeOption : exitNode
 as bool,shareeNode: null == shareeNode ? _self.shareeNode : shareeNode // ignore: cast_nullable_to_non_nullable
 as bool,expired: null == expired ? _self.expired : expired // ignore: cast_nullable_to_non_nullable
 as bool,keyExpiry: freezed == keyExpiry ? _self.keyExpiry : keyExpiry // ignore: cast_nullable_to_non_nullable
+as DateTime?,path: freezed == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as TailscalePath?,curAddr: null == curAddr ? _self.curAddr : curAddr // ignore: cast_nullable_to_non_nullable
+as String,relay: null == relay ? _self.relay : relay // ignore: cast_nullable_to_non_nullable
+as String,peerRelay: null == peerRelay ? _self.peerRelay : peerRelay // ignore: cast_nullable_to_non_nullable
+as String,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
+as bool,rxBytes: null == rxBytes ? _self.rxBytes : rxBytes // ignore: cast_nullable_to_non_nullable
+as int,txBytes: null == txBytes ? _self.txBytes : txBytes // ignore: cast_nullable_to_non_nullable
+as int,lastHandshake: freezed == lastHandshake ? _self.lastHandshake : lastHandshake // ignore: cast_nullable_to_non_nullable
+as DateTime?,lastSeen: freezed == lastSeen ? _self.lastSeen : lastSeen // ignore: cast_nullable_to_non_nullable
 as DateTime?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$TailscaleHealthWarning {
+
+ String get code; String get severity; String get title; String get text;@JsonKey(name: 'impacts-connectivity') bool get impactsConnectivity;@JsonKey(name: 'broken-since') DateTime? get brokenSince;
+/// Create a copy of TailscaleHealthWarning
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TailscaleHealthWarningCopyWith<TailscaleHealthWarning> get copyWith => _$TailscaleHealthWarningCopyWithImpl<TailscaleHealthWarning>(this as TailscaleHealthWarning, _$identity);
+
+  /// Serializes this TailscaleHealthWarning to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as TailscaleHealthWarning;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleHealthWarning&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.severity, _this.severity) || other.severity == _this.severity)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.impactsConnectivity, _this.impactsConnectivity) || other.impactsConnectivity == _this.impactsConnectivity)&&(identical(other.brokenSince, _this.brokenSince) || other.brokenSince == _this.brokenSince));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as TailscaleHealthWarning;
+  return Object.hash(runtimeType,_this.code,_this.severity,_this.title,_this.text,_this.impactsConnectivity,_this.brokenSince);
+}
+
+@override
+String toString() {
+  final _this = this as TailscaleHealthWarning;
+  return 'TailscaleHealthWarning(code: ${_this.code}, severity: ${_this.severity}, title: ${_this.title}, text: ${_this.text}, impactsConnectivity: ${_this.impactsConnectivity}, brokenSince: ${_this.brokenSince})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TailscaleHealthWarningCopyWith<$Res>  {
+  factory $TailscaleHealthWarningCopyWith(TailscaleHealthWarning value, $Res Function(TailscaleHealthWarning) _then) = _$TailscaleHealthWarningCopyWithImpl;
+@useResult
+$Res call({
+ String code, String severity, String title, String text,@JsonKey(name: 'impacts-connectivity') bool impactsConnectivity,@JsonKey(name: 'broken-since') DateTime? brokenSince
+});
+
+
+
+
+}
+/// @nodoc
+class _$TailscaleHealthWarningCopyWithImpl<$Res>
+    implements $TailscaleHealthWarningCopyWith<$Res> {
+  _$TailscaleHealthWarningCopyWithImpl(this._self, this._then);
+
+  final TailscaleHealthWarning _self;
+  final $Res Function(TailscaleHealthWarning) _then;
+
+/// Create a copy of TailscaleHealthWarning
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? code = null,Object? severity = null,Object? title = null,Object? text = null,Object? impactsConnectivity = null,Object? brokenSince = freezed,}) {
+  return _then(TailscaleHealthWarning(
+code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,severity: null == severity ? _self.severity : severity // ignore: cast_nullable_to_non_nullable
+as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+as String,impactsConnectivity: null == impactsConnectivity ? _self.impactsConnectivity : impactsConnectivity // ignore: cast_nullable_to_non_nullable
+as bool,brokenSince: freezed == brokenSince ? _self.brokenSince : brokenSince // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [TailscaleHealthWarning].
+extension TailscaleHealthWarningPatterns on TailscaleHealthWarning {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TailscaleHealthWarning value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TailscaleHealthWarning() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TailscaleHealthWarning value)  $default,){
+final _that = this;
+switch (_that) {
+case _TailscaleHealthWarning():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TailscaleHealthWarning value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TailscaleHealthWarning() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String code,  String severity,  String title,  String text, @JsonKey(name: 'impacts-connectivity')  bool impactsConnectivity, @JsonKey(name: 'broken-since')  DateTime? brokenSince)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TailscaleHealthWarning() when $default != null:
+return $default(_that.code,_that.severity,_that.title,_that.text,_that.impactsConnectivity,_that.brokenSince);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String code,  String severity,  String title,  String text, @JsonKey(name: 'impacts-connectivity')  bool impactsConnectivity, @JsonKey(name: 'broken-since')  DateTime? brokenSince)  $default,) {final _that = this;
+switch (_that) {
+case _TailscaleHealthWarning():
+return $default(_that.code,_that.severity,_that.title,_that.text,_that.impactsConnectivity,_that.brokenSince);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String code,  String severity,  String title,  String text, @JsonKey(name: 'impacts-connectivity')  bool impactsConnectivity, @JsonKey(name: 'broken-since')  DateTime? brokenSince)?  $default,) {final _that = this;
+switch (_that) {
+case _TailscaleHealthWarning() when $default != null:
+return $default(_that.code,_that.severity,_that.title,_that.text,_that.impactsConnectivity,_that.brokenSince);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _TailscaleHealthWarning implements TailscaleHealthWarning {
+  const _TailscaleHealthWarning({required this.code, this.severity = '', this.title = '', this.text = '', @JsonKey(name: 'impacts-connectivity') this.impactsConnectivity = false, @JsonKey(name: 'broken-since') this.brokenSince});
+  factory _TailscaleHealthWarning.fromJson(Map<String, dynamic> json) => _$TailscaleHealthWarningFromJson(json);
+
+@override final  String code;
+@override@JsonKey() final  String severity;
+@override@JsonKey() final  String title;
+@override@JsonKey() final  String text;
+@override@JsonKey(name: 'impacts-connectivity') final  bool impactsConnectivity;
+@override@JsonKey(name: 'broken-since') final  DateTime? brokenSince;
+
+/// Create a copy of TailscaleHealthWarning
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TailscaleHealthWarningCopyWith<_TailscaleHealthWarning> get copyWith => __$TailscaleHealthWarningCopyWithImpl<_TailscaleHealthWarning>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$TailscaleHealthWarningToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleHealthWarning&&(identical(other.code, code) || other.code == code)&&(identical(other.severity, severity) || other.severity == severity)&&(identical(other.title, title) || other.title == title)&&(identical(other.text, text) || other.text == text)&&(identical(other.impactsConnectivity, impactsConnectivity) || other.impactsConnectivity == impactsConnectivity)&&(identical(other.brokenSince, brokenSince) || other.brokenSince == brokenSince));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,code,severity,title,text,impactsConnectivity,brokenSince);
+}
+
+@override
+String toString() {
+    return 'TailscaleHealthWarning(code: $code, severity: $severity, title: $title, text: $text, impactsConnectivity: $impactsConnectivity, brokenSince: $brokenSince)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TailscaleHealthWarningCopyWith<$Res> implements $TailscaleHealthWarningCopyWith<$Res> {
+  factory _$TailscaleHealthWarningCopyWith(_TailscaleHealthWarning value, $Res Function(_TailscaleHealthWarning) _then) = __$TailscaleHealthWarningCopyWithImpl;
+@override @useResult
+$Res call({
+ String code, String severity, String title, String text,@JsonKey(name: 'impacts-connectivity') bool impactsConnectivity,@JsonKey(name: 'broken-since') DateTime? brokenSince
+});
+
+
+
+
+}
+/// @nodoc
+class __$TailscaleHealthWarningCopyWithImpl<$Res>
+    implements _$TailscaleHealthWarningCopyWith<$Res> {
+  __$TailscaleHealthWarningCopyWithImpl(this._self, this._then);
+
+  final _TailscaleHealthWarning _self;
+  final $Res Function(_TailscaleHealthWarning) _then;
+
+/// Create a copy of TailscaleHealthWarning
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? code = null,Object? severity = null,Object? title = null,Object? text = null,Object? impactsConnectivity = null,Object? brokenSince = freezed,}) {
+  return _then(_TailscaleHealthWarning(
+code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,severity: null == severity ? _self.severity : severity // ignore: cast_nullable_to_non_nullable
+as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+as String,impactsConnectivity: null == impactsConnectivity ? _self.impactsConnectivity : impactsConnectivity // ignore: cast_nullable_to_non_nullable
+as bool,brokenSince: freezed == brokenSince ? _self.brokenSince : brokenSince // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$TailscaleAutoExit {
+
+ String get expression;@JsonKey(name: 'peer-id') String get peerId;@JsonKey(name: 'host-name') String get hostName;@JsonKey(name: 'dns-name') String get dnsName; bool get online;
+/// Create a copy of TailscaleAutoExit
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TailscaleAutoExitCopyWith<TailscaleAutoExit> get copyWith => _$TailscaleAutoExitCopyWithImpl<TailscaleAutoExit>(this as TailscaleAutoExit, _$identity);
+
+  /// Serializes this TailscaleAutoExit to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as TailscaleAutoExit;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleAutoExit&&(identical(other.expression, _this.expression) || other.expression == _this.expression)&&(identical(other.peerId, _this.peerId) || other.peerId == _this.peerId)&&(identical(other.hostName, _this.hostName) || other.hostName == _this.hostName)&&(identical(other.dnsName, _this.dnsName) || other.dnsName == _this.dnsName)&&(identical(other.online, _this.online) || other.online == _this.online));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as TailscaleAutoExit;
+  return Object.hash(runtimeType,_this.expression,_this.peerId,_this.hostName,_this.dnsName,_this.online);
+}
+
+@override
+String toString() {
+  final _this = this as TailscaleAutoExit;
+  return 'TailscaleAutoExit(expression: ${_this.expression}, peerId: ${_this.peerId}, hostName: ${_this.hostName}, dnsName: ${_this.dnsName}, online: ${_this.online})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TailscaleAutoExitCopyWith<$Res>  {
+  factory $TailscaleAutoExitCopyWith(TailscaleAutoExit value, $Res Function(TailscaleAutoExit) _then) = _$TailscaleAutoExitCopyWithImpl;
+@useResult
+$Res call({
+ String expression,@JsonKey(name: 'peer-id') String peerId,@JsonKey(name: 'host-name') String hostName,@JsonKey(name: 'dns-name') String dnsName, bool online
+});
+
+
+
+
+}
+/// @nodoc
+class _$TailscaleAutoExitCopyWithImpl<$Res>
+    implements $TailscaleAutoExitCopyWith<$Res> {
+  _$TailscaleAutoExitCopyWithImpl(this._self, this._then);
+
+  final TailscaleAutoExit _self;
+  final $Res Function(TailscaleAutoExit) _then;
+
+/// Create a copy of TailscaleAutoExit
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? expression = null,Object? peerId = null,Object? hostName = null,Object? dnsName = null,Object? online = null,}) {
+  return _then(TailscaleAutoExit(
+expression: null == expression ? _self.expression : expression // ignore: cast_nullable_to_non_nullable
+as String,peerId: null == peerId ? _self.peerId : peerId // ignore: cast_nullable_to_non_nullable
+as String,hostName: null == hostName ? _self.hostName : hostName // ignore: cast_nullable_to_non_nullable
+as String,dnsName: null == dnsName ? _self.dnsName : dnsName // ignore: cast_nullable_to_non_nullable
+as String,online: null == online ? _self.online : online // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [TailscaleAutoExit].
+extension TailscaleAutoExitPatterns on TailscaleAutoExit {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TailscaleAutoExit value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TailscaleAutoExit() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TailscaleAutoExit value)  $default,){
+final _that = this;
+switch (_that) {
+case _TailscaleAutoExit():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TailscaleAutoExit value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TailscaleAutoExit() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String expression, @JsonKey(name: 'peer-id')  String peerId, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  bool online)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TailscaleAutoExit() when $default != null:
+return $default(_that.expression,_that.peerId,_that.hostName,_that.dnsName,_that.online);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String expression, @JsonKey(name: 'peer-id')  String peerId, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  bool online)  $default,) {final _that = this;
+switch (_that) {
+case _TailscaleAutoExit():
+return $default(_that.expression,_that.peerId,_that.hostName,_that.dnsName,_that.online);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String expression, @JsonKey(name: 'peer-id')  String peerId, @JsonKey(name: 'host-name')  String hostName, @JsonKey(name: 'dns-name')  String dnsName,  bool online)?  $default,) {final _that = this;
+switch (_that) {
+case _TailscaleAutoExit() when $default != null:
+return $default(_that.expression,_that.peerId,_that.hostName,_that.dnsName,_that.online);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _TailscaleAutoExit implements TailscaleAutoExit {
+  const _TailscaleAutoExit({this.expression = '', @JsonKey(name: 'peer-id') this.peerId = '', @JsonKey(name: 'host-name') this.hostName = '', @JsonKey(name: 'dns-name') this.dnsName = '', this.online = false});
+  factory _TailscaleAutoExit.fromJson(Map<String, dynamic> json) => _$TailscaleAutoExitFromJson(json);
+
+@override@JsonKey() final  String expression;
+@override@JsonKey(name: 'peer-id') final  String peerId;
+@override@JsonKey(name: 'host-name') final  String hostName;
+@override@JsonKey(name: 'dns-name') final  String dnsName;
+@override@JsonKey() final  bool online;
+
+/// Create a copy of TailscaleAutoExit
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TailscaleAutoExitCopyWith<_TailscaleAutoExit> get copyWith => __$TailscaleAutoExitCopyWithImpl<_TailscaleAutoExit>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$TailscaleAutoExitToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleAutoExit&&(identical(other.expression, expression) || other.expression == expression)&&(identical(other.peerId, peerId) || other.peerId == peerId)&&(identical(other.hostName, hostName) || other.hostName == hostName)&&(identical(other.dnsName, dnsName) || other.dnsName == dnsName)&&(identical(other.online, online) || other.online == online));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,expression,peerId,hostName,dnsName,online);
+}
+
+@override
+String toString() {
+    return 'TailscaleAutoExit(expression: $expression, peerId: $peerId, hostName: $hostName, dnsName: $dnsName, online: $online)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TailscaleAutoExitCopyWith<$Res> implements $TailscaleAutoExitCopyWith<$Res> {
+  factory _$TailscaleAutoExitCopyWith(_TailscaleAutoExit value, $Res Function(_TailscaleAutoExit) _then) = __$TailscaleAutoExitCopyWithImpl;
+@override @useResult
+$Res call({
+ String expression,@JsonKey(name: 'peer-id') String peerId,@JsonKey(name: 'host-name') String hostName,@JsonKey(name: 'dns-name') String dnsName, bool online
+});
+
+
+
+
+}
+/// @nodoc
+class __$TailscaleAutoExitCopyWithImpl<$Res>
+    implements _$TailscaleAutoExitCopyWith<$Res> {
+  __$TailscaleAutoExitCopyWithImpl(this._self, this._then);
+
+  final _TailscaleAutoExit _self;
+  final $Res Function(_TailscaleAutoExit) _then;
+
+/// Create a copy of TailscaleAutoExit
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? expression = null,Object? peerId = null,Object? hostName = null,Object? dnsName = null,Object? online = null,}) {
+  return _then(_TailscaleAutoExit(
+expression: null == expression ? _self.expression : expression // ignore: cast_nullable_to_non_nullable
+as String,peerId: null == peerId ? _self.peerId : peerId // ignore: cast_nullable_to_non_nullable
+as String,hostName: null == hostName ? _self.hostName : hostName // ignore: cast_nullable_to_non_nullable
+as String,dnsName: null == dnsName ? _self.dnsName : dnsName // ignore: cast_nullable_to_non_nullable
+as String,online: null == online ? _self.online : online // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$TailscalePingResult {
+
+@JsonKey(name: 'peer-id') String get peerId; String get ip;@JsonKey(unknownEnumValue: TailscalePingOutcome.failed) TailscalePingOutcome get outcome;@JsonKey(name: 'latency-ms') double get latencyMs;@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TailscalePath? get path; String get endpoint;@JsonKey(name: 'derp-region') String get derpRegion; DateTime? get at;
+/// Create a copy of TailscalePingResult
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TailscalePingResultCopyWith<TailscalePingResult> get copyWith => _$TailscalePingResultCopyWithImpl<TailscalePingResult>(this as TailscalePingResult, _$identity);
+
+  /// Serializes this TailscalePingResult to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as TailscalePingResult;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePingResult&&(identical(other.peerId, _this.peerId) || other.peerId == _this.peerId)&&(identical(other.ip, _this.ip) || other.ip == _this.ip)&&(identical(other.outcome, _this.outcome) || other.outcome == _this.outcome)&&(identical(other.latencyMs, _this.latencyMs) || other.latencyMs == _this.latencyMs)&&(identical(other.path, _this.path) || other.path == _this.path)&&(identical(other.endpoint, _this.endpoint) || other.endpoint == _this.endpoint)&&(identical(other.derpRegion, _this.derpRegion) || other.derpRegion == _this.derpRegion)&&(identical(other.at, _this.at) || other.at == _this.at));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as TailscalePingResult;
+  return Object.hash(runtimeType,_this.peerId,_this.ip,_this.outcome,_this.latencyMs,_this.path,_this.endpoint,_this.derpRegion,_this.at);
+}
+
+@override
+String toString() {
+  final _this = this as TailscalePingResult;
+  return 'TailscalePingResult(peerId: ${_this.peerId}, ip: ${_this.ip}, outcome: ${_this.outcome}, latencyMs: ${_this.latencyMs}, path: ${_this.path}, endpoint: ${_this.endpoint}, derpRegion: ${_this.derpRegion}, at: ${_this.at})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TailscalePingResultCopyWith<$Res>  {
+  factory $TailscalePingResultCopyWith(TailscalePingResult value, $Res Function(TailscalePingResult) _then) = _$TailscalePingResultCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'peer-id') String peerId, String ip,@JsonKey(unknownEnumValue: TailscalePingOutcome.failed) TailscalePingOutcome outcome,@JsonKey(name: 'latency-ms') double latencyMs,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TailscalePath? path, String endpoint,@JsonKey(name: 'derp-region') String derpRegion, DateTime? at
+});
+
+
+
+
+}
+/// @nodoc
+class _$TailscalePingResultCopyWithImpl<$Res>
+    implements $TailscalePingResultCopyWith<$Res> {
+  _$TailscalePingResultCopyWithImpl(this._self, this._then);
+
+  final TailscalePingResult _self;
+  final $Res Function(TailscalePingResult) _then;
+
+/// Create a copy of TailscalePingResult
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? peerId = null,Object? ip = null,Object? outcome = null,Object? latencyMs = null,Object? path = freezed,Object? endpoint = null,Object? derpRegion = null,Object? at = freezed,}) {
+  return _then(TailscalePingResult(
+peerId: null == peerId ? _self.peerId : peerId // ignore: cast_nullable_to_non_nullable
+as String,ip: null == ip ? _self.ip : ip // ignore: cast_nullable_to_non_nullable
+as String,outcome: null == outcome ? _self.outcome : outcome // ignore: cast_nullable_to_non_nullable
+as TailscalePingOutcome,latencyMs: null == latencyMs ? _self.latencyMs : latencyMs // ignore: cast_nullable_to_non_nullable
+as double,path: freezed == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as TailscalePath?,endpoint: null == endpoint ? _self.endpoint : endpoint // ignore: cast_nullable_to_non_nullable
+as String,derpRegion: null == derpRegion ? _self.derpRegion : derpRegion // ignore: cast_nullable_to_non_nullable
+as String,at: freezed == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [TailscalePingResult].
+extension TailscalePingResultPatterns on TailscalePingResult {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TailscalePingResult value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TailscalePingResult() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TailscalePingResult value)  $default,){
+final _that = this;
+switch (_that) {
+case _TailscalePingResult():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TailscalePingResult value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TailscalePingResult() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'peer-id')  String peerId,  String ip, @JsonKey(unknownEnumValue: TailscalePingOutcome.failed)  TailscalePingOutcome outcome, @JsonKey(name: 'latency-ms')  double latencyMs, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TailscalePath? path,  String endpoint, @JsonKey(name: 'derp-region')  String derpRegion,  DateTime? at)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TailscalePingResult() when $default != null:
+return $default(_that.peerId,_that.ip,_that.outcome,_that.latencyMs,_that.path,_that.endpoint,_that.derpRegion,_that.at);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'peer-id')  String peerId,  String ip, @JsonKey(unknownEnumValue: TailscalePingOutcome.failed)  TailscalePingOutcome outcome, @JsonKey(name: 'latency-ms')  double latencyMs, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TailscalePath? path,  String endpoint, @JsonKey(name: 'derp-region')  String derpRegion,  DateTime? at)  $default,) {final _that = this;
+switch (_that) {
+case _TailscalePingResult():
+return $default(_that.peerId,_that.ip,_that.outcome,_that.latencyMs,_that.path,_that.endpoint,_that.derpRegion,_that.at);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'peer-id')  String peerId,  String ip, @JsonKey(unknownEnumValue: TailscalePingOutcome.failed)  TailscalePingOutcome outcome, @JsonKey(name: 'latency-ms')  double latencyMs, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TailscalePath? path,  String endpoint, @JsonKey(name: 'derp-region')  String derpRegion,  DateTime? at)?  $default,) {final _that = this;
+switch (_that) {
+case _TailscalePingResult() when $default != null:
+return $default(_that.peerId,_that.ip,_that.outcome,_that.latencyMs,_that.path,_that.endpoint,_that.derpRegion,_that.at);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _TailscalePingResult implements TailscalePingResult {
+  const _TailscalePingResult({@JsonKey(name: 'peer-id') this.peerId = '', this.ip = '', @JsonKey(unknownEnumValue: TailscalePingOutcome.failed) this.outcome = TailscalePingOutcome.failed, @JsonKey(name: 'latency-ms') this.latencyMs = 0, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) this.path, this.endpoint = '', @JsonKey(name: 'derp-region') this.derpRegion = '', this.at});
+  factory _TailscalePingResult.fromJson(Map<String, dynamic> json) => _$TailscalePingResultFromJson(json);
+
+@override@JsonKey(name: 'peer-id') final  String peerId;
+@override@JsonKey() final  String ip;
+@override@JsonKey(unknownEnumValue: TailscalePingOutcome.failed) final  TailscalePingOutcome outcome;
+@override@JsonKey(name: 'latency-ms') final  double latencyMs;
+@override@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) final  TailscalePath? path;
+@override@JsonKey() final  String endpoint;
+@override@JsonKey(name: 'derp-region') final  String derpRegion;
+@override final  DateTime? at;
+
+/// Create a copy of TailscalePingResult
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TailscalePingResultCopyWith<_TailscalePingResult> get copyWith => __$TailscalePingResultCopyWithImpl<_TailscalePingResult>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$TailscalePingResultToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePingResult&&(identical(other.peerId, peerId) || other.peerId == peerId)&&(identical(other.ip, ip) || other.ip == ip)&&(identical(other.outcome, outcome) || other.outcome == outcome)&&(identical(other.latencyMs, latencyMs) || other.latencyMs == latencyMs)&&(identical(other.path, path) || other.path == path)&&(identical(other.endpoint, endpoint) || other.endpoint == endpoint)&&(identical(other.derpRegion, derpRegion) || other.derpRegion == derpRegion)&&(identical(other.at, at) || other.at == at));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,peerId,ip,outcome,latencyMs,path,endpoint,derpRegion,at);
+}
+
+@override
+String toString() {
+    return 'TailscalePingResult(peerId: $peerId, ip: $ip, outcome: $outcome, latencyMs: $latencyMs, path: $path, endpoint: $endpoint, derpRegion: $derpRegion, at: $at)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TailscalePingResultCopyWith<$Res> implements $TailscalePingResultCopyWith<$Res> {
+  factory _$TailscalePingResultCopyWith(_TailscalePingResult value, $Res Function(_TailscalePingResult) _then) = __$TailscalePingResultCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'peer-id') String peerId, String ip,@JsonKey(unknownEnumValue: TailscalePingOutcome.failed) TailscalePingOutcome outcome,@JsonKey(name: 'latency-ms') double latencyMs,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TailscalePath? path, String endpoint,@JsonKey(name: 'derp-region') String derpRegion, DateTime? at
+});
+
+
+
+
+}
+/// @nodoc
+class __$TailscalePingResultCopyWithImpl<$Res>
+    implements _$TailscalePingResultCopyWith<$Res> {
+  __$TailscalePingResultCopyWithImpl(this._self, this._then);
+
+  final _TailscalePingResult _self;
+  final $Res Function(_TailscalePingResult) _then;
+
+/// Create a copy of TailscalePingResult
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? peerId = null,Object? ip = null,Object? outcome = null,Object? latencyMs = null,Object? path = freezed,Object? endpoint = null,Object? derpRegion = null,Object? at = freezed,}) {
+  return _then(_TailscalePingResult(
+peerId: null == peerId ? _self.peerId : peerId // ignore: cast_nullable_to_non_nullable
+as String,ip: null == ip ? _self.ip : ip // ignore: cast_nullable_to_non_nullable
+as String,outcome: null == outcome ? _self.outcome : outcome // ignore: cast_nullable_to_non_nullable
+as TailscalePingOutcome,latencyMs: null == latencyMs ? _self.latencyMs : latencyMs // ignore: cast_nullable_to_non_nullable
+as double,path: freezed == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as TailscalePath?,endpoint: null == endpoint ? _self.endpoint : endpoint // ignore: cast_nullable_to_non_nullable
+as String,derpRegion: null == derpRegion ? _self.derpRegion : derpRegion // ignore: cast_nullable_to_non_nullable
+as String,at: freezed == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$TailscalePeerPing {
+
+ bool get measuring; TailscalePingResult? get result;
+/// Create a copy of TailscalePeerPing
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TailscalePeerPingCopyWith<TailscalePeerPing> get copyWith => _$TailscalePeerPingCopyWithImpl<TailscalePeerPing>(this as TailscalePeerPing, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as TailscalePeerPing;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePeerPing&&(identical(other.measuring, _this.measuring) || other.measuring == _this.measuring)&&(identical(other.result, _this.result) || other.result == _this.result));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as TailscalePeerPing;
+  return Object.hash(runtimeType,_this.measuring,_this.result);
+}
+
+@override
+String toString() {
+  final _this = this as TailscalePeerPing;
+  return 'TailscalePeerPing(measuring: ${_this.measuring}, result: ${_this.result})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TailscalePeerPingCopyWith<$Res>  {
+  factory $TailscalePeerPingCopyWith(TailscalePeerPing value, $Res Function(TailscalePeerPing) _then) = _$TailscalePeerPingCopyWithImpl;
+@useResult
+$Res call({
+ bool measuring, TailscalePingResult? result
+});
+
+
+$TailscalePingResultCopyWith<$Res>? get result;
+
+}
+/// @nodoc
+class _$TailscalePeerPingCopyWithImpl<$Res>
+    implements $TailscalePeerPingCopyWith<$Res> {
+  _$TailscalePeerPingCopyWithImpl(this._self, this._then);
+
+  final TailscalePeerPing _self;
+  final $Res Function(TailscalePeerPing) _then;
+
+/// Create a copy of TailscalePeerPing
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? measuring = null,Object? result = freezed,}) {
+  return _then(TailscalePeerPing(
+measuring: null == measuring ? _self.measuring : measuring // ignore: cast_nullable_to_non_nullable
+as bool,result: freezed == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as TailscalePingResult?,
+  ));
+}
+/// Create a copy of TailscalePeerPing
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TailscalePingResultCopyWith<$Res>? get result {
+    if (_self.result == null) {
+    return null;
+  }
+
+  return $TailscalePingResultCopyWith<$Res>(_self.result!, (value) {
+    return _then(_self.copyWith(result: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [TailscalePeerPing].
+extension TailscalePeerPingPatterns on TailscalePeerPing {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TailscalePeerPing value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TailscalePeerPing() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TailscalePeerPing value)  $default,){
+final _that = this;
+switch (_that) {
+case _TailscalePeerPing():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TailscalePeerPing value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TailscalePeerPing() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool measuring,  TailscalePingResult? result)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TailscalePeerPing() when $default != null:
+return $default(_that.measuring,_that.result);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool measuring,  TailscalePingResult? result)  $default,) {final _that = this;
+switch (_that) {
+case _TailscalePeerPing():
+return $default(_that.measuring,_that.result);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool measuring,  TailscalePingResult? result)?  $default,) {final _that = this;
+switch (_that) {
+case _TailscalePeerPing() when $default != null:
+return $default(_that.measuring,_that.result);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _TailscalePeerPing implements TailscalePeerPing {
+  const _TailscalePeerPing({this.measuring = false, this.result});
+  
+
+@override@JsonKey() final  bool measuring;
+@override final  TailscalePingResult? result;
+
+/// Create a copy of TailscalePeerPing
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TailscalePeerPingCopyWith<_TailscalePeerPing> get copyWith => __$TailscalePeerPingCopyWithImpl<_TailscalePeerPing>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePeerPing&&(identical(other.measuring, measuring) || other.measuring == measuring)&&(identical(other.result, result) || other.result == result));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,measuring,result);
+}
+
+@override
+String toString() {
+    return 'TailscalePeerPing(measuring: $measuring, result: $result)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TailscalePeerPingCopyWith<$Res> implements $TailscalePeerPingCopyWith<$Res> {
+  factory _$TailscalePeerPingCopyWith(_TailscalePeerPing value, $Res Function(_TailscalePeerPing) _then) = __$TailscalePeerPingCopyWithImpl;
+@override @useResult
+$Res call({
+ bool measuring, TailscalePingResult? result
+});
+
+
+@override $TailscalePingResultCopyWith<$Res>? get result;
+
+}
+/// @nodoc
+class __$TailscalePeerPingCopyWithImpl<$Res>
+    implements _$TailscalePeerPingCopyWith<$Res> {
+  __$TailscalePeerPingCopyWithImpl(this._self, this._then);
+
+  final _TailscalePeerPing _self;
+  final $Res Function(_TailscalePeerPing) _then;
+
+/// Create a copy of TailscalePeerPing
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? measuring = null,Object? result = freezed,}) {
+  return _then(_TailscalePeerPing(
+measuring: null == measuring ? _self.measuring : measuring // ignore: cast_nullable_to_non_nullable
+as bool,result: freezed == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as TailscalePingResult?,
+  ));
+}
+
+/// Create a copy of TailscalePeerPing
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TailscalePingResultCopyWith<$Res>? get result {
+    if (_self.result == null) {
+    return null;
+  }
+
+  return $TailscalePingResultCopyWith<$Res>(_self.result!, (value) {
+    return _then(_self.copyWith(result: value));
+  });
+}
+}
+
+/// @nodoc
+mixin _$TailscalePingBoard {
+
+ TailscaleNodeKey? get key; int get generation; Map<String, TailscalePeerPing> get peers;
+/// Create a copy of TailscalePingBoard
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TailscalePingBoardCopyWith<TailscalePingBoard> get copyWith => _$TailscalePingBoardCopyWithImpl<TailscalePingBoard>(this as TailscalePingBoard, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as TailscalePingBoard;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscalePingBoard&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.generation, _this.generation) || other.generation == _this.generation)&&const DeepCollectionEquality().equals(other.peers, _this.peers));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as TailscalePingBoard;
+  return Object.hash(runtimeType,_this.key,_this.generation,const DeepCollectionEquality().hash(_this.peers));
+}
+
+@override
+String toString() {
+  final _this = this as TailscalePingBoard;
+  return 'TailscalePingBoard(key: ${_this.key}, generation: ${_this.generation}, peers: ${_this.peers})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TailscalePingBoardCopyWith<$Res>  {
+  factory $TailscalePingBoardCopyWith(TailscalePingBoard value, $Res Function(TailscalePingBoard) _then) = _$TailscalePingBoardCopyWithImpl;
+@useResult
+$Res call({
+ TailscaleNodeKey? key, int generation, Map<String, TailscalePeerPing> peers
+});
+
+
+
+
+}
+/// @nodoc
+class _$TailscalePingBoardCopyWithImpl<$Res>
+    implements $TailscalePingBoardCopyWith<$Res> {
+  _$TailscalePingBoardCopyWithImpl(this._self, this._then);
+
+  final TailscalePingBoard _self;
+  final $Res Function(TailscalePingBoard) _then;
+
+/// Create a copy of TailscalePingBoard
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? key = freezed,Object? generation = null,Object? peers = null,}) {
+  return _then(TailscalePingBoard(
+key: freezed == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as TailscaleNodeKey?,generation: null == generation ? _self.generation : generation // ignore: cast_nullable_to_non_nullable
+as int,peers: null == peers ? _self.peers : peers // ignore: cast_nullable_to_non_nullable
+as Map<String, TailscalePeerPing>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [TailscalePingBoard].
+extension TailscalePingBoardPatterns on TailscalePingBoard {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TailscalePingBoard value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TailscalePingBoard() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TailscalePingBoard value)  $default,){
+final _that = this;
+switch (_that) {
+case _TailscalePingBoard():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TailscalePingBoard value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TailscalePingBoard() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TailscaleNodeKey? key,  int generation,  Map<String, TailscalePeerPing> peers)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TailscalePingBoard() when $default != null:
+return $default(_that.key,_that.generation,_that.peers);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TailscaleNodeKey? key,  int generation,  Map<String, TailscalePeerPing> peers)  $default,) {final _that = this;
+switch (_that) {
+case _TailscalePingBoard():
+return $default(_that.key,_that.generation,_that.peers);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TailscaleNodeKey? key,  int generation,  Map<String, TailscalePeerPing> peers)?  $default,) {final _that = this;
+switch (_that) {
+case _TailscalePingBoard() when $default != null:
+return $default(_that.key,_that.generation,_that.peers);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _TailscalePingBoard extends TailscalePingBoard {
+  const _TailscalePingBoard({this.key, this.generation = 0,  Map<String, TailscalePeerPing> peers = const {}}): _peers = peers,super._();
+  
+
+@override final  TailscaleNodeKey? key;
+@override@JsonKey() final  int generation;
+ final  Map<String, TailscalePeerPing> _peers;
+@override@JsonKey() Map<String, TailscalePeerPing> get peers {
+  if (_peers is EqualUnmodifiableMapView) return _peers;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_peers);
+}
+
+
+/// Create a copy of TailscalePingBoard
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TailscalePingBoardCopyWith<_TailscalePingBoard> get copyWith => __$TailscalePingBoardCopyWithImpl<_TailscalePingBoard>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscalePingBoard&&(identical(other.key, key) || other.key == key)&&(identical(other.generation, generation) || other.generation == generation)&&const DeepCollectionEquality().equals(other.peers, _peers));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,key,generation,const DeepCollectionEquality().hash(_peers));
+}
+
+@override
+String toString() {
+    return 'TailscalePingBoard(key: $key, generation: $generation, peers: $peers)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TailscalePingBoardCopyWith<$Res> implements $TailscalePingBoardCopyWith<$Res> {
+  factory _$TailscalePingBoardCopyWith(_TailscalePingBoard value, $Res Function(_TailscalePingBoard) _then) = __$TailscalePingBoardCopyWithImpl;
+@override @useResult
+$Res call({
+ TailscaleNodeKey? key, int generation, Map<String, TailscalePeerPing> peers
+});
+
+
+
+
+}
+/// @nodoc
+class __$TailscalePingBoardCopyWithImpl<$Res>
+    implements _$TailscalePingBoardCopyWith<$Res> {
+  __$TailscalePingBoardCopyWithImpl(this._self, this._then);
+
+  final _TailscalePingBoard _self;
+  final $Res Function(_TailscalePingBoard) _then;
+
+/// Create a copy of TailscalePingBoard
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? key = freezed,Object? generation = null,Object? peers = null,}) {
+  return _then(_TailscalePingBoard(
+key: freezed == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as TailscaleNodeKey?,generation: null == generation ? _self.generation : generation // ignore: cast_nullable_to_non_nullable
+as int,peers: null == peers ? _self._peers : peers // ignore: cast_nullable_to_non_nullable
+as Map<String, TailscalePeerPing>,
   ));
 }
 
@@ -4233,7 +5701,7 @@ as bool,
 /// @nodoc
 mixin _$TailscaleStatus {
 
- TailscaleNode get node;@JsonKey(name: 'auth-url-ready') bool get authUrlReady;@JsonKey(name: 'have-node-key') bool get haveNodeKey; TailscalePeer? get self;@JsonKey(name: 'login-user') TailscaleUser? get loginUser; TailscaleTailnet? get tailnet; Map<String, TailscaleUser> get users; List<TailscalePeer> get peers; TailscalePrefs? get prefs; List<String> get health;
+ TailscaleNode get node;@JsonKey(name: 'auth-url-ready') bool get authUrlReady;@JsonKey(name: 'have-node-key') bool get haveNodeKey; TailscalePeer? get self;@JsonKey(name: 'login-user') TailscaleUser? get loginUser; TailscaleTailnet? get tailnet; Map<String, TailscaleUser> get users; List<TailscalePeer> get peers; TailscalePrefs? get prefs; List<String> get health;@JsonKey(name: 'auto-exit') TailscaleAutoExit? get autoExit;
 /// Create a copy of TailscaleStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4247,20 +5715,20 @@ $TailscaleStatusCopyWith<TailscaleStatus> get copyWith => _$TailscaleStatusCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as TailscaleStatus;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleStatus&&(identical(other.node, _this.node) || other.node == _this.node)&&(identical(other.authUrlReady, _this.authUrlReady) || other.authUrlReady == _this.authUrlReady)&&(identical(other.haveNodeKey, _this.haveNodeKey) || other.haveNodeKey == _this.haveNodeKey)&&(identical(other.self, _this.self) || other.self == _this.self)&&(identical(other.loginUser, _this.loginUser) || other.loginUser == _this.loginUser)&&(identical(other.tailnet, _this.tailnet) || other.tailnet == _this.tailnet)&&const DeepCollectionEquality().equals(other.users, _this.users)&&const DeepCollectionEquality().equals(other.peers, _this.peers)&&(identical(other.prefs, _this.prefs) || other.prefs == _this.prefs)&&const DeepCollectionEquality().equals(other.health, _this.health));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleStatus&&(identical(other.node, _this.node) || other.node == _this.node)&&(identical(other.authUrlReady, _this.authUrlReady) || other.authUrlReady == _this.authUrlReady)&&(identical(other.haveNodeKey, _this.haveNodeKey) || other.haveNodeKey == _this.haveNodeKey)&&(identical(other.self, _this.self) || other.self == _this.self)&&(identical(other.loginUser, _this.loginUser) || other.loginUser == _this.loginUser)&&(identical(other.tailnet, _this.tailnet) || other.tailnet == _this.tailnet)&&const DeepCollectionEquality().equals(other.users, _this.users)&&const DeepCollectionEquality().equals(other.peers, _this.peers)&&(identical(other.prefs, _this.prefs) || other.prefs == _this.prefs)&&const DeepCollectionEquality().equals(other.health, _this.health)&&(identical(other.autoExit, _this.autoExit) || other.autoExit == _this.autoExit));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TailscaleStatus;
-  return Object.hash(runtimeType,_this.node,_this.authUrlReady,_this.haveNodeKey,_this.self,_this.loginUser,_this.tailnet,const DeepCollectionEquality().hash(_this.users),const DeepCollectionEquality().hash(_this.peers),_this.prefs,const DeepCollectionEquality().hash(_this.health));
+  return Object.hash(runtimeType,_this.node,_this.authUrlReady,_this.haveNodeKey,_this.self,_this.loginUser,_this.tailnet,const DeepCollectionEquality().hash(_this.users),const DeepCollectionEquality().hash(_this.peers),_this.prefs,const DeepCollectionEquality().hash(_this.health),_this.autoExit);
 }
 
 @override
 String toString() {
   final _this = this as TailscaleStatus;
-  return 'TailscaleStatus(node: ${_this.node}, authUrlReady: ${_this.authUrlReady}, haveNodeKey: ${_this.haveNodeKey}, self: ${_this.self}, loginUser: ${_this.loginUser}, tailnet: ${_this.tailnet}, users: ${_this.users}, peers: ${_this.peers}, prefs: ${_this.prefs}, health: ${_this.health})';
+  return 'TailscaleStatus(node: ${_this.node}, authUrlReady: ${_this.authUrlReady}, haveNodeKey: ${_this.haveNodeKey}, self: ${_this.self}, loginUser: ${_this.loginUser}, tailnet: ${_this.tailnet}, users: ${_this.users}, peers: ${_this.peers}, prefs: ${_this.prefs}, health: ${_this.health}, autoExit: ${_this.autoExit})';
 }
 
 
@@ -4271,11 +5739,11 @@ abstract mixin class $TailscaleStatusCopyWith<$Res>  {
   factory $TailscaleStatusCopyWith(TailscaleStatus value, $Res Function(TailscaleStatus) _then) = _$TailscaleStatusCopyWithImpl;
 @useResult
 $Res call({
- TailscaleNode node,@JsonKey(name: 'auth-url-ready') bool authUrlReady,@JsonKey(name: 'have-node-key') bool haveNodeKey, TailscalePeer? self,@JsonKey(name: 'login-user') TailscaleUser? loginUser, TailscaleTailnet? tailnet, Map<String, TailscaleUser> users, List<TailscalePeer> peers, TailscalePrefs? prefs, List<String> health
+ TailscaleNode node,@JsonKey(name: 'auth-url-ready') bool authUrlReady,@JsonKey(name: 'have-node-key') bool haveNodeKey, TailscalePeer? self,@JsonKey(name: 'login-user') TailscaleUser? loginUser, TailscaleTailnet? tailnet, Map<String, TailscaleUser> users, List<TailscalePeer> peers, TailscalePrefs? prefs, List<String> health,@JsonKey(name: 'auto-exit') TailscaleAutoExit? autoExit
 });
 
 
-$TailscaleNodeCopyWith<$Res> get node;$TailscalePeerCopyWith<$Res>? get self;$TailscaleUserCopyWith<$Res>? get loginUser;$TailscaleTailnetCopyWith<$Res>? get tailnet;$TailscalePrefsCopyWith<$Res>? get prefs;
+$TailscaleNodeCopyWith<$Res> get node;$TailscalePeerCopyWith<$Res>? get self;$TailscaleUserCopyWith<$Res>? get loginUser;$TailscaleTailnetCopyWith<$Res>? get tailnet;$TailscalePrefsCopyWith<$Res>? get prefs;$TailscaleAutoExitCopyWith<$Res>? get autoExit;
 
 }
 /// @nodoc
@@ -4288,7 +5756,7 @@ class _$TailscaleStatusCopyWithImpl<$Res>
 
 /// Create a copy of TailscaleStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? node = null,Object? authUrlReady = null,Object? haveNodeKey = null,Object? self = freezed,Object? loginUser = freezed,Object? tailnet = freezed,Object? users = null,Object? peers = null,Object? prefs = freezed,Object? health = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? node = null,Object? authUrlReady = null,Object? haveNodeKey = null,Object? self = freezed,Object? loginUser = freezed,Object? tailnet = freezed,Object? users = null,Object? peers = null,Object? prefs = freezed,Object? health = null,Object? autoExit = freezed,}) {
   return _then(TailscaleStatus(
 node: null == node ? _self.node : node // ignore: cast_nullable_to_non_nullable
 as TailscaleNode,authUrlReady: null == authUrlReady ? _self.authUrlReady : authUrlReady // ignore: cast_nullable_to_non_nullable
@@ -4300,7 +5768,8 @@ as TailscaleTailnet?,users: null == users ? _self.users : users // ignore: cast_
 as Map<String, TailscaleUser>,peers: null == peers ? _self.peers : peers // ignore: cast_nullable_to_non_nullable
 as List<TailscalePeer>,prefs: freezed == prefs ? _self.prefs : prefs // ignore: cast_nullable_to_non_nullable
 as TailscalePrefs?,health: null == health ? _self.health : health // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,autoExit: freezed == autoExit ? _self.autoExit : autoExit // ignore: cast_nullable_to_non_nullable
+as TailscaleAutoExit?,
   ));
 }
 /// Create a copy of TailscaleStatus
@@ -4359,6 +5828,18 @@ $TailscalePrefsCopyWith<$Res>? get prefs {
 
   return $TailscalePrefsCopyWith<$Res>(_self.prefs!, (value) {
     return _then(_self.copyWith(prefs: value));
+  });
+}/// Create a copy of TailscaleStatus
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TailscaleAutoExitCopyWith<$Res>? get autoExit {
+    if (_self.autoExit == null) {
+    return null;
+  }
+
+  return $TailscaleAutoExitCopyWith<$Res>(_self.autoExit!, (value) {
+    return _then(_self.copyWith(autoExit: value));
   });
 }
 }
@@ -4442,10 +5923,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TailscaleNode node, @JsonKey(name: 'auth-url-ready')  bool authUrlReady, @JsonKey(name: 'have-node-key')  bool haveNodeKey,  TailscalePeer? self, @JsonKey(name: 'login-user')  TailscaleUser? loginUser,  TailscaleTailnet? tailnet,  Map<String, TailscaleUser> users,  List<TailscalePeer> peers,  TailscalePrefs? prefs,  List<String> health)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TailscaleNode node, @JsonKey(name: 'auth-url-ready')  bool authUrlReady, @JsonKey(name: 'have-node-key')  bool haveNodeKey,  TailscalePeer? self, @JsonKey(name: 'login-user')  TailscaleUser? loginUser,  TailscaleTailnet? tailnet,  Map<String, TailscaleUser> users,  List<TailscalePeer> peers,  TailscalePrefs? prefs,  List<String> health, @JsonKey(name: 'auto-exit')  TailscaleAutoExit? autoExit)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TailscaleStatus() when $default != null:
-return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that.loginUser,_that.tailnet,_that.users,_that.peers,_that.prefs,_that.health);case _:
+return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that.loginUser,_that.tailnet,_that.users,_that.peers,_that.prefs,_that.health,_that.autoExit);case _:
   return orElse();
 
 }
@@ -4463,10 +5944,10 @@ return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TailscaleNode node, @JsonKey(name: 'auth-url-ready')  bool authUrlReady, @JsonKey(name: 'have-node-key')  bool haveNodeKey,  TailscalePeer? self, @JsonKey(name: 'login-user')  TailscaleUser? loginUser,  TailscaleTailnet? tailnet,  Map<String, TailscaleUser> users,  List<TailscalePeer> peers,  TailscalePrefs? prefs,  List<String> health)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TailscaleNode node, @JsonKey(name: 'auth-url-ready')  bool authUrlReady, @JsonKey(name: 'have-node-key')  bool haveNodeKey,  TailscalePeer? self, @JsonKey(name: 'login-user')  TailscaleUser? loginUser,  TailscaleTailnet? tailnet,  Map<String, TailscaleUser> users,  List<TailscalePeer> peers,  TailscalePrefs? prefs,  List<String> health, @JsonKey(name: 'auto-exit')  TailscaleAutoExit? autoExit)  $default,) {final _that = this;
 switch (_that) {
 case _TailscaleStatus():
-return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that.loginUser,_that.tailnet,_that.users,_that.peers,_that.prefs,_that.health);case _:
+return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that.loginUser,_that.tailnet,_that.users,_that.peers,_that.prefs,_that.health,_that.autoExit);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4483,10 +5964,10 @@ return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TailscaleNode node, @JsonKey(name: 'auth-url-ready')  bool authUrlReady, @JsonKey(name: 'have-node-key')  bool haveNodeKey,  TailscalePeer? self, @JsonKey(name: 'login-user')  TailscaleUser? loginUser,  TailscaleTailnet? tailnet,  Map<String, TailscaleUser> users,  List<TailscalePeer> peers,  TailscalePrefs? prefs,  List<String> health)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TailscaleNode node, @JsonKey(name: 'auth-url-ready')  bool authUrlReady, @JsonKey(name: 'have-node-key')  bool haveNodeKey,  TailscalePeer? self, @JsonKey(name: 'login-user')  TailscaleUser? loginUser,  TailscaleTailnet? tailnet,  Map<String, TailscaleUser> users,  List<TailscalePeer> peers,  TailscalePrefs? prefs,  List<String> health, @JsonKey(name: 'auto-exit')  TailscaleAutoExit? autoExit)?  $default,) {final _that = this;
 switch (_that) {
 case _TailscaleStatus() when $default != null:
-return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that.loginUser,_that.tailnet,_that.users,_that.peers,_that.prefs,_that.health);case _:
+return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that.loginUser,_that.tailnet,_that.users,_that.peers,_that.prefs,_that.health,_that.autoExit);case _:
   return null;
 
 }
@@ -4498,7 +5979,7 @@ return $default(_that.node,_that.authUrlReady,_that.haveNodeKey,_that.self,_that
 @JsonSerializable()
 
 class _TailscaleStatus implements TailscaleStatus {
-  const _TailscaleStatus({required this.node, @JsonKey(name: 'auth-url-ready') this.authUrlReady = false, @JsonKey(name: 'have-node-key') this.haveNodeKey = false, this.self, @JsonKey(name: 'login-user') this.loginUser, this.tailnet,  Map<String, TailscaleUser> users = const {},  List<TailscalePeer> peers = const [], this.prefs,  List<String> health = const []}): _users = users,_peers = peers,_health = health;
+  const _TailscaleStatus({required this.node, @JsonKey(name: 'auth-url-ready') this.authUrlReady = false, @JsonKey(name: 'have-node-key') this.haveNodeKey = false, this.self, @JsonKey(name: 'login-user') this.loginUser, this.tailnet,  Map<String, TailscaleUser> users = const {},  List<TailscalePeer> peers = const [], this.prefs,  List<String> health = const [], @JsonKey(name: 'auto-exit') this.autoExit}): _users = users,_peers = peers,_health = health;
   factory _TailscaleStatus.fromJson(Map<String, dynamic> json) => _$TailscaleStatusFromJson(json);
 
 @override final  TailscaleNode node;
@@ -4529,6 +6010,7 @@ class _TailscaleStatus implements TailscaleStatus {
   return EqualUnmodifiableListView(_health);
 }
 
+@override@JsonKey(name: 'auto-exit') final  TailscaleAutoExit? autoExit;
 
 /// Create a copy of TailscaleStatus
 /// with the given fields replaced by the non-null parameter values.
@@ -4543,18 +6025,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleStatus&&(identical(other.node, node) || other.node == node)&&(identical(other.authUrlReady, authUrlReady) || other.authUrlReady == authUrlReady)&&(identical(other.haveNodeKey, haveNodeKey) || other.haveNodeKey == haveNodeKey)&&(identical(other.self, self) || other.self == self)&&(identical(other.loginUser, loginUser) || other.loginUser == loginUser)&&(identical(other.tailnet, tailnet) || other.tailnet == tailnet)&&const DeepCollectionEquality().equals(other.users, _users)&&const DeepCollectionEquality().equals(other.peers, _peers)&&(identical(other.prefs, prefs) || other.prefs == prefs)&&const DeepCollectionEquality().equals(other.health, _health));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleStatus&&(identical(other.node, node) || other.node == node)&&(identical(other.authUrlReady, authUrlReady) || other.authUrlReady == authUrlReady)&&(identical(other.haveNodeKey, haveNodeKey) || other.haveNodeKey == haveNodeKey)&&(identical(other.self, self) || other.self == self)&&(identical(other.loginUser, loginUser) || other.loginUser == loginUser)&&(identical(other.tailnet, tailnet) || other.tailnet == tailnet)&&const DeepCollectionEquality().equals(other.users, _users)&&const DeepCollectionEquality().equals(other.peers, _peers)&&(identical(other.prefs, prefs) || other.prefs == prefs)&&const DeepCollectionEquality().equals(other.health, _health)&&(identical(other.autoExit, autoExit) || other.autoExit == autoExit));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,node,authUrlReady,haveNodeKey,self,loginUser,tailnet,const DeepCollectionEquality().hash(_users),const DeepCollectionEquality().hash(_peers),prefs,const DeepCollectionEquality().hash(_health));
+    return Object.hash(runtimeType,node,authUrlReady,haveNodeKey,self,loginUser,tailnet,const DeepCollectionEquality().hash(_users),const DeepCollectionEquality().hash(_peers),prefs,const DeepCollectionEquality().hash(_health),autoExit);
 }
 
 @override
 String toString() {
-    return 'TailscaleStatus(node: $node, authUrlReady: $authUrlReady, haveNodeKey: $haveNodeKey, self: $self, loginUser: $loginUser, tailnet: $tailnet, users: $users, peers: $peers, prefs: $prefs, health: $health)';
+    return 'TailscaleStatus(node: $node, authUrlReady: $authUrlReady, haveNodeKey: $haveNodeKey, self: $self, loginUser: $loginUser, tailnet: $tailnet, users: $users, peers: $peers, prefs: $prefs, health: $health, autoExit: $autoExit)';
 }
 
 
@@ -4565,11 +6047,11 @@ abstract mixin class _$TailscaleStatusCopyWith<$Res> implements $TailscaleStatus
   factory _$TailscaleStatusCopyWith(_TailscaleStatus value, $Res Function(_TailscaleStatus) _then) = __$TailscaleStatusCopyWithImpl;
 @override @useResult
 $Res call({
- TailscaleNode node,@JsonKey(name: 'auth-url-ready') bool authUrlReady,@JsonKey(name: 'have-node-key') bool haveNodeKey, TailscalePeer? self,@JsonKey(name: 'login-user') TailscaleUser? loginUser, TailscaleTailnet? tailnet, Map<String, TailscaleUser> users, List<TailscalePeer> peers, TailscalePrefs? prefs, List<String> health
+ TailscaleNode node,@JsonKey(name: 'auth-url-ready') bool authUrlReady,@JsonKey(name: 'have-node-key') bool haveNodeKey, TailscalePeer? self,@JsonKey(name: 'login-user') TailscaleUser? loginUser, TailscaleTailnet? tailnet, Map<String, TailscaleUser> users, List<TailscalePeer> peers, TailscalePrefs? prefs, List<String> health,@JsonKey(name: 'auto-exit') TailscaleAutoExit? autoExit
 });
 
 
-@override $TailscaleNodeCopyWith<$Res> get node;@override $TailscalePeerCopyWith<$Res>? get self;@override $TailscaleUserCopyWith<$Res>? get loginUser;@override $TailscaleTailnetCopyWith<$Res>? get tailnet;@override $TailscalePrefsCopyWith<$Res>? get prefs;
+@override $TailscaleNodeCopyWith<$Res> get node;@override $TailscalePeerCopyWith<$Res>? get self;@override $TailscaleUserCopyWith<$Res>? get loginUser;@override $TailscaleTailnetCopyWith<$Res>? get tailnet;@override $TailscalePrefsCopyWith<$Res>? get prefs;@override $TailscaleAutoExitCopyWith<$Res>? get autoExit;
 
 }
 /// @nodoc
@@ -4582,7 +6064,7 @@ class __$TailscaleStatusCopyWithImpl<$Res>
 
 /// Create a copy of TailscaleStatus
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? node = null,Object? authUrlReady = null,Object? haveNodeKey = null,Object? self = freezed,Object? loginUser = freezed,Object? tailnet = freezed,Object? users = null,Object? peers = null,Object? prefs = freezed,Object? health = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? node = null,Object? authUrlReady = null,Object? haveNodeKey = null,Object? self = freezed,Object? loginUser = freezed,Object? tailnet = freezed,Object? users = null,Object? peers = null,Object? prefs = freezed,Object? health = null,Object? autoExit = freezed,}) {
   return _then(_TailscaleStatus(
 node: null == node ? _self.node : node // ignore: cast_nullable_to_non_nullable
 as TailscaleNode,authUrlReady: null == authUrlReady ? _self.authUrlReady : authUrlReady // ignore: cast_nullable_to_non_nullable
@@ -4594,7 +6076,8 @@ as TailscaleTailnet?,users: null == users ? _self._users : users // ignore: cast
 as Map<String, TailscaleUser>,peers: null == peers ? _self._peers : peers // ignore: cast_nullable_to_non_nullable
 as List<TailscalePeer>,prefs: freezed == prefs ? _self.prefs : prefs // ignore: cast_nullable_to_non_nullable
 as TailscalePrefs?,health: null == health ? _self._health : health // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,autoExit: freezed == autoExit ? _self.autoExit : autoExit // ignore: cast_nullable_to_non_nullable
+as TailscaleAutoExit?,
   ));
 }
 
@@ -4654,6 +6137,18 @@ $TailscalePrefsCopyWith<$Res>? get prefs {
 
   return $TailscalePrefsCopyWith<$Res>(_self.prefs!, (value) {
     return _then(_self.copyWith(prefs: value));
+  });
+}/// Create a copy of TailscaleStatus
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TailscaleAutoExitCopyWith<$Res>? get autoExit {
+    if (_self.autoExit == null) {
+    return null;
+  }
+
+  return $TailscaleAutoExitCopyWith<$Res>(_self.autoExit!, (value) {
+    return _then(_self.copyWith(autoExit: value));
   });
 }
 }

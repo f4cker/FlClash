@@ -117,6 +117,7 @@ class TailscaleAction extends _$TailscaleAction {
             _managed.state ?? const [],
             node.profileId,
           ),
+          autoName: currentAppLocalizations.tsExitAuto,
         ),
         acceptRoutes: acceptRoutes,
       );
@@ -190,15 +191,23 @@ class TailscaleAction extends _$TailscaleAction {
     return target;
   }
 
+  final _polling = <TailscaleNodeKey>{};
+  final _pollFailures = <TailscaleNodeKey, int>{};
+
   /// A failed read keeps the last status and marks it as not current.
-  Future<void> readStatus(TailscaleNode node) async {
+  Future<void> readStatus(TailscaleNode node, {bool silent = false}) async {
     final key = node.key;
-    if (_panel.of(key).reading) {
+    if (_panel.of(key).reading || _polling.contains(key)) {
       return;
     }
-    _panel.change(key, (state) => state.copyWith(reading: true));
+    if (silent) {
+      _polling.add(key);
+    } else {
+      _panel.change(key, (state) => state.copyWith(reading: true));
+    }
     try {
       final status = await _core.getTailscaleStatus(node.ref);
+      _pollFailures.remove(key);
       _publish(status.node);
       _panel.change(
         key,
@@ -226,10 +235,19 @@ class TailscaleAction extends _$TailscaleAction {
         _panel.change(key, (state) => state.copyWith(reading: false));
         return;
       }
+      final failures = (_pollFailures[key] ?? 0) + 1;
+      _pollFailures[key] = silent ? failures : 0;
       _panel.change(
         key,
-        (state) => state.copyWith(readFailed: true, reading: false),
+        (state) => state.copyWith(
+          readFailed: state.readFailed || !silent || failures > 1,
+          reading: false,
+        ),
       );
+    } finally {
+      if (silent) {
+        _polling.remove(key);
+      }
     }
   }
 
@@ -488,6 +506,28 @@ class TailscaleAction extends _$TailscaleAction {
       await readStatus(fresh);
     }
     return notice;
+  }
+
+  /// A test the Core could not run is a failure, never a timeout.
+  Future<void> ping(TailscaleNode node, TailscalePeer peer) async {
+    final pings = ref.read(tailscalePingsProvider.notifier);
+    if (!pings.begin(node, peer.id)) {
+      return;
+    }
+    TailscalePingResult? result;
+    try {
+      result = await _core.pingTailscale(node.ref, peer.id);
+    } catch (error) {
+      final code = _codeOf(error);
+      commonPrint.log(
+        'tailscale ${node.name} ping error ${code ?? error.runtimeType}',
+        logLevel: LogLevel.warning,
+      );
+      result = code == 'tailscale_ping_busy' || _isUnboundTailscaleError(error)
+          ? null
+          : TailscalePingResult(peerId: peer.id);
+    }
+    pings.finish(node, peer.id, result);
   }
 
   TailscaleLegacyStates get _legacy =>

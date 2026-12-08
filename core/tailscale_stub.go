@@ -62,6 +62,12 @@ func handleTailscaleRuntimeRules(TailscaleRoutesParams) (any, error) {
 
 func handleTailscaleExit(TailscaleRoutesParams) (any, error) { return nil, errTailscaleUnsupported }
 
+func handleTailscalePing(TailscalePingParams) (any, error) { return nil, errTailscaleUnsupported }
+
+func handleTailscaleSuggestExitNode(TailscaleNodeParams) (any, error) {
+	return nil, errTailscaleUnsupported
+}
+
 func followTailscaleExitSelections(map[string]string) {}
 
 func isTailscaleExitGroup(constant.Proxy) bool { return false }

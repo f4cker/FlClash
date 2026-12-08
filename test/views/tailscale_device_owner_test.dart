@@ -156,7 +156,11 @@ void main() {
     final text = tester.widget<Text>(name);
     expect(text.maxLines, 1);
     expect(text.overflow, TextOverflow.ellipsis);
-    expect(tester.getSize(name).width, lessThan(150));
+    expect(
+      tester.getSize(name).width,
+      lessThan(480),
+      reason: 'the stacked row indents under the avatar',
+    );
     expect(inRow('office-hk', find.byTooltip(network)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
