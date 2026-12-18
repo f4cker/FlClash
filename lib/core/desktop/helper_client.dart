@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
+import 'package:ffi/ffi.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -140,12 +142,29 @@ final class HelperClient {
   }
 
   static String _defaultHelperPath() {
-    final context = _pathContext;
-    return context.join(
-      context.dirname(Platform.resolvedExecutable),
-      Platform.isWindows ? '$appHelperService.exe' : appHelperService,
-    );
+    if (Platform.isWindows) {
+      return windowsHelperPath(_programFiles);
+    }
+    return p.join(p.dirname(Platform.resolvedExecutable), appHelperService);
   }
+
+  static String windowsHelperPath(String programFiles) =>
+      p.windows.join(programFiles, appHelperService, '$appHelperService.exe');
+
+  static final _programFiles = using((arena) {
+    const csidlProgramFiles = 0x0026;
+    final buffer = arena<Uint16>(260).cast<Utf16>();
+    final folderPath = DynamicLibrary.open('shell32.dll')
+        .lookupFunction<
+          Int32 Function(IntPtr, Int32, IntPtr, Uint32, Pointer<Utf16>),
+          int Function(int, int, int, int, Pointer<Utf16>)
+        >('SHGetFolderPathW');
+    final status = folderPath(0, csidlProgramFiles, 0, 0, buffer);
+    if (status != 0 || buffer.length == 0) {
+      throw OSError('Unable to locate Program Files', status);
+    }
+    return buffer.toDartString();
+  });
 
   Future<HelperReadiness> readiness({
     Duration? timeout,

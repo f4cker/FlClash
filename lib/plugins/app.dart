@@ -22,7 +22,14 @@ const _downloadFailed = 16;
 const _downloadPollInterval = Duration(milliseconds: 500);
 
 bool packageInstallFailed(int status) =>
-    status != _packageInstallSucceeded && status != _packageInstallAborted;
+    status != _packageInstallSucceeded && !packageInstallAborted(status);
+
+bool packageInstallAborted(int? status) => status == _packageInstallAborted;
+
+@visibleForTesting
+App? Function() resolveApkInstaller = () => app;
+
+App? get apkInstaller => resolveApkInstaller();
 
 class App {
   static App? _instance;
@@ -284,6 +291,14 @@ class App {
   Future<void> clearDownloads() async {
     await methodChannel.invokeMethod<bool>('clearDownloads');
   }
+
+  Future<bool> canRequestPackageInstalls() async =>
+      await methodChannel.invokeMethod<bool>('canRequestPackageInstalls') ==
+      true;
+
+  Future<bool> openInstallPermissionSettings() async =>
+      await methodChannel.invokeMethod<bool>('openInstallPermissionSettings') ==
+      true;
 
   /// An accepted update ends this process before its status can arrive.
   Future<int?> installPackage(String path) {

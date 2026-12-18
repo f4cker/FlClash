@@ -158,14 +158,14 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
         return setupResult
     }
 
-    override suspend fun startService(options: VpnOptions): Boolean {
+    override suspend fun startService(request: RunRequest, options: VpnOptions): Boolean {
         startCalls++
         lastStartOptions = options
         beforeStartService?.invoke()
         if (!startSucceeds) {
             return false
         }
-        runtime = ServiceRuntime(vpn = runsAsVpn ?: options.enable, startedAtMillis = STARTED_AT)
+        runtime = ServiceRuntime(request, options.copy(enable = runsAsVpn ?: options.enable), STARTED_AT)
         return true
     }
 
@@ -484,6 +484,59 @@ class ServiceStateMachineTest {
 
         assertFalse(machine.requestStart().await())
         assertEquals(0, host.stoppedNotifications)
+    }
+
+    @Test
+    fun `a failing tun stops and reports only its own run once`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState())
+        machine.requestStart().await()
+        val first = requireNotNull(host.runtime)
+        machine.requestStop()
+        machine.requestStart().await()
+        machine.handleTunFailure(first)
+        assertEquals(RunState.STARTED, machine.runState.value)
+        val second = requireNotNull(host.runtime)
+        machine.handleTunFailure(second)
+        machine.handleTunFailure(second)
+        assertEquals(RunState.STOPPED, machine.runState.value)
+        assertEquals(listOf(StartFailure.TUN), host.stopFailures)
+        assertEquals(2, host.stopCalls)
+    }
+
+    @Test
+    fun `a replacement start after stop adopts the latest options even if stop is superseded`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState())
+        machine.requestStart().await()
+        val before = requireNotNull(host.runtime)
+        machine.requestStop()
+        machine.syncSharedState(configuredState(stack = "mixed"))
+        assertTrue(machine.requestStart().await())
+        machine.handleTunFailure(before)
+        assertEquals("mixed", host.runtime?.options?.stack)
+        assertEquals(1, host.stopCalls)
+        assertEquals(2, host.startCalls)
+        assertTrue(host.stopFailures.isEmpty())
+    }
+
+    @Test
+    fun `a duplicate start adopting a run receives its later tun failure`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState())
+        host.beforeStartService = {
+            host.beforeStartService = null
+            machine.requestStart()
+        }
+        machine.requestStart().await()
+        testScheduler.runCurrent()
+        machine.handleTunFailure(requireNotNull(host.runtime))
+        assertFalse(machine.isRunRequested)
+        assertEquals(1, host.startCalls)
+        assertEquals(listOf(StartFailure.TUN), host.stopFailures)
     }
 
     @Test

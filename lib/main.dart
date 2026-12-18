@@ -16,6 +16,7 @@ import 'common/macos_managed_native_library.dart';
 import 'common/native_load_verification.dart';
 import 'common/preferences_store.dart';
 import 'common/window.dart';
+import 'manager/held_escape_guard.dart';
 
 void main(List<String> args) {
   if (isNativeLoadVerificationRequested(args)) {
@@ -49,13 +50,15 @@ void main(List<String> args) {
           ..manifestCacheDir = updateManifestCacheDir;
         updateLog = UpdateLog(path: UpdateLog.defaultPath);
         runApp(
-          UncontrolledProviderScope(
-            container: container,
-            child: const Application(),
+          guardedRoot(
+            UncontrolledProviderScope(
+              container: container,
+              child: const Application(),
+            ),
           ),
         );
       } catch (e, s) {
-        runApp(initFailureApp(e, s));
+        runApp(guardedRoot(initFailureApp(e, s)));
         unawaited(window?.showInitFailure(onExit: _exitAfterInitFailure));
       }
     },
@@ -66,6 +69,9 @@ void main(List<String> args) {
     },
   );
 }
+
+@visibleForTesting
+Widget guardedRoot(Widget app) => HeldEscapeGuard(child: app);
 
 @visibleForTesting
 Widget initFailureApp(Object error, StackTrace stack) {

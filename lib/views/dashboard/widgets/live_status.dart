@@ -450,8 +450,8 @@ macHelperToneColors(ColorScheme colorScheme, MacHelperBarTone tone) =>
       MacHelperBarTone.failure => (
         container: colorScheme.errorContainer,
         onContainer: colorScheme.onErrorContainer,
-        accent: colorScheme.error,
-        onAccent: colorScheme.onError,
+        accent: colorScheme.errorFill,
+        onAccent: colorScheme.onErrorFill,
       ),
       MacHelperBarTone.waiting => (
         container: colorScheme.primaryContainer,
@@ -462,14 +462,14 @@ macHelperToneColors(ColorScheme colorScheme, MacHelperBarTone tone) =>
       MacHelperBarTone.ready => (
         container: colorScheme.successContainer,
         onContainer: colorScheme.onSuccessContainer,
-        accent: colorScheme.success,
-        onAccent: colorScheme.onSuccess,
+        accent: colorScheme.successFill,
+        onAccent: colorScheme.onSuccessFill,
       ),
       MacHelperBarTone.action => (
         container: colorScheme.warningContainer,
         onContainer: colorScheme.onWarningContainer,
-        accent: colorScheme.warning,
-        onAccent: colorScheme.onWarning,
+        accent: colorScheme.warningFill,
+        onAccent: colorScheme.onWarningFill,
       ),
     };
 
@@ -513,17 +513,15 @@ class _RunningCoreButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final fill = colorScheme.successContainer;
-    final pane = TonalButtonTheme.glassOf(context)
-        ? LiquidGlassStyle.tinted(colorScheme, fill)
-        : null;
+    final pane = TonalButtonTheme.glassOf(context) ? fill : null;
     return IconButton.filled(
       tooltip: context.appLocalizations.liveStatus,
       style: ButtonStyle.from(
         backgroundColor: pane == null ? fill : Colors.transparent,
         foregroundColor: colorScheme.onSuccessContainer,
-        backgroundBuilder: pane == null
+        backgroundLayer: pane == null
             ? null
-            : LiquidGlass.buttonBackground((_) => pane),
+            : LiquidGlass.buttonBackground(colorScheme, (_) => fill),
         pressLook: PressLook.none,
       ),
       onPressed: onPressed,
@@ -609,14 +607,14 @@ class _LiveStatusPill extends StatelessWidget {
       _ => null,
     };
     final pane = TonalButtonTheme.glassOf(context) && fill != null
-        ? LiquidGlassStyle.tinted(colorScheme, fill)
+        ? fill
         : null;
     final style = ButtonStyle.from(
       backgroundColor: pane == null ? fill : Colors.transparent,
       foregroundColor: content,
-      backgroundBuilder: pane == null
+      backgroundLayer: pane == null
           ? null
-          : LiquidGlass.buttonBackground((_) => pane),
+          : LiquidGlass.buttonBackground(colorScheme, (_) => fill),
       pressLook: PressLook.none,
     );
     return Semantics(

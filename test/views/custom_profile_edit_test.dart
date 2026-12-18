@@ -922,7 +922,18 @@ void main() {
       expect(find.text(GroupType.Relay.name), findsNothing);
     });
 
-    testWidgets('offers tolerance only to a url-test group', (tester) async {
+    testWidgets('offers policy priority and tolerance to Smart', (
+      tester,
+    ) async {
+      container = buildContainer(_group().copyWith(type: GroupType.Smart));
+      await pumpGroupSheet(tester);
+      await _openOptions(tester);
+      expect(find.text(currentAppLocalizations.tolerance), findsOneWidget);
+      expect(find.text(currentAppLocalizations.policyPriority), findsOneWidget);
+      expect(find.text(currentAppLocalizations.strategy), findsNothing);
+    });
+
+    testWidgets('offers tolerance to a url-test group', (tester) async {
       container = buildContainer(_group());
 
       await pumpGroupSheet(tester);

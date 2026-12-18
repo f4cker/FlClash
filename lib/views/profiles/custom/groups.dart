@@ -38,6 +38,7 @@ enum _GroupOption {
   lazy,
   expectedStatus,
   tolerance,
+  policyPriority,
   defaultSelected,
   strategy,
   hashKey,
@@ -53,6 +54,7 @@ enum _GroupOption {
     lazy => l.testWhenUsed,
     expectedStatus => l.expectedStatus,
     tolerance => l.tolerance,
+    policyPriority => l.policyPriority,
     defaultSelected => l.defaultSelected,
     strategy => l.strategy,
     hashKey => l.hashByInUser,
@@ -67,7 +69,8 @@ enum _GroupOption {
     maxFailedTimes ||
     lazy ||
     expectedStatus ||
-    tolerance => l.healthCheck,
+    tolerance ||
+    policyPriority => l.healthCheck,
     emptyFallback ||
     defaultSelected ||
     strategy ||
@@ -78,7 +81,8 @@ enum _GroupOption {
 
   bool appliesTo(GroupType type, LoadBalanceStrategy? strategy) =>
       switch (this) {
-        tolerance => type == GroupType.URLTest,
+        tolerance => type == GroupType.URLTest || type == GroupType.Smart,
+        policyPriority => type == GroupType.Smart,
         defaultSelected => type == GroupType.Selector,
         _GroupOption.strategy => type == GroupType.LoadBalance,
         hashKey =>
@@ -96,6 +100,7 @@ enum _GroupOption {
     lazy => group.lazy != null,
     expectedStatus => group.expectedStatus != null,
     tolerance => group.tolerance != null,
+    policyPriority => group.policyPriority != null,
     defaultSelected => group.defaultSelected != null,
     _GroupOption.strategy => group.strategy != null,
     hashKey => group.hashKey != null,
@@ -111,6 +116,7 @@ enum _GroupOption {
     lazy => group.copyWith(lazy: true),
     expectedStatus => group.copyWith(expectedStatus: ''),
     tolerance => group.copyWith(tolerance: 0),
+    policyPriority => group.copyWith(policyPriority: ''),
     _GroupOption.strategy => group.copyWith(
       strategy: LoadBalanceStrategy.consistentHashing,
     ),
@@ -130,6 +136,7 @@ enum _GroupOption {
     lazy => group.copyWith(lazy: null),
     expectedStatus => group.copyWith(expectedStatus: null),
     tolerance => group.copyWith(tolerance: null),
+    policyPriority => group.copyWith(policyPriority: null),
     defaultSelected => group.copyWith(defaultSelected: null),
     _GroupOption.strategy => group.copyWith(strategy: null),
     hashKey => group.copyWith(hashKey: null),
@@ -1285,6 +1292,22 @@ class _EditProxyGroupViewState extends ConsumerState<EditProxyGroupView> {
         option,
         (state) => state.expectedStatus,
         (value) => _buildExpectedStatusItem(value, leading),
+      ),
+      _GroupOption.policyPriority => _optionField(
+        option,
+        (state) => state.policyPriority,
+        (value) => _buildItem(
+          title: appLocalizations.policyPriority,
+          leading: leading,
+          trailing: FormRowTextField(
+            initialValue: value,
+            inputFormatters: TextInputLimits.limit(TextInputLimits.filter),
+            hintText: 'HK:1.5;JP:0.8',
+            onChanged: (text) => ref
+                .read(proxyGroupProvider.notifier)
+                .update((state) => state.copyWith(policyPriority: text)),
+          ),
+        ),
       ),
       _GroupOption.tolerance => _optionField(
         option,

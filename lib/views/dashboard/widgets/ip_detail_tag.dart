@@ -176,7 +176,7 @@ class _IpDetailTagState extends State<IpDetailTag> {
         canRequestFocus: enabled,
         excludeFromSemantics: true,
         onHover: (value) => _set(() => _hovered = value),
-        onPressedChanged: (value) => _set(() => _pressed = value),
+        onPressChange: (value) => _set(() => _pressed = value),
         onFocusChange: (value) => _set(() => _focused = value),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: IpDetailTagStyle.minHit),

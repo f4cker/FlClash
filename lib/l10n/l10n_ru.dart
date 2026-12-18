@@ -693,6 +693,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backgroundBlur => 'Размытие фона';
 
   @override
+  String get listIcons => 'Значки списков';
+
+  @override
+  String get filledIcons => 'Заполненные значки';
+
+  @override
   String get liquidGlass => 'Жидкое стекло';
 
   @override
@@ -2458,6 +2464,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get strategy => 'Стратегия';
+
+  @override
+  String get advertiseTags => 'Объявляемые теги';
+
+  @override
+  String get policyPriority => 'Приоритет политик';
 
   @override
   String get tolerance => 'Допуск';
@@ -4237,6 +4249,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get updateInstallFailed =>
       'Не удалось установить обновление. Его можно скачать на странице релиза.';
+
+  @override
+  String get updateInstallPermissionRequired => 'Требуется разрешение';
+
+  @override
+  String get updateInstallPermissionDesc =>
+      'У Flash ещё нет разрешения на установку приложений, поэтому Android заблокирует это обновление. Включите «Установка неизвестных приложений» для Flash в настройках системы, затем вернитесь и установите обновление.';
 
   @override
   String get updateNotVerified =>
@@ -9330,6 +9349,9 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get vpnPermissionNotGranted =>
       'Разрешение на VPN не выдано, поэтому VPN не запущен. Постоянная VPN, заданная для другого приложения, тоже мешает запуску.';
+
+  @override
+  String get vpnTunnelFailed => 'VPN остановлен из-за сбоя туннеля.';
 
   @override
   String get vpnServiceStartFailed => 'Не удалось запустить службу VPN.';

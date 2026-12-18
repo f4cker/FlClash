@@ -677,6 +677,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backgroundBlur => '背景のぼかし';
 
   @override
+  String get listIcons => 'リストのアイコン';
+
+  @override
+  String get filledIcons => '塗りつぶしアイコン';
+
+  @override
   String get liquidGlass => 'リキッドグラス';
 
   @override
@@ -2347,6 +2353,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get strategy => '戦略';
+
+  @override
+  String get advertiseTags => '公開するタグ';
+
+  @override
+  String get policyPriority => 'ポリシーの優先度';
 
   @override
   String get tolerance => '許容値';
@@ -4050,6 +4062,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updateInstallFailed => '更新をインストールできませんでした。リリースページからダウンロードできます。';
+
+  @override
+  String get updateInstallPermissionRequired => '権限が必要です';
+
+  @override
+  String get updateInstallPermissionDesc =>
+      'Flash にはまだアプリをインストールする権限がないため、Android はこのアップデートをブロックします。システム設定で Flash の「不明なアプリのインストール」をオンにしてから、戻ってアップデートをインストールしてください。';
 
   @override
   String get updateNotVerified => 'ダウンロードした更新を検証できませんでした。';
@@ -9024,6 +9043,9 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get vpnPermissionNotGranted =>
       'VPN の権限が許可されなかったため、VPN は起動しませんでした。ほかのアプリが常時接続 VPN に設定されている場合も起動できません。';
+
+  @override
+  String get vpnTunnelFailed => 'トンネルでエラーが発生したため、VPN が停止しました。';
 
   @override
   String get vpnServiceStartFailed => 'VPN サービスを起動できませんでした。';

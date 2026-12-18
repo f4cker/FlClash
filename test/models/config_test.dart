@@ -18,6 +18,27 @@ T roundTrip<T>(
 }
 
 void main() {
+  test('Sudoku version 2 fields follow the server key', () {
+    const v1 = CustomProxy(
+      id: 1,
+      definition: {'type': 'sudoku', 'key': 'private'},
+    );
+    expect(v1.options, contains(ProxyField.serverKey));
+    expect(v1.options, isNot(contains(ProxyField.udpMode)));
+    final v2 = v1
+        .withField(ProxyField.serverKey, 'public')
+        .withField(ProxyField.udpMode, 'force')
+        .withField(ProxyField.conns, 3);
+    expect(v2.options, containsAll([ProxyField.udpMode, ProxyField.conns]));
+    expect(v2.definition['server-key'], 'public');
+    expect(v2.definition['udp-mode'], 'force');
+    expect(v2.withField(ProxyField.serverKey, null).definition, v1.definition);
+    expect(
+      v2.withType('tailscale').options,
+      contains(ProxyField.advertiseTags),
+    );
+  });
+
   group('GeoResource JSON', () {
     test('exposes mihomo raw config keys', () {
       expect(GeoResource.MMDB.configKey, 'mmdb');
@@ -1133,6 +1154,8 @@ void main() {
       expect(props.primaryColors, defaultPrimaryColors);
       expect(props.themeMode, ThemeMode.system);
       expect(props.pureBlack, false);
+      expect(props.filledPrefixIcons, isFalse);
+      expect(ThemeProps.fromJson({}).filledPrefixIcons, isFalse);
       expect(props.textScale.scale, 1.0);
     });
 
@@ -1146,12 +1169,14 @@ void main() {
         primaryColor: 0xFF123456,
         themeMode: ThemeMode.light,
         pureBlack: true,
+        filledPrefixIcons: true,
         textScale: TextScale(enable: true, scale: 1.5),
       );
       final restored = roundTrip(() => props.toJson(), ThemeProps.fromJson);
       expect(restored.primaryColor, 0xFF123456);
       expect(restored.themeMode, ThemeMode.light);
       expect(restored.pureBlack, true);
+      expect(restored.filledPrefixIcons, isTrue);
       expect(restored.textScale.scale, 1.5);
     });
 
@@ -1538,6 +1563,23 @@ void main() {
       expect(definition.containsKey('use'), isFalse);
       expect(definition.containsKey('filter'), isFalse);
       expect(definition.containsKey('max-failed-times'), isFalse);
+    });
+
+    test('preserves Smart priority only for a Smart group', () {
+      final smart = group.copyWith(
+        type: GroupType.Smart,
+        policyPriority: 'HK:1.5;JP:0.8',
+      );
+      final saved = roundTrip(smart.toJson, ProxyGroup.fromJson);
+      expect(saved.definition['type'], 'smart');
+      expect(saved.definition['tolerance'], 50);
+      expect(saved.definition['policy-priority'], smart.policyPriority);
+      expect(saved.definition.containsKey('strategy'), isFalse);
+      expect(
+        saved.copyWith(type: GroupType.URLTest).definition,
+        isNot(contains('policy-priority')),
+      );
+      expect(GroupType.parse('Smart').isComputedSelected, isTrue);
     });
 
     test('scopes tolerance and strategy to the types that read them', () {

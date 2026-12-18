@@ -368,26 +368,29 @@ void main() {
     },
   );
 
-  test('ping requires protocol 6 and the expected Helper path', () async {
-    final adapter = _ResponseAdapter((options) {
-      expect(options.queryParameters, {'coreSha256': _coreSha256});
-      return ResponseBody.fromString(
-        r'C:\Program Files\FlClash\FlClashHelperService.exe',
-        200,
-        headers: {
-          helperProtocolVersionHeader: [helperProtocolVersion],
-          Headers.contentTypeHeader: ['text/plain'],
-        },
+  test(
+    'ping requires the current protocol and installed Helper path',
+    () async {
+      final adapter = _ResponseAdapter((options) {
+        expect(options.queryParameters, {'coreSha256': _coreSha256});
+        return ResponseBody.fromString(
+          r'C:\Program Files\FlClashHelperService\FlClashHelperService.exe',
+          200,
+          headers: {
+            helperProtocolVersionHeader: [helperProtocolVersion],
+            Headers.contentTypeHeader: ['text/plain'],
+          },
+        );
+      });
+      final client = _client(
+        adapter,
+        expectedHelperPath: () =>
+            HelperClient.windowsHelperPath(r'C:\Program Files'),
       );
-    });
-    final client = _client(
-      adapter,
-      expectedHelperPath: () =>
-          r'C:\Program Files\FlClash\FlClashHelperService.exe',
-    );
 
-    expect(await client.readiness(), HelperReadiness.ready);
-  });
+      expect(await client.readiness(), HelperReadiness.ready);
+    },
+  );
 
   test('connection refusal reports a not-ready Helper', () async {
     final client = _client(
@@ -419,11 +422,11 @@ void main() {
     expect(await client.readiness(), HelperReadiness.notReady);
   });
 
-  test('ping rejects a Helper at the wrong path', () async {
+  test('ping rejects a Helper registered beside an old app', () async {
     final client = _client(
       _ResponseAdapter(
         (_) => ResponseBody.fromString(
-          r'C:\OtherHelper.exe',
+          r'C:\Program Files\FlClash\FlClashHelperService.exe',
           HttpStatus.ok,
           headers: {
             helperProtocolVersionHeader: [helperProtocolVersion],
@@ -431,6 +434,8 @@ void main() {
           },
         ),
       ),
+      expectedHelperPath: () =>
+          HelperClient.windowsHelperPath(r'C:\Program Files'),
     );
 
     expect(await client.readiness(), HelperReadiness.notReady);

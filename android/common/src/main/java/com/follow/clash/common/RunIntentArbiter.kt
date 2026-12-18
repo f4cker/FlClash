@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicReference
 class RunIntentArbiter(initialRunning: Boolean = false) {
     class Token internal constructor(
         val running: Boolean,
+        val generation: Any = Any(),
     )
 
     private val latest = AtomicReference(Token(initialRunning))
@@ -19,7 +20,11 @@ class RunIntentArbiter(initialRunning: Boolean = false) {
 
     fun current(): Token = latest.get()
 
-    fun request(running: Boolean): Token = Token(running).also(latest::set)
+    // A restart can supersede the queued stop before it executes. Even then
+    // it must bind a new service instead of adopting the pre-stop tunnel.
+    fun request(running: Boolean): Token = latest.updateAndGet { previous ->
+        if (running) Token(true, previous.generation) else Token(false)
+    }
 
     fun isCurrent(token: Token): Boolean = latest.get() === token
 

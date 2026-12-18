@@ -71,7 +71,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: TestApp(
-          theme: ThemeData(platform: TargetPlatform.macOS),
+          theme: ThemeData(tapTargetSize: TapTargetSize.shrinkWrap),
           themeMode: ThemeMode.light,
           child: ValueListenableBuilder<bool>(
             valueListenable: settingsVisible,

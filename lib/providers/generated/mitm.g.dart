@@ -81,7 +81,7 @@ final class MitmCaProvider
   MitmCa create() => MitmCa();
 }
 
-String _$mitmCaHash() => r'3f28eac660969ad99d590d119c39ad3d30250c7a';
+String _$mitmCaHash() => r'232fd736e2d34d93662cc565a2f5b3f42f33fce0';
 
 abstract class _$MitmCa extends $AsyncNotifier<MitmCertificate?> {
   FutureOr<MitmCertificate?> build();

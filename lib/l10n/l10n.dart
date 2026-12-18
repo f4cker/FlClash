@@ -83,8 +83,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -92,9 +91,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1391,6 +1388,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Background blur'**
   String get backgroundBlur;
+
+  /// No description provided for @listIcons.
+  ///
+  /// In en, this message translates to:
+  /// **'List icons'**
+  String get listIcons;
+
+  /// No description provided for @filledIcons.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled icons'**
+  String get filledIcons;
 
   /// No description provided for @liquidGlass.
   ///
@@ -4349,6 +4358,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Strategy'**
   String get strategy;
+
+  /// No description provided for @advertiseTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Advertised tags'**
+  String get advertiseTags;
+
+  /// No description provided for @policyPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy priority'**
+  String get policyPriority;
 
   /// No description provided for @tolerance.
   ///
@@ -7349,6 +7370,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The update could not be installed. You can download it from the release page instead.'**
   String get updateInstallFailed;
+
+  /// No description provided for @updateInstallPermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission needed'**
+  String get updateInstallPermissionRequired;
+
+  /// No description provided for @updateInstallPermissionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash is not allowed to install apps yet, so Android would block this update. Turn on \"Install unknown apps\" for Flash in system settings, then come back and install the update.'**
+  String get updateInstallPermissionDesc;
 
   /// No description provided for @updateNotVerified.
   ///
@@ -15220,6 +15253,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'VPN permission was not granted, so the VPN did not start. An always-on VPN set for another app also blocks it.'**
   String get vpnPermissionNotGranted;
+
+  /// No description provided for @vpnTunnelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN stopped because its tunnel failed.'**
+  String get vpnTunnelFailed;
 
   /// No description provided for @vpnServiceStartFailed.
   ///

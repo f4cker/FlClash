@@ -261,7 +261,21 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             }
 
             "openAppSettings" -> {
-                result.success(openAppSettings())
+                result.success(openAppSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS))
+            }
+
+            "canRequestPackageInstalls" -> reply(result) {
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                    GlobalState.application.packageManager.canRequestPackageInstalls()
+            }
+
+            "openInstallPermissionSettings" -> {
+                onMainThread {
+                    result.success(
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            openAppSettings(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
+                    )
+                }
             }
 
             "getLastExitInfo" -> reply(result) {
@@ -594,10 +608,10 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             QuickAction.TOGGLE -> R.drawable.ic_shortcut_toggle
         }
 
-    private fun openAppSettings(): Boolean {
+    private fun openAppSettings(action: String): Boolean {
         val activity = activity ?: return false
         return try {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            val intent = Intent(action).apply {
                 data = "package:${GlobalState.application.packageName}".toUri()
             }
             activity.startActivity(intent)

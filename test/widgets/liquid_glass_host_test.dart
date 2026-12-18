@@ -40,7 +40,7 @@ Widget _pane(Rect rect, {LiquidGlassStyle style = _clear, Widget? child}) =>
       child: LiquidGlass(style: style, child: child),
     );
 
-LiquidGlassCapture _capture() => LiquidGlassHost.debugLastCapture!;
+LiquidGlassCapture _capture() => LiquidGlassDebug.lastCapture!;
 
 class _HeldPane extends LeafRenderObjectWidget {
   const _HeldPane(
@@ -166,7 +166,7 @@ Future<Color> _behind(WidgetTester tester, _Pane pane, Offset point) async {
 }
 
 void main() {
-  setUp(() => LiquidGlassHost.debugLastCapture = null);
+  setUp(() => LiquidGlassDebug.lastCapture = null);
 
   testWidgets('a pane reads what lies behind it and not what it holds', (
     tester,
@@ -213,11 +213,11 @@ void main() {
     );
 
     await tester.pumpWidget(scene(inner: false));
-    expect(LiquidGlassHost.debugHeldCaptures, 0);
+    expect(LiquidGlassDebug.heldCaptures, 0);
 
     controller.clear();
     await tester.pumpWidget(scene(inner: true));
-    expect(LiquidGlassHost.debugHeldCaptures, 1);
+    expect(LiquidGlassDebug.heldCaptures, 1);
   });
 
   testWidgets('a host within another leaves its panes to the outer one', (
@@ -237,10 +237,10 @@ void main() {
       ),
     );
 
-    final before = LiquidGlassHost.debugCaptures;
+    final before = LiquidGlassDebug.captures;
     tester.binding.scheduleFrame();
     await tester.pump();
-    expect(LiquidGlassHost.debugCaptures - before, 1);
+    expect(LiquidGlassDebug.captures - before, 1);
     expect(_capture().panes, hasLength(1));
   });
 
@@ -547,8 +547,8 @@ void main() {
   testWidgets('a level redraws only the bands whose backdrop changed', (
     tester,
   ) async {
-    LiquidGlassHost.debugCarryBandsOverride = true;
-    addTearDown(() => LiquidGlassHost.debugCarryBandsOverride = null);
+    LiquidGlassDebug.carryBandsOverride = true;
+    addTearDown(() => LiquidGlassDebug.carryBandsOverride = null);
 
     await tester.pumpWidget(bandsScene(_red));
     expect(_capture().snapshots, 1);
@@ -798,7 +798,7 @@ void main() {
   testWidgets('a pane that skips the rim in its middle draws alike', (
     tester,
   ) async {
-    addTearDown(() => LiquidGlassHost.debugSkipRimOverride = null);
+    addTearDown(() => LiquidGlassDebug.skipRimOverride = null);
     final colorScheme = ColorScheme.fromSeed(seedColor: _blue);
     await tester.pumpWidget(
       _app(
@@ -824,7 +824,7 @@ void main() {
     await _shadersLoaded(tester);
 
     Future<List<int>> drawn({required bool skipping}) {
-      LiquidGlassHost.debugSkipRimOverride = skipping ? null : false;
+      LiquidGlassDebug.skipRimOverride = skipping ? null : false;
       tester.binding.scheduleFrame();
       return tester.pump().then((_) => _frame(tester));
     }
@@ -878,13 +878,13 @@ void main() {
       ),
     );
 
-    expect(LiquidGlassHost.debugLastCapture, isNull);
+    expect(LiquidGlassDebug.lastCapture, isNull);
   });
 
   testWidgets('a pane that leaves the tree lets go of its capture', (
     tester,
   ) async {
-    final held = LiquidGlassHost.debugHeldCaptures;
+    final held = LiquidGlassDebug.heldCaptures;
     Widget scene({required bool offstage, bool enabled = true}) => _app(
       Stack(
         children: [
@@ -904,16 +904,16 @@ void main() {
     );
 
     await tester.pumpWidget(scene(offstage: false));
-    expect(LiquidGlassHost.debugHeldCaptures, held + 2);
+    expect(LiquidGlassDebug.heldCaptures, held + 2);
 
     await tester.pumpWidget(scene(offstage: true));
     expect(_capture().panes, hasLength(1));
-    expect(LiquidGlassHost.debugHeldCaptures, held + 1);
+    expect(LiquidGlassDebug.heldCaptures, held + 1);
 
     await tester.pumpWidget(scene(offstage: false));
-    expect(LiquidGlassHost.debugHeldCaptures, held + 2);
+    expect(LiquidGlassDebug.heldCaptures, held + 2);
 
     await tester.pumpWidget(scene(offstage: false, enabled: false));
-    expect(LiquidGlassHost.debugHeldCaptures, held);
+    expect(LiquidGlassDebug.heldCaptures, held);
   });
 }

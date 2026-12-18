@@ -578,7 +578,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(currentAppLocalizations.showPassword));
       await tester.pump();
-      expect(tester.widget<EditableText>(password).obscureText, isFalse);
+      final revealed = tester.widget<EditableText>(password);
+      expect(revealed.obscureText, isFalse);
+      expect(revealed.autocorrect, isFalse);
+      expect(revealed.enableSuggestions, isFalse);
+      expect(revealed.enableIMEPersonalizedLearning, isFalse);
 
       await tester.enterText(password, 'secret');
       await tester.tap(find.byTooltip(currentAppLocalizations.save));

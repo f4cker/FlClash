@@ -132,7 +132,7 @@ type MountTarget struct {
 	Relay  []string         `json:"relay"`
 }
 
-var mountableGroupTypes = []string{"select", "url-test", "fallback", "load-balance"}
+var mountableGroupTypes = []string{"select", "url-test", "fallback", "load-balance", "smart"}
 
 // Group keys are read as mihomo's group decoder reads them: the exact key
 // first, then any spelling of it ignoring case; numbers are taken as names.

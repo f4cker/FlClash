@@ -268,7 +268,7 @@ class _RuleEditFieldState extends State<RuleEditField> {
                   autofocus: widget.autofocus,
                   enabled: widget.enabled,
                   autocorrect: false,
-                  enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
                   style: style,
                   decoration: InputDecoration.collapsed(
                     hintText: widget.hint ?? '',

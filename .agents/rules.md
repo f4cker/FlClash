@@ -356,11 +356,9 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
   fallback, so with no list every lookup through it fails at once. The Core tests delays and updates providers with no
   service running, so the observer lives for the process from the first `init` or native `quickSetup` and never sends
   an empty list on a service stop.
-- The delayed DNS re-check `NetworkObserver.onLosing` posts is deliberately left un-deduplicated. The runnable
-  re-reads `networkInfos` and does nothing when `onLost` already dropped the network, and `updateDns` calls into the
-  Core only when the resolved list or the preferred network changed, so a network that reports `onLosing` repeatedly
-  costs two comparisons per event. Holding the pending `Runnable` to `removeCallbacks` it changes no behaviour and adds
-  state that has to stay in sync with the map.
+- Android follows the physical network selected by the system. Use `registerBestMatchingNetworkCallback` on API
+  31+, `requestNetwork` on 28–30 and `registerDefaultNetworkCallback` on 24–27. Ignore callbacks for a superseded
+  network. Apply its replacement's DNS before resetting connections, and keep connections on a DNS-only update.
 
 ## UI Frame Budget
 

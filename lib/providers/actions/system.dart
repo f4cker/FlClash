@@ -35,6 +35,8 @@ class SystemAction extends _$SystemAction {
   Future<void> handleExit([bool needSave = true]) {
     final coordinator = _exitCoordinator ??= SystemExitCoordinator(
       watchdogDuration: exitWatchdogDuration,
+      restoreDeadline: const Duration(seconds: 10),
+      restoreSystemProxy: restoreSystemProxy,
       closeWindow: closeWindow,
       closeCore: closeCore,
       exitApplication: exitApplication,
@@ -62,11 +64,12 @@ class SystemAction extends _$SystemAction {
         );
       });
     }
-    await Future.wait([
-      ?saveOperation,
-      bootGuard.markClosed(),
-      ?systemProxyQueue?.close(),
-    ]);
+    await Future.wait([?saveOperation, bootGuard.markClosed()]);
+  }
+
+  @protected
+  Future<void> restoreSystemProxy() async {
+    await systemProxyQueue?.close();
   }
 
   Future<void> _savePreferencesSafely() async {
@@ -134,7 +137,7 @@ class SystemAction extends _$SystemAction {
   }
 
   void updateTun() async {
-    final enabled = !ref.read(patchClashConfigProvider).tun.enable;
+    final enabled = !ref.read(effectiveTunProvider);
     if (system.isMacOS &&
         macosManagedHelperBuild &&
         !await ref
@@ -142,9 +145,7 @@ class SystemAction extends _$SystemAction {
             .prepareTunEnable(enabled)) {
       return;
     }
-    ref
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith.tun(enable: enabled));
+    ref.read(setupActionProvider.notifier).setTun(enabled);
   }
 
   /// Turns decryption on or off the way its settings switch does, for the

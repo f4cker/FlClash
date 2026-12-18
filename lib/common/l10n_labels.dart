@@ -254,6 +254,7 @@ extension ServiceStartFailureL10n on ServiceStartFailure {
     return switch (this) {
       ServiceStartFailure.vpnPermission =>
         appLocalizations.vpnPermissionNotGranted,
+      ServiceStartFailure.tun => appLocalizations.vpnTunnelFailed,
       ServiceStartFailure.service => appLocalizations.vpnServiceStartFailed,
     };
   }

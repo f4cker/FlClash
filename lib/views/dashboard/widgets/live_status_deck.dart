@@ -1004,8 +1004,8 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
         (status.preview == null ? ref.watch(coreStopReasonProvider) : null) ??
             appLocalizations.coreStoppedDesc,
         primary(appLocalizations.restartCore, effects.restartCore, (
-          colorScheme.error,
-          colorScheme.onError,
+          colorScheme.errorFill,
+          colorScheme.onErrorFill,
         )),
         null,
         null,
@@ -1053,8 +1053,8 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
         appLocalizations.updateReady,
         _readyTip(appLocalizations),
         primary(appLocalizations.installUpdate, effects.install, (
-          colorScheme.success,
-          colorScheme.onSuccess,
+          colorScheme.successFill,
+          colorScheme.onSuccessFill,
         )),
         null,
         null,
@@ -1090,8 +1090,8 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
             ? appLocalizations.mitmModuleTurnedOffDesc(names.single)
             : appLocalizations.mitmModulesTurnedOffDesc(names.length),
         primary(appLocalizations.view, effects.reviewModules, (
-          colorScheme.warning,
-          colorScheme.onWarning,
+          colorScheme.warningFill,
+          colorScheme.onWarningFill,
         )),
         null,
         null,
@@ -1209,7 +1209,10 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
                     ask.run();
                     onUnask();
                   },
-                  style: buttonStyle(colorScheme.error, colorScheme.onError),
+                  style: buttonStyle(
+                    colorScheme.errorFill,
+                    colorScheme.onErrorFill,
+                  ),
                   child: Text(ask.label),
                 ),
               ),
@@ -1503,9 +1506,9 @@ class _CoreHero extends StatelessWidget {
     final (labelColor, coreFill, coreColor, coreLabel) = switch (phase) {
       CoreStatus.disconnected => (
         colorScheme.onErrorContainer,
-        colorScheme.error,
-        colorScheme.onError,
-        colorScheme.error,
+        colorScheme.errorFill,
+        colorScheme.onErrorFill,
+        colorScheme.errorFill,
       ),
       CoreStatus.connecting => (
         colorScheme.onPrimaryContainer,
@@ -1515,16 +1518,16 @@ class _CoreHero extends StatelessWidget {
       ),
       CoreStatus.connected => (
         colorScheme.onSurfaceVariant,
-        colorScheme.success,
-        colorScheme.onSuccess,
-        colorScheme.success,
+        colorScheme.successFill,
+        colorScheme.onSuccessFill,
+        colorScheme.successFill,
       ),
     };
     final link = switch (phase) {
       CoreStatus.disconnected => SizedBox(
         width: _linkWidth,
         height: 2,
-        child: CustomPaint(painter: _DashPainter(colorScheme.error)),
+        child: CustomPaint(painter: _DashPainter(colorScheme.errorFill)),
       ),
       CoreStatus.connecting => const SizedBox(
         width: _linkWidth,
@@ -1533,7 +1536,7 @@ class _CoreHero extends StatelessWidget {
       CoreStatus.connected => SizedBox(
         width: _linkWidth,
         height: 2,
-        child: ColoredBox(color: colorScheme.success),
+        child: ColoredBox(color: colorScheme.successFill),
       ),
     };
     return Center(
@@ -1876,14 +1879,14 @@ class _ReadyHero extends StatelessWidget {
                   dimension: 60,
                   child: DecoratedBox(
                     decoration: ShapeDecoration(
-                      color: colorScheme.success,
+                      color: colorScheme.successFill,
                       shape: AppShape.circle,
                     ),
                     child: Center(
                       child: GlyphIcon(
                         AppGlyphs.check,
                         size: 28,
-                        color: colorScheme.onSuccess,
+                        color: colorScheme.onSuccessFill,
                       ),
                     ),
                   ),
@@ -1931,9 +1934,9 @@ class _ConsentHero extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final rest = names.length - _shownNames;
     return _BadgeHero(
-      color: colorScheme.warning,
+      color: colorScheme.warningFill,
       glyph: AppGlyphs.puzzle,
-      glyphColor: colorScheme.onWarning,
+      glyphColor: colorScheme.onWarningFill,
       fill: 1,
       chips: [
         for (final text in [...names.take(_shownNames), if (rest > 0) '+$rest'])

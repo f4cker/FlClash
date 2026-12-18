@@ -22,7 +22,10 @@ extension on ProxyField {
     ProxyField.authStr => l.password,
     ProxyField.key => l.secretKey,
     ProxyField.privateKey => l.privateKey,
-    ProxyField.publicKey => l.publicKey,
+    ProxyField.publicKey || ProxyField.serverKey => l.publicKey,
+    ProxyField.udpMode => l.udpRelayMode,
+    ProxyField.conns => l.connections,
+    ProxyField.advertiseTags => l.advertiseTags,
     ProxyField.privateKeyPassphrase => l.privateKeyPassphrase,
     ProxyField.cipher => l.cipher,
     ProxyField.alterId => 'Alter ID',
@@ -107,6 +110,7 @@ extension on ProxyField {
     ProxyField.key ||
     ProxyField.privateKey ||
     ProxyField.publicKey ||
+    ProxyField.serverKey ||
     ProxyField.privateKeyPassphrase ||
     ProxyField.preSharedKey ||
     ProxyField.authStr => true,
@@ -115,6 +119,8 @@ extension on ProxyField {
 
   _OptionSection get section => switch (this) {
     _ when isCredential => _OptionSection.authentication,
+    ProxyField.udpMode ||
+    ProxyField.conns ||
     ProxyField.network ||
     ProxyField.flow ||
     ProxyField.wsPath ||
@@ -171,6 +177,7 @@ extension on ProxyField {
 
   String? get hintText => switch (this) {
     ProxyField.up || ProxyField.down => '100 Mbps',
+    ProxyField.advertiseTags => 'tag:mihomo',
     ProxyField.ports => '443,8000-9000',
     ProxyField.httpMethod => 'GET',
     _ => null,
@@ -715,6 +722,8 @@ class _ShareLinkDialogState extends State<_ShareLinkDialog> {
         minLines: 3,
         maxLines: null,
         keyboardType: TextInputType.url,
+        autocorrect: false,
+        enableIMEPersonalizedLearning: false,
         decoration: InputDecoration(
           hintText: 'vless://…',
           errorText: _error,
@@ -1020,7 +1029,7 @@ class _EditCustomProxyViewState extends ConsumerState<_EditCustomProxyView> {
     bool digitsOnly = false,
     bool policyName = false,
     bool invalid = false,
-    bool obscureText = false,
+    bool? obscureText,
     Widget? leading,
     Widget? suffix,
     ValueChanged<Object?>? onChanged,
@@ -1029,7 +1038,10 @@ class _EditCustomProxyViewState extends ConsumerState<_EditCustomProxyView> {
     final field = FormRowTextField(
       key: ValueKey('$key-$_revision'),
       initialValue: value,
-      obscureText: obscureText,
+      obscureText: obscureText ?? false,
+      enableSuggestions: obscureText == null,
+      autocorrect: policyName,
+      enableIMEPersonalizedLearning: policyName,
       keyboardType: digitsOnly ? TextInputType.number : TextInputType.text,
       inputFormatters: digitsOnly
           ? TextInputLimits.digitsOnly(maxLength)

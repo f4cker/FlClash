@@ -695,6 +695,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backgroundBlur => 'Background blur';
 
   @override
+  String get listIcons => 'List icons';
+
+  @override
+  String get filledIcons => 'Filled icons';
+
+  @override
   String get liquidGlass => 'Liquid Glass';
 
   @override
@@ -2459,6 +2465,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get strategy => 'Strategy';
+
+  @override
+  String get advertiseTags => 'Advertised tags';
+
+  @override
+  String get policyPriority => 'Policy priority';
 
   @override
   String get tolerance => 'Tolerance';
@@ -4239,6 +4251,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateInstallFailed =>
       'The update could not be installed. You can download it from the release page instead.';
+
+  @override
+  String get updateInstallPermissionRequired => 'Permission needed';
+
+  @override
+  String get updateInstallPermissionDesc =>
+      'Flash is not allowed to install apps yet, so Android would block this update. Turn on \"Install unknown apps\" for Flash in system settings, then come back and install the update.';
 
   @override
   String get updateNotVerified =>
@@ -9283,6 +9302,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get vpnPermissionNotGranted =>
       'VPN permission was not granted, so the VPN did not start. An always-on VPN set for another app also blocks it.';
+
+  @override
+  String get vpnTunnelFailed => 'The VPN stopped because its tunnel failed.';
 
   @override
   String get vpnServiceStartFailed => 'The VPN service could not start.';

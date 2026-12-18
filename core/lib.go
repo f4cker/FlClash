@@ -23,6 +23,7 @@ import (
 )
 
 type TunCallbacks interface {
+	Failed()
 	Protect(fd int) bool
 	ResolveUid(protocol int, source, target string) int
 	ResolvePackage(uid int) string
@@ -53,13 +54,29 @@ func (th *TunHandler) start(fd int, stack, address, dns, options string) bool {
 	// t.Start runs outside th.mu on purpose: a socket opened anywhere inside
 	// Start reaches the hooks on this very goroutine, and the owner lookup's
 	// RLock would deadlock against a write lock held here.
-	tunListener := t.Start(fd, stack, address, dns, options)
+	watch := &t.ReadWatch{Failed: func(err error) {
+		safeGo("tunFailed", func() {
+			th.mu.RLock()
+			defer th.mu.RUnlock()
+			if activeTunHandler.Load() == th && th.callbacks != nil {
+				log.Errorln("TUN stopped reading: %v", err)
+				th.callbacks.Failed()
+			}
+		})
+	}}
+	tunListener := t.Start(fd, stack, address, dns, options, watch)
 
 	th.mu.Lock()
 	defer th.mu.Unlock()
 	if tunListener != nil {
 		log.Infoln("TUN address: %v", tunListener.Address())
 		th.listener = tunListener
+		if watch.Wait != nil {
+			safeGo("tunDispatch", func() {
+				watch.Wait()
+				watch.Failed(errors.New("gVisor dispatcher exited"))
+			})
+		}
 		return true
 	}
 	th.clear()
@@ -201,29 +218,20 @@ func handleStartTun(callbacks TunCallbacks, fd int, stack, address, dns, options
 	return false
 }
 
-var (
-	dnsUpdateMu  sync.Mutex
-	dnsUpdateSeq atomic.Uint64
-)
-
-func handleUpdateDns(value string) {
-	// mihomo turns the [""] that Split returns for no servers into a "udp://:"
-	// nameserver, which keeps the system resolver off its default fallback.
-	var addr []string
-	if value != "" {
-		addr = strings.Split(value, ",")
-	}
-	seq := dnsUpdateSeq.Add(1)
-	safeGo("updateDns", func() {
-		dnsUpdateMu.Lock()
-		defer dnsUpdateMu.Unlock()
-		if seq != dnsUpdateSeq.Load() {
-			return
+// Called on the observer thread so reconnects see the new DNS after each handover.
+func UpdateNetwork(value string, dnsChanged, networkChanged bool) {
+	defer recoverExport("updateNetwork")
+	if dnsChanged {
+		var addr []string
+		if value != "" {
+			addr = strings.Split(value, ",")
 		}
-		log.Infoln("[DNS] updateDns %s", value)
 		dns.UpdateSystemDNS(addr)
 		dns.FlushCacheWithDefaultResolver()
-	})
+	}
+	if networkChanged {
+		handleResetNetwork()
+	}
 }
 
 // gobind runs an export on the caller's thread and turns no panic into a Java
@@ -379,13 +387,3 @@ func ForceGC() {
 // SetMitmPressure stays for the Android service, which reports memory pressure
 // whatever the core; this core keeps nothing to release.
 func SetMitmPressure(level int32) {}
-
-func UpdateDns(value string) {
-	defer recoverExport("updateDns")
-	handleUpdateDns(value)
-}
-
-func ResetNetwork() {
-	defer recoverExport("resetNetwork")
-	safeGo("resetNetwork", handleResetNetwork)
-}

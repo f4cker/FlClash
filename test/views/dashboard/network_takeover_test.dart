@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
@@ -126,6 +127,29 @@ void main() {
       expect(testCase.read(container), !testCase.initial);
     });
   }
+
+  testWidgets('a declined TUN request stays saved but the switch retries', (
+    tester,
+  ) async {
+    await pumpCard(tester, const NetworkTakeoverCard());
+    final page = container.read(patchClashConfigProvider.notifier);
+    page.update((state) => state.copyWith.tun(enable: true));
+    container.read(authorizedTunEnableProvider.notifier).value =
+        TunAuthorizationState.denied;
+    await tester.pumpAndSettle();
+    final toggle = find.byType(DashboardSwitch).at(1);
+    expect(tester.widget<DashboardSwitch>(toggle).value, isFalse);
+
+    await tester.tap(toggle);
+    debouncer.cancel(FunctionTag.updateConfig);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DashboardSwitch>(toggle).value, isTrue);
+    expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
+    expect(
+      container.read(authorizedTunEnableProvider),
+      TunAuthorizationState.none,
+    );
+  });
 
   testWidgets('on glass a held switch turns its thumb into a lens', (
     tester,

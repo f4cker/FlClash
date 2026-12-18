@@ -2258,6 +2258,7 @@ void main() {
       'switch:Selector:C',
       'switch:URLTest:C',
       'switch:Fallback:C',
+      'switch:Smart:C',
     ]);
   });
 

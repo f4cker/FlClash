@@ -13,7 +13,7 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
     MIB_IPINTERFACE_ROW, MIB_IPINTERFACE_TABLE, MIB_NOTIFICATION_TYPE, MIB_UNICASTIPADDRESS_ROW,
 };
 use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
-use windows_sys::Win32::Networking::WinSock::AF_UNSPEC;
+use windows_sys::Win32::Networking::WinSock::{AF_INET6, AF_UNSPEC};
 
 use super::Notifier;
 use crate::api::network::NetworkState;
@@ -162,12 +162,20 @@ unsafe extern "system" fn interface_changed(
 
 unsafe extern "system" fn address_changed(
     context: *const c_void,
-    _row: *const MIB_UNICASTIPADDRESS_ROW,
+    row: *const MIB_UNICASTIPADDRESS_ROW,
     kind: MIB_NOTIFICATION_TYPE,
 ) {
-    if added_or_removed(kind) {
-        unsafe { notify(context) };
+    if !added_or_removed(kind) {
+        return;
     }
+    if let Some(row) = unsafe { row.as_ref() } {
+        if unsafe {
+            row.Address.si_family == AF_INET6 && super::is_teredo(row.Address.Ipv6.sin6_addr.u.Byte)
+        } {
+            return;
+        }
+    }
+    unsafe { notify(context) };
 }
 
 /// A metric change on a default route can move the default to another

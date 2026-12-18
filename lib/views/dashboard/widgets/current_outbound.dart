@@ -1513,7 +1513,7 @@ class _StartToggleState extends ConsumerState<_StartToggle>
         child: PressRegion(
           onTap: enabled ? _toggle : null,
           onHover: (value) => setState(() => _hovered = value),
-          onPressedChanged: (value) => setState(() => _pressed = value),
+          onPressChange: (value) => setState(() => _pressed = value),
           onFocusChange: (value) => setState(() => _focused = value),
           child: ElasticPress(
             enabled: enabled,
@@ -1540,11 +1540,17 @@ class _StartToggleState extends ConsumerState<_StartToggle>
                           : null,
                     ),
                     child: glass
-                        ? LiquidGlass(
-                            style: LiquidGlassStyle.tinted(colorScheme, color),
+                        ? ClipPath(
                             clipper: _MorphClipper(progress),
-                            pressed: _pressed,
-                            child: child,
+                            child: LiquidGlass(
+                              style: LiquidGlassStyle.tinted(
+                                colorScheme,
+                                color,
+                              ),
+                              borderRadius: BorderRadius.zero,
+                              pressed: _pressed,
+                              child: child,
+                            ),
                           )
                         : child,
                   );

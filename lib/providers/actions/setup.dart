@@ -780,7 +780,7 @@ class SetupAction extends _$SetupAction {
     await _setupScheduler.run(
       () => run(() async {
         if (isCurrent != null && !isCurrent()) return;
-        final configured = ref.read(patchClashConfigProvider);
+        final configured = _requestedPatchConfig;
         final patchConfig = trayMode == null
             ? configured
             : configured.copyWith(mode: trayMode);
@@ -793,10 +793,11 @@ class SetupAction extends _$SetupAction {
           restart = true;
           return;
         }
+        final authorization = ref.read(authorizedTunEnableProvider);
         if (patchConfig.pageTunEnable &&
             !ref.read(safeModeProvider) &&
-            ref.read(authorizedTunEnableProvider) !=
-                TunAuthorizationState.authorized) {
+            authorization != TunAuthorizationState.authorized) {
+          if (authorization == TunAuthorizationState.denied) return;
           throw MessageException(
             currentAppLocalizations.tunAuthorizationFailed,
           );
@@ -1660,6 +1661,13 @@ class SetupAction extends _$SetupAction {
     return shown;
   }
 
+  PatchClashConfig get _requestedPatchConfig {
+    final page = ref.read(patchClashConfigProvider);
+    return page.tun.enable && !ref.read(effectiveTunProvider)
+        ? page.copyWith.tun(enable: false)
+        : page;
+  }
+
   PatchClashConfig _effectivePatchConfig(
     PatchClashConfig patchConfig, {
     bool preserveRequestedTun = false,
@@ -1689,6 +1697,20 @@ class SetupAction extends _$SetupAction {
     return system.authorizeCore();
   }
 
+  bool _authorizingTun = false;
+
+  void setTun(bool enable) {
+    final wasEnabled = ref.read(patchClashConfigProvider).tun.enable;
+    final retry =
+        enable &&
+        ref.read(authorizedTunEnableProvider) == TunAuthorizationState.denied;
+    if (retry) _forgetTunAuthorization();
+    ref
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith.tun(enable: enable));
+    if (retry && wasEnabled) unawaited(updateConfigDebounce());
+  }
+
   @visibleForTesting
   Future<bool> requestAdmin(bool enableTun) => _requestAdmin(enableTun);
 
@@ -1712,7 +1734,7 @@ class SetupAction extends _$SetupAction {
       return true;
     }
     final authorizationState = ref.read(authorizedTunEnableProvider);
-    if (authorizationState != TunAuthorizationState.none) {
+    if (_authorizingTun || authorizationState != TunAuthorizationState.none) {
       return true;
     }
 
@@ -1723,8 +1745,26 @@ class SetupAction extends _$SetupAction {
       authorizationNotifier.value = TunAuthorizationState.unauthorized;
     }
 
-    final code = await authorizeCore();
-    if (!(owns?.call() ?? true)) return false;
+    _authorizingTun = true;
+    final AuthorizeCode code;
+    try {
+      code = await authorizeCore();
+    } catch (_) {
+      if (ref.mounted &&
+          owns == null &&
+          ref.read(authorizedTunEnableProvider) ==
+              TunAuthorizationState.unauthorized) {
+        _forgetTunAuthorization();
+      }
+      rethrow;
+    } finally {
+      _authorizingTun = false;
+    }
+    if (!ref.mounted || !(owns?.call() ?? true)) return false;
+    final expected = owns == null
+        ? TunAuthorizationState.unauthorized
+        : TunAuthorizationState.none;
+    if (ref.read(authorizedTunEnableProvider) != expected) return true;
 
     switch (code) {
       case AuthorizeCode.success:
@@ -1734,7 +1774,7 @@ class SetupAction extends _$SetupAction {
         authorizationNotifier.value = TunAuthorizationState.authorized;
         return true;
       case AuthorizeCode.error:
-        authorizationNotifier.value = TunAuthorizationState.none;
+        authorizationNotifier.value = TunAuthorizationState.denied;
         dialogs.showBanner(
           currentAppLocalizations.tunAuthorizationFailed,
           level: BannerLevel.error,
@@ -1777,7 +1817,7 @@ class SetupAction extends _$SetupAction {
     if (profile == null) throw StateError('No saved profile to review');
     final state = await ref.read(setupStateProvider(profile.id).future);
     final patch = _effectivePatchConfig(
-      ref.read(patchClashConfigProvider),
+      _requestedPatchConfig,
       preserveRequestedTun: true,
     );
     final network = ref.read(networkSettingProvider);
@@ -2018,7 +2058,7 @@ class SetupAction extends _$SetupAction {
     if (!sourceCurrent()) return _SetupTaskResult.failed;
     profile = ref.read(currentProfileProvider);
     commonPrint.log('setup ===> ${profile?.realLabel}');
-    final patchConfig = ref.read(patchClashConfigProvider);
+    final patchConfig = _requestedPatchConfig;
     _effectivePatchConfig(patchConfig);
     final shouldContinueSetup = trayMode
         ? await _requestAdmin(patchConfig.pageTunEnable, owns: owns)

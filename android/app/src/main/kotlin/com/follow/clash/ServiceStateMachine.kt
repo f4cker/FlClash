@@ -40,6 +40,7 @@ private enum class StartOutcome {
 internal enum class StartFailure(val code: String) {
     VPN_PERMISSION("vpn_permission"),
     SERVICE("service"),
+    TUN("tun"),
 }
 
 /**
@@ -94,6 +95,15 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
         }
         if (dropped) {
             host.notifyStopped()
+        }
+    }
+
+    suspend fun handleTunFailure(run: ServiceRuntime) {
+        transitionLock.withLock {
+            if (host.runtime !== run || !run.vpn) return
+            val report = arbiter.resetToStopped(run.owner)
+            stopLocked()
+            if (report && !isRunRequested) host.notifyStopped(StartFailure.TUN)
         }
     }
 
@@ -254,13 +264,20 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
             return StartFailure.VPN_PERMISSION
         }
         return transitionLock.withLock {
-            when {
-                !isCurrent(request) -> StartFailure.SERVICE
-                host.runtime?.vpn == options.enable -> null
-                else -> transitioning(RunState.STARTING) {
-                    StartFailure.SERVICE.takeUnless {
-                        host.startService(withLocalNetworkFallback(options)) && isCurrent(request)
-                    }
+            if (!isCurrent(request)) return@withLock StartFailure.SERVICE
+            val effective = withLocalNetworkFallback(options)
+            val active = host.runtime
+            if (active != null) {
+                if (active.owner.generation === request.generation && active.options == effective) {
+                    active.owner = request
+                    return@withLock null
+                }
+                stopLocked()
+                if (!isCurrent(request)) return@withLock StartFailure.SERVICE
+            }
+            transitioning(RunState.STARTING) {
+                StartFailure.SERVICE.takeUnless {
+                    host.startService(request, effective) && isCurrent(request)
                 }
             }
         }

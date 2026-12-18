@@ -1,14 +1,45 @@
-use crate::service::owner::{owner_sid_arguments, service_command, ServiceCommand};
-use crate::service::peer::{process_sid, serve_until};
+use crate::service::acl::{check_install_security, AllowAce, SecurityDescriptor};
+use crate::service::firewall::{allow_core, remove_rule};
+use crate::service::hub::EXPECTED_CORE_SHA256;
+use crate::service::install_copy::{needs_copy, remove_install_dir, sync_install_dir};
+use crate::service::owner::{
+    is_valid_owner_sid, owner_sid_arguments, service_command, ServiceCommand,
+};
+use crate::service::peer::{process_sid, serve_until, sid_to_string};
 
 use anyhow::{bail, Context, Result};
-use once_cell::sync::OnceCell;
-use std::ffi::{OsStr, OsString};
+use std::ffi::{c_void, OsStr, OsString};
+use std::io::Error as IoError;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+use std::os::windows::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::ptr::null_mut;
+use std::sync::OnceLock;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use tokio::runtime::Runtime;
 use tokio::sync::watch;
+
+use windows_sys::core::{GUID, PWSTR};
+use windows_sys::Win32::Foundation::{
+    LocalFree, ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED, ERROR_NO_SECURITY_ON_OBJECT,
+    ERROR_SUCCESS,
+};
+use windows_sys::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
+use windows_sys::Win32::Security::{
+    GetAce, ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION,
+    OWNER_SECURITY_INFORMATION,
+};
+use windows_sys::Win32::Storage::FileSystem::{
+    FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_READ,
+};
+use windows_sys::Win32::System::Com::CoTaskMemFree;
+use windows_sys::Win32::UI::Shell::{
+    FOLDERID_ProgramFiles, FOLDERID_System, SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+};
 
 use windows_service::{
     define_windows_service,
@@ -23,6 +54,7 @@ use windows_service::{
     service_manager::{ServiceManager, ServiceManagerAccess},
 };
 
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const SERVICE_NAME: &str = "FlClashHelperService";
 const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
 const SERVICE_OPERATION_TIMEOUT: Duration = Duration::from_secs(10);
@@ -35,8 +67,10 @@ const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
 const ERROR_SERVICE_CANNOT_ACCEPT_CTRL: i32 = 1061;
 const ERROR_SERVICE_NOT_ACTIVE: i32 = 1062;
 const ERROR_SERVICE_MARKED_FOR_DELETE: i32 = 1072;
+const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
+const ACCESS_ALLOWED_CALLBACK_ACE_TYPE: u8 = 9;
 
-static OWNER_SID: OnceCell<String> = OnceCell::new();
+static OWNER_SID: OnceLock<String> = OnceLock::new();
 
 pub fn main() -> Result<()> {
     match service_command(std::env::args_os().skip(1))? {
@@ -147,14 +181,32 @@ fn run_windows_service() -> Result<()> {
 fn install_service(owner_pid: u32) -> Result<()> {
     let owner_sid = process_sid(owner_pid)
         .with_context(|| format!("read the account of process {owner_pid}"))?;
+    if !is_valid_owner_sid(&owner_sid) {
+        bail!("refusing to register the helper service for non-user account {owner_sid}");
+    }
+    let source_exe = std::env::current_exe().context("resolve helper executable path")?;
+    if source_exe.file_name() != Some(OsStr::new(&helper_file_name())) {
+        bail!("the running executable is not the packaged helper");
+    }
+    let image = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(&source_exe)?;
+    if image.metadata()?.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        bail!("refusing a redirected helper executable");
+    }
     let manager = ServiceManager::local_computer(
         None::<&str>,
         ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE,
     )
     .context("open Windows service manager")?;
     remove_existing_service(&manager)?;
-
-    let executable_path = std::env::current_exe().context("resolve helper executable path")?;
+    let executable_path = install_copy_of_helper(&source_exe, image)?;
+    verify_path(&executable_path)?;
+    let core = executable_path.with_file_name(env!("CORE_NAME"));
+    verify_path(&core)?;
+    let _verified_core = super::hub::open_verified_core(&core, EXPECTED_CORE_SHA256)?;
     let service_info = ServiceInfo {
         name: OsString::from(SERVICE_NAME),
         display_name: OsString::from(SERVICE_NAME),
@@ -181,7 +233,169 @@ fn install_service(owner_pid: u32) -> Result<()> {
             return Err(error).context("start helper service");
         }
     }
-    wait_for_running(&service)
+    wait_for_running(&service)?;
+    if let Err(error) = allow_core(&core, netsh) {
+        eprintln!(
+            "could not allow {} through Windows Firewall: {error}",
+            core.display()
+        );
+    }
+    Ok(())
+}
+
+fn install_copy_of_helper(source_exe: &Path, image: std::fs::File) -> Result<PathBuf> {
+    let source = source_exe
+        .parent()
+        .context("resolve helper installation directory")?;
+    let destination = installed_dir().context("locate Program Files")?;
+    let helper = helper_file_name();
+    std::fs::create_dir_all(&destination)
+        .with_context(|| format!("create {}", destination.display()))?;
+    verify_path(&destination)?;
+    if needs_copy(source, &destination) {
+        sync_install_dir(
+            image,
+            &helper,
+            &source.join(env!("CORE_NAME")),
+            &destination,
+            env!("CORE_NAME"),
+            EXPECTED_CORE_SHA256,
+        )
+        .with_context(|| format!("copy the helper to {}", destination.display()))?;
+    }
+    Ok(destination.join(helper))
+}
+
+fn helper_file_name() -> String {
+    format!("{SERVICE_NAME}.exe")
+}
+
+fn netsh_path() -> Result<PathBuf, IoError> {
+    Ok(known_folder(&FOLDERID_System)?.join("netsh.exe"))
+}
+
+fn netsh_command(arguments: &[OsString]) -> Result<Command, IoError> {
+    let mut command = Command::new(netsh_path()?);
+    command.args(arguments).creation_flags(CREATE_NO_WINDOW);
+    Ok(command)
+}
+
+fn netsh(arguments: &[OsString]) -> std::io::Result<()> {
+    let output = netsh_command(arguments)?.output()?;
+    if output.status.success() {
+        return Ok(());
+    }
+    Err(IoError::other(format!(
+        "netsh {arguments:?}: {}: {}",
+        output.status,
+        String::from_utf8_lossy(&output.stdout).trim()
+    )))
+}
+
+fn installed_dir() -> Result<PathBuf, IoError> {
+    Ok(known_folder(&FOLDERID_ProgramFiles)?.join(SERVICE_NAME))
+}
+
+fn known_folder(id: &GUID) -> Result<PathBuf, IoError> {
+    let mut raw: PWSTR = null_mut();
+    // SAFETY: the folder id is static and `raw` is a valid out-pointer. A string it receives is
+    // NUL-terminated, read within its bounds, and freed once, after it is copied into a path.
+    let status = unsafe { SHGetKnownFolderPath(id, KF_FLAG_DEFAULT as u32, 0, &mut raw) };
+    let folder = if status >= 0 && !raw.is_null() {
+        let wide = unsafe {
+            let len = (0..).take_while(|&at| *raw.add(at) != 0).count();
+            std::slice::from_raw_parts(raw, len)
+        };
+        Ok(PathBuf::from(OsString::from_wide(wide)))
+    } else {
+        Err(IoError::from_raw_os_error(status))
+    };
+    unsafe { CoTaskMemFree(raw.cast()) };
+    folder
+}
+
+fn verify_path(path: &Path) -> Result<()> {
+    if std::fs::symlink_metadata(path)?.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        bail!("refusing a reparse point at {}", path.display());
+    }
+    let descriptor = read_security_descriptor(path)
+        .with_context(|| format!("read security descriptor of {}", path.display()))?;
+    if let Err(reason) = check_install_security(&descriptor) {
+        bail!("insecure helper path {}: {reason}", path.display());
+    }
+    Ok(())
+}
+
+struct LocalMem(*mut c_void);
+
+impl Drop for LocalMem {
+    fn drop(&mut self) {
+        // SAFETY: the pointer came from `GetNamedSecurityInfoW`; `LocalFree` accepts null.
+        unsafe { LocalFree(self.0) };
+    }
+}
+
+fn read_security_descriptor(path: &Path) -> Result<SecurityDescriptor> {
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    let mut owner = null_mut();
+    let mut dacl: *mut ACL = null_mut();
+    let mut buffer = null_mut();
+    // SAFETY: `wide` is NUL-terminated; `owner`, `dacl` and every ACE point into
+    // `buffer`, which `_buffer` frees only after they are copied out.
+    unsafe {
+        let status = GetNamedSecurityInfoW(
+            wide.as_ptr(),
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+            &mut owner,
+            null_mut(),
+            &mut dacl,
+            null_mut(),
+            &mut buffer,
+        );
+        let _buffer = LocalMem(buffer);
+        match status {
+            ERROR_SUCCESS => {}
+            ERROR_INVALID_FUNCTION | ERROR_NOT_SUPPORTED | ERROR_NO_SECURITY_ON_OBJECT => {
+                return Ok(SecurityDescriptor {
+                    owner: None,
+                    aces: None,
+                });
+            }
+            _ => return Err(IoError::from_raw_os_error(status as i32).into()),
+        }
+        let owner = if owner.is_null() {
+            None
+        } else {
+            Some(sid_to_string(owner)?)
+        };
+        if dacl.is_null() {
+            return Ok(SecurityDescriptor { owner, aces: None });
+        }
+        let mut aces = Vec::new();
+        for index in 0..u32::from((*dacl).AceCount) {
+            let mut ace = null_mut();
+            if GetAce(dacl, index, &mut ace) == 0 {
+                return Err(IoError::last_os_error().into());
+            }
+            let header = &*(ace as *const ACE_HEADER);
+            if matches!(
+                header.AceType,
+                ACCESS_ALLOWED_ACE_TYPE | ACCESS_ALLOWED_CALLBACK_ACE_TYPE
+            ) {
+                let allow = &*(ace as *const ACCESS_ALLOWED_ACE);
+                aces.push(AllowAce {
+                    sid: sid_to_string(&allow.SidStart as *const u32 as *mut c_void)?,
+                    mask: allow.Mask,
+                    flags: header.AceFlags,
+                });
+            }
+        }
+        Ok(SecurityDescriptor {
+            owner,
+            aces: Some(aces),
+        })
+    }
 }
 
 /// The SCM side of the Linux unit's `Restart=on-failure`; a clean stop stays stopped.
@@ -201,7 +415,17 @@ fn crash_recovery() -> ServiceFailureActions {
 fn uninstall_service() -> Result<()> {
     let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT)
         .context("open Windows service manager")?;
-    remove_existing_service(&manager)
+    remove_existing_service(&manager)?;
+    let destination = installed_dir().context("locate Program Files")?;
+    if let Err(error) = remove_rule(&destination.join(env!("CORE_NAME")), netsh) {
+        eprintln!("could not remove the Windows Firewall rule: {error}");
+    }
+    if !destination.try_exists()? {
+        return Ok(());
+    }
+    verify_path(&destination)?;
+    remove_install_dir(&destination, &[&helper_file_name(), env!("CORE_NAME")])
+        .with_context(|| format!("remove the helper copy in {}", destination.display()))
 }
 
 fn remove_existing_service(manager: &ServiceManager) -> Result<()> {
@@ -310,5 +534,19 @@ fn service_status(
         checkpoint,
         wait_hint,
         process_id: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn netsh_is_the_one_in_the_system_directory() {
+        let command = netsh_command(&[]).unwrap();
+        let program = Path::new(command.get_program());
+        assert!(program.is_absolute());
+        assert_eq!(program, netsh_path().unwrap());
+        assert!(program.is_file());
     }
 }

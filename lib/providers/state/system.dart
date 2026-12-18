@@ -1,6 +1,15 @@
 part of '../state.dart';
 
 @riverpod
+bool effectiveTun(Ref ref) =>
+    ref.watch(patchClashConfigProvider.select((state) => state.tun.enable)) &&
+    ref.watch(
+      authorizedTunEnableProvider.select(
+        (state) => state != TunAuthorizationState.denied,
+      ),
+    );
+
+@riverpod
 UpdateParams updateParams(Ref ref) {
   final authentication = ref.watch(
     networkSettingProvider.select((state) => state.authentication),
@@ -288,10 +297,8 @@ TrayState trayState(Ref ref) {
   final systemProxy = ref.watch(
     networkSettingProvider.select((state) => state.systemProxy),
   );
-  final clashConfig = ref.watch(
-    patchClashConfigProvider.select(
-      (state) => (mode: state.mode, tunEnable: state.tun.enable),
-    ),
+  final mode = ref.watch(
+    patchClashConfigProvider.select((state) => state.mode),
   );
   final appSetting = ref.watch(
     appSettingProvider.select(
@@ -309,11 +316,11 @@ TrayState trayState(Ref ref) {
   final hotKeys = _trayHotKeys(ref);
 
   return TrayState(
-    mode: clashConfig.mode,
+    mode: mode,
     port: ref.watch(effectiveMixedPortProvider),
     autoLaunch: appSetting.autoLaunch,
     systemProxy: systemProxy,
-    tunEnable: clashConfig.tunEnable,
+    tunEnable: ref.watch(effectiveTunProvider),
     isStart: isStart,
     suspended: isStart && suspended,
     groups: groups,

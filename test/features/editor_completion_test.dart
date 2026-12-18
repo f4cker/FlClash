@@ -53,6 +53,20 @@ rule-providers:
 
 void main() {
   group('Clash YAML', () {
+    test('offers Smart, Tailscale tags and Sudoku v2 fields', () {
+      for (final (section, type, field) in [
+        ('proxy-groups', 'smart', 'policy-priority'),
+        ('proxies', 'tailscale', 'advertise-tags'),
+        ('proxies', 'sudoku', 'server-key'),
+        ('proxies', 'sudoku', 'conns'),
+        ('listeners', 'sudoku', 'users'),
+      ]) {
+        final prefix = field.substring(0, 3);
+        final source = '$section:\n  - name: a\n    type: $type\n    $prefix|';
+        expect(_labels(_complete(source)), contains(field), reason: source);
+      }
+    });
+
     test('completes top-level keys and inserts the separator', () {
       final completion = _complete('mode: rule\nmix|');
       expect(_labels(completion).first, 'mixed-port');

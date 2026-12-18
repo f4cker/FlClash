@@ -365,6 +365,7 @@ class ProxiesAction extends _$ProxiesAction {
     GroupType.Selector,
     GroupType.URLTest,
     GroupType.Fallback,
+    GroupType.Smart,
   }.contains(group?.type);
 
   bool _hasTrayTarget(Group? group, String proxyName) =>

@@ -28,6 +28,19 @@ use crate::frb_generated::StreamSink;
 const QUIET: Duration = Duration::from_millis(300);
 const MAX_DELAY: Duration = Duration::from_secs(1);
 
+#[cfg(any(windows, test))]
+fn is_teredo(address: [u8; 16]) -> bool {
+    address.starts_with(&[0x20, 0x01, 0, 0])
+}
+
+#[test]
+fn ignores_only_the_teredo_prefix() {
+    let matches = |ip: &str| is_teredo(ip.parse::<std::net::Ipv6Addr>().unwrap().octets());
+    assert!(matches("2001:0:c000:201:8000:63bf:3fff:fdd2"));
+    assert!(!matches("2001:1::1"));
+    assert!(!matches("2001:db8::1"));
+}
+
 enum Signal {
     Listen,
     Changed,

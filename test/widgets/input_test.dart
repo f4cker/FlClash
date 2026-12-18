@@ -466,6 +466,9 @@ void main() {
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
     expect(editable().obscureText, isFalse);
+    expect(editable().autocorrect, isFalse);
+    expect(editable().enableSuggestions, isFalse);
+    expect(editable().enableIMEPersonalizedLearning, isFalse);
     expect(editable().maxLines, 5);
 
     await tester.tap(find.byTooltip('Hide password'));

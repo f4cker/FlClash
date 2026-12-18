@@ -677,6 +677,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backgroundBlur => '배경 흐림';
 
   @override
+  String get listIcons => '목록 아이콘';
+
+  @override
+  String get filledIcons => '채워진 아이콘';
+
+  @override
   String get liquidGlass => 'Liquid Glass';
 
   @override
@@ -2397,6 +2403,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get strategy => '전략';
+
+  @override
+  String get advertiseTags => '알릴 태그';
+
+  @override
+  String get policyPriority => '정책 우선순위';
 
   @override
   String get tolerance => '허용 오차';
@@ -4126,6 +4138,13 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get updateInstallFailed =>
       '업데이트를 설치할 수 없습니다. 릴리스 페이지에서 직접 다운로드할 수 있습니다.';
+
+  @override
+  String get updateInstallPermissionRequired => '권한이 필요합니다';
+
+  @override
+  String get updateInstallPermissionDesc =>
+      'Flash에 아직 앱 설치 권한이 없어 Android가 이 업데이트를 차단합니다. 시스템 설정에서 Flash의 “출처를 알 수 없는 앱 설치”를 켠 다음 돌아와서 업데이트를 설치하세요.';
 
   @override
   String get updateNotVerified => '다운로드한 업데이트를 확인할 수 없습니다.';
@@ -9099,6 +9118,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get vpnPermissionNotGranted =>
       'VPN 권한이 허용되지 않아 VPN을 시작하지 않았습니다. 다른 앱이 상시 사용 VPN으로 설정되어 있어도 시작할 수 없습니다.';
+
+  @override
+  String get vpnTunnelFailed => '터널 오류로 VPN이 중지되었습니다.';
 
   @override
   String get vpnServiceStartFailed => 'VPN 서비스를 시작하지 못했습니다.';

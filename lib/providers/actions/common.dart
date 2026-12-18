@@ -1285,22 +1285,16 @@ class CommonAction extends _$CommonAction {
     final busy = ref.read(updateInstallBusyProvider.notifier);
     busy.value = true;
     try {
+      if (apkInstaller case final android?) {
+        ref.read(updateInstallCommittedProvider.notifier).value = true;
+        await _installApk(android, download);
+        return;
+      }
       if (system.isMacOS) {
         await _installMacUpdate(download);
         return;
       }
       ref.read(updateInstallCommittedProvider.notifier).value = true;
-      if (system.isAndroid) {
-        ref.read(updateDownloadStateProvider.notifier).value = null;
-        final status = await app?.installPackage(download.path);
-        await clearUpdateDownloads();
-        if (status != null && packageInstallFailed(status)) {
-          unawaited(
-            _showUpdateFailure(currentAppLocalizations.updateInstallFailed),
-          );
-        }
-        return;
-      }
       final started = windows?.runas(
         download.path,
         windowsUpdateArguments(pid),
@@ -1316,6 +1310,45 @@ class CommonAction extends _$CommonAction {
       ref.read(updateInstallCommittedProvider.notifier).value = false;
       _isInstallingUpdate = false;
       busy.value = _trayUpdateReserved;
+    }
+  }
+
+  Future<void> _installApk(App android, UpdateReady download) async {
+    try {
+      if (!await android.canRequestPackageInstalls()) {
+        final open = await _showUpdateDialog(
+          () => dialogs.showMessage(
+            title: currentAppLocalizations.updateInstallPermissionRequired,
+            message: TextSpan(
+              text: currentAppLocalizations.updateInstallPermissionDesc,
+            ),
+            confirmText: currentAppLocalizations.openSettings,
+          ),
+        );
+        if (open == true && !await android.openInstallPermissionSettings()) {
+          unawaited(
+            _showUpdateFailure(currentAppLocalizations.updateInstallFailed),
+          );
+        }
+        return;
+      }
+      final status = await android.installPackage(download.path);
+      if (packageInstallAborted(status)) return;
+      ref.read(updateDownloadStateProvider.notifier).value = null;
+      await clearUpdateDownloads();
+      if (status == null || packageInstallFailed(status)) {
+        unawaited(
+          _showUpdateFailure(currentAppLocalizations.updateInstallFailed),
+        );
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Update install failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      unawaited(
+        _showUpdateFailure(currentAppLocalizations.updateInstallFailed),
+      );
     }
   }
 

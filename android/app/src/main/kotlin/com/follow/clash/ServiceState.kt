@@ -36,5 +36,8 @@ object ServiceState {
 
     internal fun captureRequestToken(): RunRequest = machine.captureRequestToken()
 
+    internal suspend fun handleTunFailure(run: ServiceRuntime) =
+        machine.handleTunFailure(run)
+
     internal suspend fun handleServiceLost(token: RunRequest) = machine.handleServiceLost(token)
 }

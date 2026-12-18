@@ -667,6 +667,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backgroundBlur => '背景模糊';
 
   @override
+  String get listIcons => '列表图标';
+
+  @override
+  String get filledIcons => '填充图标';
+
+  @override
   String get liquidGlass => '液态玻璃';
 
   @override
@@ -2309,6 +2315,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get strategy => '策略';
+
+  @override
+  String get advertiseTags => '声明的标签';
+
+  @override
+  String get policyPriority => '策略优先级';
 
   @override
   String get tolerance => '容差';
@@ -3980,6 +3992,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateInstallFailed => '无法安装更新，可以前往发布页手动下载。';
+
+  @override
+  String get updateInstallPermissionRequired => '需要授权';
+
+  @override
+  String get updateInstallPermissionDesc =>
+      'Flash 还没有安装应用的权限，系统会拦下这次更新。请在系统设置中为 Flash 打开“安装未知应用”，然后回来安装更新。';
 
   @override
   String get updateNotVerified => '下载的更新未通过校验。';
@@ -8539,6 +8558,9 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get vpnPermissionNotGranted =>
       '未获得 VPN 权限，VPN 没有启动。其他应用设为始终开启的 VPN 时也会如此。';
+
+  @override
+  String get vpnTunnelFailed => 'VPN 隧道异常，连接已停止。';
 
   @override
   String get vpnServiceStartFailed => 'VPN 服务无法启动。';

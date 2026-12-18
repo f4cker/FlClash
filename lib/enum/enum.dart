@@ -46,6 +46,8 @@ enum GroupType {
   Fallback('fallback'),
   @JsonValue('load-balance')
   LoadBalance('load-balance'),
+  @JsonValue('smart')
+  Smart('smart'),
   @JsonValue('relay')
   Relay('relay');
 
@@ -59,6 +61,7 @@ enum GroupType {
       'select' || 'selector' => Selector,
       'fallback' => Fallback,
       'load-balance' || 'loadbalance' => LoadBalance,
+      'smart' => Smart,
       'relay' => Relay,
       String() => throw UnimplementedError(),
     };
@@ -101,7 +104,11 @@ extension GroupTypeExtension on GroupType {
       GroupType.values.map((e) => e.toString().split('.').last).toList();
 
   bool get isComputedSelected {
-    return [GroupType.URLTest, GroupType.Fallback].contains(this);
+    return [
+      GroupType.URLTest,
+      GroupType.Fallback,
+      GroupType.Smart,
+    ].contains(this);
   }
 
   static GroupType? getGroupType(String value) {
@@ -617,7 +624,7 @@ enum EditorFontSize {
 
 enum AuthorizeCode { none, success, error }
 
-enum TunAuthorizationState { none, authorized, unauthorized }
+enum TunAuthorizationState { none, authorized, unauthorized, denied }
 
 enum FunctionTag {
   updateConfig,
@@ -897,6 +904,10 @@ enum ProxyField {
   key(['key'], ProxyFieldKind.secret),
   privateKey(['private-key'], ProxyFieldKind.secret),
   publicKey(['public-key']),
+  serverKey(['server-key']),
+  udpMode(['udp-mode'], ProxyFieldKind.choice),
+  conns(['conns'], ProxyFieldKind.number),
+  advertiseTags(['advertise-tags'], ProxyFieldKind.list),
   privateKeyPassphrase(['private-key-passphrase'], ProxyFieldKind.secret),
   preSharedKey(['pre-shared-key'], ProxyFieldKind.secret),
   authStr(['auth-str'], ProxyFieldKind.secret),
@@ -1150,6 +1161,7 @@ enum SystemService {
 
 enum ServiceStartFailure {
   vpnPermission('vpn_permission'),
+  tun('tun'),
   service('service');
 
   final String code;

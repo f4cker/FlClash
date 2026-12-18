@@ -122,7 +122,7 @@ class VpnService : SystemVpnService(), ManagedService {
         notifyVpnRevoked()
     }
 
-    private fun handleStart(options: VpnOptions) {
+    private fun handleStart(options: VpnOptions, onTunFailure: () -> Unit) {
         val fd = with(Builder()) {
             addAddressAndRoutes(options)
             addDnsServers(options)
@@ -161,6 +161,7 @@ class VpnService : SystemVpnService(), ManagedService {
                     Core.startTun(
                         fd = fd,
                         protect = this::protect,
+                        onFailure = onTunFailure,
                         resolveUid = this::resolveUid,
                         resolvePackage = this::resolvePackage,
                         stack = options.stack,
@@ -255,10 +256,10 @@ class VpnService : SystemVpnService(), ManagedService {
         }
     }
 
-    override fun start() {
+    override fun start(options: VpnOptions, onTunFailure: () -> Unit) {
         try {
             modules.start()
-            handleStart(requireNotNull(ServiceConfig.vpnOptions) { "VPN options are missing" })
+            handleStart(options, onTunFailure)
         } catch (error: Exception) {
             stop()
             throw error

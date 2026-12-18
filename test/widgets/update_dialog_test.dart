@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -20,6 +21,24 @@ import 'package:prism_ui/common_button.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/test_app.dart';
 import '../helpers/host_scaffold.dart';
+
+class _Installer extends Fake implements App {
+  bool allowed = false;
+  bool openedSettings = false;
+  final installs = <String>[];
+
+  @override
+  Future<bool> canRequestPackageInstalls() async => allowed;
+
+  @override
+  Future<bool> openInstallPermissionSettings() async => openedSettings = true;
+
+  @override
+  Future<int> installPackage(String path) async {
+    installs.add(path);
+    return 3;
+  }
+}
 
 class _ReleaseAdapter implements HttpClientAdapter {
   _ReleaseAdapter({required this.sums, required this.asset});
@@ -228,6 +247,46 @@ void main() {
       await shown;
       return container;
     }
+
+    testWidgets(
+      'Android keeps the APK through permission and install cancellation',
+      (tester) async {
+        final installer = _Installer();
+        final original = resolveApkInstaller;
+        resolveApkInstaller = () => installer;
+        addTearDown(() => resolveApkInstaller = original);
+        final container = await pumpApp(tester);
+        final path = '${home.path}/update/$asset';
+        final file = File(path)..createSync(recursive: true);
+        final ready = UpdateReady('v0.8.96', path);
+        container.read(updateDownloadStateProvider.notifier).value = ready;
+        final actions = container.read(commonActionProvider.notifier);
+
+        final requested = actions.installUpdate();
+        await tester.pumpAndSettle();
+        expect(
+          find.text(currentAppLocalizations.updateInstallPermissionRequired),
+          findsOneWidget,
+        );
+        await actions.discardUpdate();
+        await actions.installUpdate();
+        expect(container.read(updateInstallBusyProvider), isTrue);
+        await tester.tap(find.text(currentAppLocalizations.openSettings));
+        await tester.pumpAndSettle();
+        await requested;
+        expect(installer.openedSettings, isTrue);
+        expect(installer.installs, isEmpty);
+        expect(container.read(updateDownloadStateProvider), same(ready));
+
+        installer.allowed = true;
+        await actions.installUpdate();
+        expect(installer.installs, [path]);
+        expect(file.existsSync(), isTrue);
+        expect(container.read(updateDownloadStateProvider), same(ready));
+        expect(container.read(updateInstallBusyProvider), isFalse);
+        expect(container.read(updateInstallCommittedProvider), isFalse);
+      },
+    );
 
     testWidgets('reports a file that fails its check', (tester) async {
       request.releaseDio.httpClientAdapter = _ReleaseAdapter(

@@ -16,10 +16,13 @@ import com.follow.clash.service.models.VpnOptions
 import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.CoroutineScope
 
-internal data class ServiceRuntime(
-    val vpn: Boolean,
+internal class ServiceRuntime(
+    var owner: RunRequest,
+    val options: VpnOptions,
     val startedAtMillis: Long,
-)
+) {
+    val vpn get() = options.enable
+}
 
 /**
  * The machine owns the arbitration and the transitions; this is only the part that cannot run on a
@@ -53,7 +56,7 @@ internal interface ServiceStateHost {
 
     suspend fun quickSetup(initParams: String, setupParams: String): Result<String>
 
-    suspend fun startService(options: VpnOptions): Boolean
+    suspend fun startService(request: RunRequest, options: VpnOptions): Boolean
 
     suspend fun stopService()
 }
@@ -146,8 +149,8 @@ internal object AndroidServiceStateHost : ServiceStateHost {
     override suspend fun quickSetup(initParams: String, setupParams: String): Result<String> =
         ServiceController.quickSetup(initParams, setupParams)
 
-    override suspend fun startService(options: VpnOptions): Boolean =
-        ServiceController.start(options)
+    override suspend fun startService(request: RunRequest, options: VpnOptions): Boolean =
+        ServiceController.start(request, options)
 
     override suspend fun stopService() = ServiceController.stop()
 }

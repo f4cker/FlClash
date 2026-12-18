@@ -155,6 +155,7 @@ class FormRowTextField extends StatelessWidget {
   final bool autofocus;
   final bool autocorrect;
   final bool enableSuggestions;
+  final bool enableIMEPersonalizedLearning;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onFieldSubmitted;
 
@@ -171,6 +172,7 @@ class FormRowTextField extends StatelessWidget {
     this.autofocus = false,
     this.autocorrect = true,
     this.enableSuggestions = true,
+    this.enableIMEPersonalizedLearning = true,
     this.onChanged,
     this.onFieldSubmitted,
   });
@@ -189,6 +191,7 @@ class FormRowTextField extends StatelessWidget {
 
   Widget _buildField(BuildContext context) {
     final hintText = this.hintText;
+    final holdsUrl = keyboardType == TextInputType.url;
     return TextFormField(
       controller: controller,
       initialValue: initialValue,
@@ -198,8 +201,9 @@ class FormRowTextField extends StatelessWidget {
       inputFormatters: inputFormatters,
       obscureText: obscureText,
       autofocus: autofocus,
-      autocorrect: autocorrect,
+      autocorrect: !holdsUrl && autocorrect,
       enableSuggestions: enableSuggestions,
+      enableIMEPersonalizedLearning: !holdsUrl && enableIMEPersonalizedLearning,
       onChanged: onChanged,
       onFieldSubmitted: onFieldSubmitted,
       textAlign: TextAlign.end,
@@ -269,6 +273,7 @@ class _FormRowSecretTextFieldState extends State<FormRowSecretTextField> {
             textInputAction: widget.textInputAction,
             autocorrect: false,
             enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
             inputFormatters: widget.inputFormatters,
             onChanged: widget.onChanged,
             onFieldSubmitted: widget.onFieldSubmitted,

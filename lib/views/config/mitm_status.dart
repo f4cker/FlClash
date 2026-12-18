@@ -94,9 +94,7 @@ class MitmStatusCapsule extends StatelessWidget {
       ),
       _ => (colorScheme.successContainer, colorScheme.onSuccessContainer),
     };
-    final pane = TonalButtonTheme.glassOf(context)
-        ? LiquidGlassStyle.tinted(colorScheme, fill)
-        : null;
+    final pane = TonalButtonTheme.glassOf(context) ? fill : null;
     final text = mitmIndicatorText(l, indicator);
     return Padding(
       // The bar's gap to the actions after it.
@@ -112,9 +110,9 @@ class MitmStatusCapsule extends StatelessWidget {
             style: ButtonStyle.from(
               backgroundColor: pane == null ? fill : Colors.transparent,
               foregroundColor: onFill,
-              backgroundBuilder: pane == null
+              backgroundLayer: pane == null
                   ? null
-                  : LiquidGlass.buttonBackground((_) => pane),
+                  : LiquidGlass.buttonBackground(colorScheme, (_) => fill),
               pressLook: PressLook.none,
             ),
             onPressed: onPressed,

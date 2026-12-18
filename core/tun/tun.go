@@ -4,8 +4,10 @@ package tun
 
 import (
 	"encoding/json"
+	"errors"
 	"net"
 	"net/netip"
+	"os"
 	"strings"
 	"syscall"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/metacubex/mihomo/listener/sing_tun"
 	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
+	tun "github.com/metacubex/sing-tun"
 )
 
 type startOptions struct {
@@ -28,7 +31,7 @@ type startOptions struct {
 // whether tunNew was reached; the options built below never enable the
 // tun features whose validation runs before tunNew, so New cannot fail
 // before taking ownership of dupFd.
-func Start(fd int, stack, address, dns, rawOptions string) *sing_tun.Listener {
+func Start(fd int, stack, address, dns, rawOptions string, watch *ReadWatch) *sing_tun.Listener {
 	var settings startOptions
 	if err := json.Unmarshal([]byte(rawOptions), &settings); err != nil {
 		log.Errorln("TUN: %v", err)
@@ -96,7 +99,9 @@ func Start(fd int, stack, address, dns, rawOptions string) *sing_tun.Listener {
 		FileDescriptor:       dupFd,
 	}
 
-	listener, err := sing_tun.New(options, tunnel.Tunnel)
+	listener, err := sing_tun.NewWithDevice(options, tunnel.Tunnel, func(device tun.Tun) tun.Tun {
+		return &watchedTun{NativeTun: device.(*tun.NativeTun), watch: watch}
+	})
 
 	if err != nil {
 		log.Errorln("TUN: %v", err)
@@ -104,4 +109,21 @@ func Start(fd int, stack, address, dns, rawOptions string) *sing_tun.Listener {
 	}
 
 	return listener
+}
+
+// A VpnService fd has no virtio headers, so LinuxTUN always uses single reads.
+type watchedTun struct {
+	*tun.NativeTun
+	watch *ReadWatch
+}
+
+func (d *watchedTun) Read(packet []byte) (int, error) {
+	n, err := d.NativeTun.Read(packet)
+	if err != nil {
+		if errors.Is(err, syscall.EBADFD) {
+			err = os.ErrClosed
+		}
+		err = d.watch.readError(err)
+	}
+	return n, err
 }

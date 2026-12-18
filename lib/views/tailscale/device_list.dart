@@ -518,9 +518,8 @@ class _OwnerStrip extends StatelessWidget {
   double _widthOf(BuildContext context, String label, EdgeInsets padding) {
     final style = AppTextStyle.subheadline.of(context, emphasized: true);
     return math.max(
-      Card.minimumOf(context).minWidth,
-      _textWidth(context, label, style) +
-          Card.paddingOf(context, padding).horizontal,
+      Card.minimumSize.width,
+      _textWidth(context, label, style) + padding.horizontal,
     );
   }
 

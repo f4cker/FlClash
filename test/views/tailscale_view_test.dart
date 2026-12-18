@@ -50,7 +50,7 @@ import 'package:prism_ui/prism_ui.dart'
         PopupMenu,
         PopupMenuCard,
         SearchField,
-        showInSheet,
+        showNestedSheet,
         Switch,
         TextButton,
         TonalButton,
@@ -754,7 +754,7 @@ void main() {
     Future<void> openRulesSheet(WidgetTester tester) async {
       const labels = {'m1': 'pat@example.test', 'm2': 'pat@work.test'};
       unawaited(
-        showInSheet<void>(
+        showNestedSheet<void>(
           tester.element(find.byType(TailscaleView)),
           builder: (_) => TailscaleRulesView(
             accounts: [

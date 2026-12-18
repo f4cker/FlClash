@@ -109,6 +109,7 @@ abstract class ProxyGroup with _$ProxyGroup {
     @JsonKey(name: 'exclude-type') String? excludeType,
     @JsonKey(name: 'expected-status') String? expectedStatus,
     int? tolerance,
+    @JsonKey(name: 'policy-priority') String? policyPriority,
     LoadBalanceStrategy? strategy,
     @JsonKey(name: 'hash-key') String? hashKey,
     @JsonKey(name: 'default-selected') String? defaultSelected,
@@ -155,8 +156,11 @@ extension ProxyGroupExt on ProxyGroup {
       if (includeAllProviders == true) 'include-all-providers': true,
       if (hidden != null) 'hidden': hidden,
       if (icon?.isNotEmpty == true) 'icon': icon,
-      if (type == GroupType.URLTest && tolerance != null)
+      if ((type == GroupType.URLTest || type == GroupType.Smart) &&
+          tolerance != null)
         'tolerance': tolerance,
+      if (type == GroupType.Smart && policyPriority?.isNotEmpty == true)
+        'policy-priority': policyPriority,
       if (type == GroupType.Selector && defaultSelected?.isNotEmpty == true)
         'default-selected': defaultSelected,
       if (type == GroupType.LoadBalance && strategy != null)
@@ -527,6 +531,10 @@ extension CustomProxyExt on CustomProxy {
       ProxyField.cipher ||
       ProxyField.alterId ||
       ProxyField.transport => false,
+      ProxyField.serverKey => type == 'sudoku',
+      ProxyField.udpMode || ProxyField.conns =>
+        type == 'sudoku' && valueOf(ProxyField.serverKey) != null,
+      ProxyField.advertiseTags => type == 'tailscale',
       ProxyField.privateKey || ProxyField.privateKeyPassphrase => type == 'ssh',
       ProxyField.preSharedKey || ProxyField.allowedIps => type == 'wireguard',
       ProxyField.obfs ||
@@ -744,6 +752,7 @@ extension CustomProxyExt on CustomProxy {
       _ => const [],
     },
     ProxyField.transport => const ['TCP', 'UDP'],
+    ProxyField.udpMode => const ['on', 'off', 'force'],
     ProxyField.network => switch (type) {
       'vmess' => const ['tcp', 'ws', 'http', 'h2', 'grpc', 'mekya', 'mkcp'],
       'vless' => const ['tcp', 'ws', 'http', 'h2', 'grpc', 'xhttp'],

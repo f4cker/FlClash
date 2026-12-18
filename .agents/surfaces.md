@@ -29,7 +29,7 @@ nothing nests below it, so a design that needs a fifth level needs fewer contain
   inside a card. A branch on `isInBottomSheet` or on where a widget is placed to choose its fill is the bug this
   replaces.
 - Sheets are `page` level, like a page, so a section looks the same in a sheet and in a page. In dark mode a sheet
-  presents a level up, as iOS presents a sheet on its elevated backgrounds: `ThemeData.elevatedColorScheme` moves every level
+  presents a level up, as iOS presents a sheet on its elevated backgrounds: `ThemeData.elevated` moves every level
   up one, so the sheet's page takes the tone of the cards it covers, its cards the tone of a block, and its blocks
   the tone of an inset, under pure black too. The sheet
   routes apply it through `ElevatedSurfaceTheme`; a sheet opened from a sheet keeps the same lift. A scrim barely
@@ -111,10 +111,13 @@ Color marks the one item that differs, never the structure around it.
 - **Status** values (delay, availability, success, warning): the color goes on text, a glyph, or a small chip, never
   on a whole card. `success` and `warning` come from fixed green and orange palettes that ignore the seed, like
   Material's `error`; harmonizing pulled orange toward red under rose seeds until warning and error matched. Text takes
-  tone 40 in light and 80 in dark, a chip takes `successContainer`/`warningContainer` (90/30) with the `on` role
-  (30/90). The containers cap their chroma at 16, near `errorContainer`: green otherwise keeps about 60 at tone 90 and
-  fills a chip with a vivid slab. Content on a `success` or `warning` fill takes `onSuccess`/`onWarning` (100/20),
-  never the container color, which shares the fill's hue and only just clears 4.5:1. A delay under 600 ms is success, above it warning, a failure error: `ColorScheme.delayColor`.
+  tone 40 in light and 80 in dark. `ColorScheme.delayColor` maps delays below 600 ms to success, delays of
+  600 ms or more to warning, and failures to error.
+- **Solid status marks** such as the live status button and dashboard badges take `successFill`, `warningFill` or
+  `errorFill` with the matching `onSuccessFill`, `onWarningFill` or `onErrorFill`. The scheme derives their strength
+  from the selected color style.
+- **Status backgrounds** behind a label or banner take `successContainer`, `warningContainer` or `errorContainer`
+  (90/30) with the matching `on` role (30/90). The green and orange containers cap chroma at 16.
 - **Root access** on the dashboard's status card: a 1.5 dp `primary` border over its content, with no chip.
   Its fill stays at its level, and a screen reader gets the state from the card's label.
 - **Destructive** action in an alert: `ColorScheme.destructive`, iOS 27's systemRed in both modes, not `error`. A
@@ -126,14 +129,17 @@ Color marks the one item that differs, never the structure around it.
 - **Marks** that only identify, a country badge, a group or service icon, a source avatar, sit on a neutral well with
   `onSurfaceVariant`. An app's own icon is drawn bare, with no well; an app without one gets a letter on a filled tile
   as large as the platform's icons look (`appIconBodies` in `lib/plugins/app_icon.dart`).
+- **Filled list icons** are optional and off by default. For an ordinary leading glyph, `ListItem` uses the
+  functional group from `lib/ui/icons/glyph_tones.dart` to choose a `GlyphBadge` color. Keep the same glyph in
+  the same group across pages. Custom sizes, explicit colors and existing badges keep their original treatment.
 - `primaryContainer`, `secondaryContainer`, and `tertiaryContainer` are neither surface nor selection fills. Keep
   them out of cards, rows, marks, and navigation indicators. The code editor's completion popup is the one exception:
   it fills the highlighted suggestion with `primaryContainer` (`lib/features/editor/completion_popup.dart`).
 
 ## Borders That Stay
 
-- **Focus**: a 2 dp primary stroke while a surface has keyboard or remote focus. TV navigation depends on it, and a
-  fill change alone is too faint to follow from a couch. A card, a grouped row above all, rings only focus a key moved
+- **Focus** uses a 2 dp primary stroke for keyboard or remote focus. A primary-filled control takes `onSurface`
+  for its ring so the edge stays visible. A card, a grouped row above all, rings only focus a key moved
   there (`FocusMovedByKey`), or any focus while a remote drives the app: a tap or a click puts focus where the reader
   is already looking, a field's caret already marks it, and the ring then read as a selection box around the row.
 - **Inputs**: a form's field is a bare `FormRowTextField` at the end of a grouped `FormRow` whose title labels it, as
@@ -220,7 +226,8 @@ the geometry of a Material 3 list tile without its ink, so nothing in a list nee
   them, and the selected destination's content takes primary, as iOS's tab bar marks its selection.
 - With Liquid Glass on (Theme settings), the dock, the buttons of a page's bar, a docked search, popup
   menus, and alerts are glass from `prism_ui/lib/liquid_glass.dart` instead of a fill, and the dock's platter takes the
-  secondary hue and chroma at tone 90, or at tone 4 in dark, which sinks it below the bar as iOS 27 does.
+  secondary hue and chroma at tone 90, or at tone 4 in dark, which sinks it below the bar as iOS 27 does. A
+  `SegmentedControl` shows a glass thumb only while it is lifted.
 - The proxies page's group tabs are compact choice chips, the current group in the chosen segment's solid `primary`.
   Once they overflow, a tonal button at their end opens every group as a popup menu, the current one checked and
   scrolled into view. A profile can carry dozens of groups, so the menu stops at seven rows and half of the next.

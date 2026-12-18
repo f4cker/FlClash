@@ -55,7 +55,7 @@ class TailscaleRulesView extends ConsumerWidget {
       ),
       actions: [
         TextButton(
-          onPressed: () => showInSheet<void>(
+          onPressed: () => showNestedSheet<void>(
             context,
             builder: (_) => const AddedRulesView(),
           ),

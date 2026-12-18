@@ -804,7 +804,7 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
           .ask(RulesLocateSource.tailscaleManaged);
       return;
     }
-    showInSheet<void>(context, builder: (_) => const AddedRulesView());
+    showNestedSheet<void>(context, builder: (_) => const AddedRulesView());
   }
 
   void _showHelp() {
@@ -1103,11 +1103,7 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
     }
     final config = ref.watch(
       patchClashConfigProvider.select(
-        (state) => (
-          mode: state.mode,
-          tun: state.tun.enable,
-          dns: state.dns.enhancedMode,
-        ),
+        (state) => (mode: state.mode, dns: state.dns.enhancedMode),
       ),
     );
     final pending = routes?.pending ?? const [];
@@ -1130,7 +1126,7 @@ class _TailscaleViewState extends ConsumerState<TailscaleView> {
               ? appLocalizations.tsDirectMode
               : appLocalizations.tsGlobalMode,
         ),
-      if (config.tun && config.dns != DnsMode.fakeIp)
+      if (ref.watch(effectiveTunProvider) && config.dns != DnsMode.fakeIp)
         TailscaleBanner(
           level: TailscaleBannerLevel.warn,
           text: appLocalizations.tsDnsUnverified,
@@ -1805,12 +1801,7 @@ class _SignInStatus extends StatelessWidget {
                     .copyWith(color: colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 24),
-              Theme(
-                data: Theme.of(
-                  context,
-                ).copyWith(visualDensity: VisualDensity.standard),
-                child: action,
-              ),
+              action,
             ],
           ),
         ),

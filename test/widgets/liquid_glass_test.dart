@@ -9,24 +9,6 @@ import 'package:prism_ui/prism_ui.dart';
 import '../helpers/test_app.dart';
 
 void main() {
-  test('a profile reads how far an outline reaches each way', () {
-    final box = liquidGlassProfile(
-      Path()..addRect(const Rect.fromLTWH(0, 0, 40, 20)),
-      const Offset(20, 10),
-    );
-    expect(box[0], moreOrLessEquals(20, epsilon: 1e-6));
-    expect(box[16], moreOrLessEquals(10, epsilon: 1e-6));
-    expect(box[32], moreOrLessEquals(20, epsilon: 1e-6));
-    expect(box[48], moreOrLessEquals(10, epsilon: 1e-6));
-    expect(box[8], moreOrLessEquals(10 * math.sqrt2, epsilon: 1e-6));
-
-    final round = liquidGlassProfile(
-      Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 30)),
-      Offset.zero,
-    );
-    expect(round, everyElement(moreOrLessEquals(30, epsilon: 0.05)));
-  });
-
   test('corner curves lie on the superellipse the engine clips to', () {
     for (final (size, radius) in [
       (const Size(338, 62), 31.0),
@@ -92,9 +74,12 @@ void main() {
             key: key,
             child: const SizedBox.square(
               dimension: 40,
-              child: LiquidGlass(
-                style: LiquidGlassStyle(tint: Color(0xFF2196F3)),
+              child: ClipPath(
                 clipper: _Diamond(),
+                child: LiquidGlass(
+                  borderRadius: BorderRadius.zero,
+                  style: LiquidGlassStyle(tint: Color(0xFF2196F3)),
+                ),
               ),
             ),
           ),

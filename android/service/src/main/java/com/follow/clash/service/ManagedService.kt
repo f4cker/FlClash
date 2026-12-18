@@ -6,9 +6,10 @@ import com.follow.clash.common.BroadcastAction
 import com.follow.clash.common.GlobalState
 import com.follow.clash.common.sendBroadcast
 import com.follow.clash.core.Core
+import com.follow.clash.service.models.VpnOptions
 
 interface ManagedService {
-    fun start()
+    fun start(options: VpnOptions, onTunFailure: () -> Unit)
 
     fun stop()
 }

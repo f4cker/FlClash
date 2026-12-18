@@ -767,6 +767,33 @@ void main() {
     );
   }
 
+  for (final revision in [0, 1]) {
+    test(
+      'revision $revision can apply other settings after TUN was refused',
+      () async {
+        await bind();
+        await mockPreferences({'compositionRevision': revision});
+        final page = container.read(patchClashConfigProvider.notifier);
+        page.update((state) => state.copyWith.tun(enable: true));
+        action.authorization = AuthorizeCode.error;
+        expect(await action.applyProfile(force: true), isFalse);
+        expect(pushes, isEmpty);
+
+        page.update((state) => state.copyWith(allowLan: true));
+        expect(await action.applyProfile(force: true), isTrue);
+        expect(action.authorizations, 1);
+        final overlay = loadYaml(pushes.single.base!.overlay);
+        expect(overlay['tun']['enable'], isFalse);
+        expect(overlay['allow-lan'], isTrue);
+        expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
+        if (revision == 0) {
+          expect(action.previews, hasLength(2));
+          expect(loadYaml(action.previews.last)['tun']['enable'], isFalse);
+        }
+      },
+    );
+  }
+
   test(
     'page-enabled TUN beats file false after mocked authorization, never false success',
     () async {

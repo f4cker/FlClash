@@ -15,11 +15,8 @@ object Core {
 
     fun setMitmPressure(level: Int) = Mobile.setMitmPressure(level)
 
-    fun updateDNS(
-        dns: String,
-    ) = Mobile.updateDns(dns)
-
-    fun resetNetwork() = Mobile.resetNetwork()
+    fun updateNetwork(dns: String, dnsChanged: Boolean, networkChanged: Boolean) =
+        Mobile.updateNetwork(dns, dnsChanged, networkChanged)
 
     private fun parseInetSocketAddress(address: String): InetSocketAddress {
         val uri = URI("tcp://$address")
@@ -31,6 +28,7 @@ object Core {
     fun startTun(
         fd: Int,
         protect: (Int) -> Boolean,
+        onFailure: () -> Unit,
         resolveUid: (protocol: Int, source: InetSocketAddress, target: InetSocketAddress) -> Int,
         resolvePackage: (uid: Int) -> String,
         stack: String,
@@ -41,6 +39,8 @@ object Core {
         return Mobile.startTun(
             fd,
             object : TunHandler {
+                override fun failed() = onFailure()
+
                 override fun protect(fd: Int): Boolean = protect(fd)
 
                 override fun resolveUid(

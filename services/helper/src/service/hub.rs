@@ -53,7 +53,7 @@ const PROTOCOL_VERSION_HEADER: &str = "x-flclash-helper-protocol";
 const PROTOCOL_VERSION: &str = "8";
 #[cfg(not(windows))]
 const PROTOCOL_VERSION: &str = "6";
-const EXPECTED_CORE_SHA256: &str = env!("CORE_SHA256");
+pub(super) const EXPECTED_CORE_SHA256: &str = env!("CORE_SHA256");
 const LOG_CAPACITY: usize = 100;
 const MAX_REQUEST_BODY_BYTES: u64 = 4096;
 const CORE_EXIT_TIMEOUT: Duration = Duration::from_millis(1500);
@@ -304,7 +304,7 @@ fn sha256_file(file: &mut File) -> Result<String, Error> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-fn open_verified_core(path: &Path, expected_sha256: &str) -> Result<File, Error> {
+pub(super) fn open_verified_core(path: &Path, expected_sha256: &str) -> Result<File, Error> {
     if expected_sha256.is_empty() {
         return Err(Error::other("expected Core SHA256 is empty"));
     }

@@ -705,6 +705,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get backgroundBlur => 'Desenfoque de fondo';
 
   @override
+  String get listIcons => 'Iconos de lista';
+
+  @override
+  String get filledIcons => 'Iconos rellenos';
+
+  @override
   String get liquidGlass => 'Liquid Glass';
 
   @override
@@ -2482,6 +2488,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get strategy => 'Estrategia';
+
+  @override
+  String get advertiseTags => 'Etiquetas anunciadas';
+
+  @override
+  String get policyPriority => 'Prioridad de políticas';
 
   @override
   String get tolerance => 'Tolerancia';
@@ -4284,6 +4296,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get updateInstallFailed =>
       'No se pudo instalar la actualización. Puedes descargarla desde la página de la versión.';
+
+  @override
+  String get updateInstallPermissionRequired => 'Se necesita un permiso';
+
+  @override
+  String get updateInstallPermissionDesc =>
+      'Flash aún no tiene permiso para instalar aplicaciones, así que Android bloquearía esta actualización. Activa «Instalar aplicaciones desconocidas» para Flash en los ajustes del sistema y vuelve para instalar la actualización.';
 
   @override
   String get updateNotVerified =>
@@ -9351,6 +9370,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get vpnPermissionNotGranted =>
       'No se concedió el permiso de VPN, así que la VPN no se inició. Una VPN siempre activa configurada en otra app también lo impide.';
+
+  @override
+  String get vpnTunnelFailed => 'La VPN se detuvo por un fallo en el túnel.';
 
   @override
   String get vpnServiceStartFailed => 'No se pudo iniciar el servicio VPN.';

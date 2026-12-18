@@ -1563,7 +1563,13 @@ void main() {
       final glass = tester.widget<LiquidGlass>(
         find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
       );
-      expect(glass.clipper, isNotNull);
+      expect(
+        find.ancestor(
+          of: find.byWidget(glass),
+          matching: find.byType(ClipPath),
+        ),
+        findsWidgets,
+      );
 
       final press = find.descendant(
         of: startButton(),

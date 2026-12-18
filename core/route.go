@@ -73,6 +73,11 @@ func readPicks() (map[string]string, map[string]uint32) {
 	for name, proxy := range tunnel.AllProxies() {
 		if group, ok := adapterAs[pickableGroup](proxy); ok {
 			picks[name] = group.Now()
+			if proxy.Type() == constant.Smart {
+				if smart, ok := adapterAs[interface{ SmartRouteVersion() uint64 }](proxy); ok {
+					picks[name] = fmt.Sprintf("%s/%d", picks[name], smart.SmartRouteVersion())
+				}
+			}
 		}
 	}
 	providers := tunnel.ProvidersSnapshot()

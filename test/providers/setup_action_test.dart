@@ -1476,10 +1476,16 @@ void main() {
         expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
         expect(
           container.read(authorizedTunEnableProvider),
-          TunAuthorizationState.none,
+          TunAuthorizationState.denied,
         );
+        expect(container.read(effectiveTunProvider), isFalse);
+        expect(await action.requestAdmin(true), isTrue);
+        expect(action.authorizeCalls, 1);
 
         action.authorizeResult = AuthorizeCode.success;
+        action.setTun(true);
+        addTearDown(() => debouncer.cancel(FunctionTag.updateConfig));
+        expect(container.read(effectiveTunProvider), isTrue);
 
         expect(await action.requestAdmin(true), isFalse);
         expect(action.authorizeCalls, 2);
@@ -1518,6 +1524,38 @@ void main() {
         expect(scopedAction.authorizeCalls, 0);
       },
     );
+
+    test('a later patch can proceed with TUN off after a refusal', () async {
+      final core = _MockCoreHandlerInterface();
+      when(() => core.updateConfig(any())).thenAnswer((_) async {});
+      final scopedAction = TestSetupAction()
+        ..authorizeResult = AuthorizeCode.error;
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          setupActionProvider.overrideWith(() => scopedAction),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          safeModeProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      loadAppLocalizations(const Locale('en'));
+      scoped.read(setupActionProvider.notifier);
+      final page = scoped.read(patchClashConfigProvider.notifier);
+      page.update((state) => state.copyWith.tun(enable: true));
+      await scopedAction.updateConfig();
+      verifyNever(() => core.updateConfig(any()));
+
+      page.update((state) => state.copyWith(allowLan: true));
+      await scopedAction.updateConfig();
+      final params =
+          verify(() => core.updateConfig(captureAny())).captured.single
+              as UpdateParams;
+      expect(params.tun?['enable'], isFalse);
+      expect(params.allowLan, isTrue);
+      expect(scopedAction.authorizeCalls, 1);
+      expect(scoped.read(patchClashConfigProvider).tun.enable, isTrue);
+    });
 
     test('safe mode pushes tun disabled even once authorized', () async {
       final core = _MockCoreHandlerInterface();

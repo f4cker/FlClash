@@ -9,6 +9,46 @@ part of '../state.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(effectiveTun)
+final effectiveTunProvider = EffectiveTunProvider._();
+
+final class EffectiveTunProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  EffectiveTunProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'effectiveTunProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$effectiveTunHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return effectiveTun(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$effectiveTunHash() => r'24d5983033b076f9a2436a8c4898f4a1130866fd';
+
 @ProviderFor(updateParams)
 final updateParamsProvider = UpdateParamsProvider._();
 
@@ -521,7 +561,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'8404da7d145cc048ef054246df51e322ba2d41ba';
+String _$trayStateHash() => r'c8956bf822a574aa9ef12df6fc3ccae4fc907efc';
 
 /// Measured delays of the proxies the tray lists, by group and then proxy
 /// name. Resolved like a proxy card, so a nested group shows its selection.

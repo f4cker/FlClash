@@ -191,3 +191,33 @@ main（白小飞 2026-11-23）。
   delay row or `RecordLabelLine`; its custom profile members already leave
   4 dp. `784533f1` would document spacing Flash does not use.
 - On sync: re-check if Flash adopts upstream's detail views.
+
+## 11. 2026-12-18 sync after the upstream Core change
+
+The public FlClash repository moved to `concord-net/FlClash`. Its development
+branch is private. For this update we compared the last sync point
+`d7e0cb5c` with the public prerelease `v0.9.7-pre.1+1` (`a0b528c7`).
+Only individual changes were ported. The prerelease is not a merge base.
+
+- Flash keeps the Go bridge, `route.check`, the existing profile and request
+  formats, its updater, the resources status card and the custom navigation
+  layout. Upstream replaced its runtime with Concord in `5e1d1d5`.
+- The Go fork includes `chen08209/Clash.Meta` through `fea29264` and
+  `MetaCubeX/mihomo` through `148bb6b3`. The release version in
+  `build_config.yaml` follows the latest included stable tag, `v1.19.35`.
+  The Tailscale tag check and server field coexist with Flash's per-node
+  state directory, transport hooks and trust store.
+- Smart groups run in the Go fork. They rank live members by measured latency
+  and `policy-priority`, avoid unhealthy nodes and remember a TCP site's
+  working alternative in a bounded in-memory cache. A network reset discards
+  that evidence. Flash does not import Concord's scoring engine or a LightGBM
+  model. The JSON type is `Smart` and the YAML type is `smart`.
+- The Prism baseline is `chen08209/prism_ui@56c7cded`. Flash keeps its dock
+  geometry, compact controls, custom popup entries and editor save flow.
+  Filled list icons are opt-in. The new glass shader uses its built-in edge
+  profile around the start button, which keeps the app's own outline.
+- Linux installs the desktop entry under the application ID. A launcher
+  pinned to the previous filename may need to be pinned again. Windows
+  installs verified Helper and Core copies under Program Files and restricts
+  the Core inbound firewall rule to the local subnet on private and domain
+  networks.

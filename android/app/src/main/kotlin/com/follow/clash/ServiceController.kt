@@ -13,7 +13,6 @@ import com.follow.clash.core.Core
 import com.follow.clash.service.ManagedService
 import com.follow.clash.service.NetworkObserver
 import com.follow.clash.service.ProxyService
-import com.follow.clash.service.ServiceConfig
 import com.follow.clash.service.VpnService
 import com.follow.clash.service.models.VpnOptions
 import kotlinx.coroutines.Dispatchers
@@ -70,8 +69,7 @@ object ServiceController {
         Core.updateEventListener(callback)
     }
 
-    suspend fun start(options: VpnOptions): Boolean = lock.withLock {
-        ServiceConfig.updateVpnOptions(options)
+    internal suspend fun start(request: RunRequest, options: VpnOptions): Boolean = lock.withLock {
         val nextIntent = if (options.enable) {
             VpnService::class.intent
         } else {
@@ -95,7 +93,12 @@ object ServiceController {
         }
 
         val currentBinding = binding ?: return@withLock false
-        val result = currentBinding.useService { service -> service.start() }
+        val run = ServiceRuntime(request, options, System.currentTimeMillis())
+        val result = currentBinding.useService { service ->
+            service.start(options) {
+                GlobalState.launch { ServiceState.handleTunFailure(run) }
+            }
+        }
         if (result.isFailure) {
             GlobalState.log("Unable to start background service: ${result.exceptionOrNull()}")
             currentBinding.stopIfConnected()
@@ -107,10 +110,7 @@ object ServiceController {
         }
 
         Core.startListener()
-        runtime = ServiceRuntime(
-            vpn = options.enable,
-            startedAtMillis = runtime?.startedAtMillis ?: System.currentTimeMillis(),
-        )
+        runtime = run
         true
     }
 

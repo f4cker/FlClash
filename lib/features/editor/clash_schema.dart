@@ -1115,6 +1115,10 @@ const _proxyVariants = <String, Map<String, YamlSchema>>{
   },
   'sudoku': {
     ..._server,
+    'server-key': _str,
+    'udp-mode': YamlSchema.scalar(['on', 'off', 'force']),
+    'conns': _str,
+    'padding-rate': _str,
     ..._tcpDial,
     'key': _str,
     'aead-method': YamlSchema.scalar([
@@ -1231,6 +1235,7 @@ const _proxyVariants = <String, Map<String, YamlSchema>>{
     'control-url': _str,
     'state-dir': _str,
     'ephemeral': _bool,
+    'advertise-tags': _strList,
     'accept-routes': _bool,
     'exit-node': _str,
     'exit-node-allow-lan-access': _bool,
@@ -1285,7 +1290,13 @@ const _healthCheck = YamlSchema.map({
 
 const _proxyGroupFields = {
   'name': _str,
-  'type': YamlSchema.scalar(['select', 'url-test', 'fallback', 'load-balance']),
+  'type': YamlSchema.scalar([
+    'select',
+    'url-test',
+    'fallback',
+    'load-balance',
+    'smart',
+  ]),
   'proxies': YamlSchema.list(_policy),
   'use': YamlSchema.list(YamlSchema.of(YamlScalar.proxyProvider)),
   'use-position': YamlSchema.dict(_str),
@@ -1307,6 +1318,7 @@ const _proxyGroupFields = {
 const _proxyGroupVariants = {
   'select': {'default-selected': _policy},
   'url-test': {'tolerance': _str},
+  'smart': {'tolerance': _str, 'policy-priority': _str},
   'load-balance': {
     'strategy': YamlSchema.scalar([
       'consistent-hashing',
@@ -1859,6 +1871,9 @@ const _listener = YamlSchema.map(
     },
     'sudoku': {
       'key': _str,
+      'users': YamlSchema.list(YamlSchema.map({'key': _str, 'alias': _str})),
+      'padding-rate': _str,
+      'udp-mode': YamlSchema.scalar(['on', 'off', 'force']),
       'aead-method': YamlSchema.scalar([
         'aes-128-gcm',
         'chacha20-poly1305',

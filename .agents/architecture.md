@@ -259,7 +259,8 @@ Application exit is centralized in `SystemAction` and `SystemExitCoordinator`:
 4. Exit the application exactly once.
 
 The coordinator is idempotent, continues later cleanup steps after an earlier error, preserves the first error for the
-caller, and uses a three-second watchdog as an emergency application-exit path. `Application.dispose()` and
+caller, and uses a three-second watchdog as an emergency application-exit path. Both exit paths wait for the system
+proxy restore, which starts before other cleanup and has a ten-second deadline. `Application.dispose()` and
 `CoreManager.onCrash()` do not independently destroy Core; this avoids competing shutdown owners.
 
 ### Applying Setting Changes
@@ -2192,10 +2193,13 @@ The helper owns its Windows Service Control Manager lifecycle through two elevat
 
 - `FlClashHelperService.exe install --owner-pid <pid>` reads the account of that process (the app, which Dart names with
   its own PID because the elevated installer may be another administrator), stops and removes any stale registration,
-  creates the auto-start service for the current executable path with `--owner-sid <SID>` as its launch argument,
+  verifies the Core hash and copies the Helper and Core to `Program Files\FlClashHelperService`. It checks the
+  directory and both executables for privileged ownership and write access, rejects reparse points and sets an
+  inbound firewall rule for that Core path restricted to the local subnet on domain and private networks.
+  It creates the auto-start service for the copy with `--owner-sid <SID>`,
   starts it, and waits for the running state. A service started without an owner exits instead of serving anyone.
-- `FlClashHelperService.exe uninstall` stops the service, waits for shutdown, removes its registration, and is also used
-  by the Windows package uninstaller.
+- `FlClashHelperService.exe uninstall` stops the service, waits for shutdown, removes its registration, firewall rule and installed
+  pair of executables. The Windows package uninstaller calls it as well.
 
 The Dart layer only launches the helper's `install` command through `ShellExecuteW`; it does not compose `sc.exe`,
 `taskkill`, or `cmd.exe` command lines.

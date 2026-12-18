@@ -88,10 +88,9 @@ class TUNItem extends ConsumerWidget {
     return _TunToggleItem(
       title: (l) => l.tun,
       pageKey: PageConfigKey.tunEnable,
-      selector: shownClashConfigProvider.select((state) => state.tun.enable),
-      onChanged: _tunWriter(
-        (state, value) => state.copyWith.tun(enable: value),
-      ),
+      selector: effectiveTunProvider,
+      onChanged: (ref, value) =>
+          ref.read(setupActionProvider.notifier).setTun(value),
     );
   }
 }

@@ -434,21 +434,18 @@ abstract class _$TailscalePanelNodes
   }
 }
 
-/// A result stands until its device goes offline or leaves, the path the
-/// Core reports for it differs from the one the test took, or the account
-/// or the node's running state changes; never on a mere refresh.
+/// A result outlives refreshes and instances: it goes with its device
+/// offline, gone or on another path, or with the account or running node.
 
 @ProviderFor(TailscalePings)
 final tailscalePingsProvider = TailscalePingsProvider._();
 
-/// A result stands until its device goes offline or leaves, the path the
-/// Core reports for it differs from the one the test took, or the account
-/// or the node's running state changes; never on a mere refresh.
+/// A result outlives refreshes and instances: it goes with its device
+/// offline, gone or on another path, or with the account or running node.
 final class TailscalePingsProvider
     extends $NotifierProvider<TailscalePings, TailscalePingBoard> {
-  /// A result stands until its device goes offline or leaves, the path the
-  /// Core reports for it differs from the one the test took, or the account
-  /// or the node's running state changes; never on a mere refresh.
+  /// A result outlives refreshes and instances: it goes with its device
+  /// offline, gone or on another path, or with the account or running node.
   TailscalePingsProvider._()
     : super(
         from: null,
@@ -478,9 +475,8 @@ final class TailscalePingsProvider
 
 String _$tailscalePingsHash() => r'5c7a7736e18c2dbaba9971c52b7ca8e77d25b07d';
 
-/// A result stands until its device goes offline or leaves, the path the
-/// Core reports for it differs from the one the test took, or the account
-/// or the node's running state changes; never on a mere refresh.
+/// A result outlives refreshes and instances: it goes with its device
+/// offline, gone or on another path, or with the account or running node.
 
 abstract class _$TailscalePings extends $Notifier<TailscalePingBoard> {
   TailscalePingBoard build();

@@ -61,6 +61,19 @@ Matcher _issue(CustomImportIssue issue, {String? item}) =>
         .having((error) => error.item, 'item', item ?? anything);
 
 void main() {
+  test('imports the Smart policy and its priority without losing members', () {
+    final group = _read('''
+proxy-groups:
+  - name: Auto
+    type: smart
+    proxies: [DIRECT, REJECT]
+    policy-priority: 'DIRECT:2'
+''').proxyGroups.single;
+    expect(group.type, GroupType.Smart);
+    expect(group.proxies, ['DIRECT', 'REJECT']);
+    expect(group.policyPriority, 'DIRECT:2');
+  });
+
   group('proxy providers', () {
     test('uses a provider the app already has under its label', () {
       final config = _read('''
@@ -745,8 +758,8 @@ tun:
 
     test('a group the app cannot hold, naming it', () {
       expect(
-        () => _read('proxy-groups:\n  - {name: Smart, type: smart}\n'),
-        throwsA(_issue(.entry, item: 'Smart')),
+        () => _read('proxy-groups:\n  - {name: Unsupported, type: unknown}\n'),
+        throwsA(_issue(.entry, item: 'Unsupported')),
       );
     });
   });

@@ -66,6 +66,12 @@ void main() {
     expect(find.text('Optional'), findsOneWidget);
     expect(find.byTooltip('Batch import'), findsNothing);
     expect(_focused(tester, _field('URL')), isTrue);
+    final url = tester.widget<EditableText>(
+      find.descendant(of: _field('URL'), matching: find.byType(EditableText)),
+    );
+    expect(url.autocorrect, isFalse);
+    expect(url.enableSuggestions, isTrue);
+    expect(url.enableIMEPersonalizedLearning, isFalse);
 
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
